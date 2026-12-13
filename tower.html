@@ -108,13 +108,17 @@
     
     <div class="mg-perfect-text" id="perfect-text">ИДЕАЛЬНО! +15 XP</div>
 
+    <div id="mg-loading" style="position:fixed;inset:0;z-index:20000;background:#101014;color:#fff;text-align:center;padding:30vh 16px 0">Загрузка…</div>
     <div class="mg-result" id="mg-result">
         <h2>Строительство завершено!</h2>
         <p id="mg-final-score">Заработано: 0 XP</p>
-        <p class="auto-start-text">Возвращение к Вратам через 5 секунд...</p>
+        <p class="auto-start-text" id="mg-save-message" role="status">Возвращение к Вратам через 5 секунд…</p>
+        <button id="mg-save-retry" type="button" hidden>Повторить сохранение</button>
     </div>
 
-    <script>
+    <script type="module">
+        import { connectMinigame } from './minigame-save.js';
+
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const perfectText = document.getElementById('perfect-text');
@@ -125,10 +129,21 @@
         let mgLoopId; let mgState = 'idle'; 
         let towerCameraY = 0; let targetCameraY = 0; let shakeMagnitude = 0;
 
-        window.onload = () => {
-            setTimeout(() => { document.getElementById('clouds').classList.add('open'); }, 200);
-            setTimeout(() => { initMinigame(); }, 1000); 
-        };
+        const towerBubbleSound = new Audio('https://actions.google.com/sounds/v1/water/large_bubbles_surfacing.ogg');
+        const towerStoneSound = new Audio('https://actions.google.com/sounds/v1/impacts/stone_drop.ogg');
+        const towerCoinSound = new Audio('https://actions.google.com/sounds/v1/foley/child_toy_chime_clinck_and_clanks.ogg');
+        towerBubbleSound.volume = 0.75; towerStoneSound.volume = 0.9; towerCoinSound.volume = 0.75;
+        function playTowerSound(sound, duration) {
+            sound.pause(); sound.currentTime = 0; sound.play().catch(() => {});
+            setTimeout(() => { sound.pause(); sound.currentTime = 0; }, duration);
+        }
+
+        let finishMinigame;
+        connectMinigame('tower', finish => {
+            finishMinigame = finish;
+            setTimeout(() => document.getElementById('clouds').classList.add('open'), 200);
+            setTimeout(initMinigame, 1000);
+        });
 
         function resizeCanvas() {
             canvas.width = window.innerWidth > 500 ? 500 : window.innerWidth;
@@ -159,10 +174,15 @@
         }
 
         document.body.addEventListener('mousedown', dropBlock);
-        document.body.addEventListener('touchstart', (e) => { e.preventDefault(); dropBlock(); }, {passive: false});
+        document.body.addEventListener('touchstart', event => {
+            if (event.target.closest('button, a')) return;
+            event.preventDefault();
+            dropBlock();
+        }, {passive: false});
 
         function dropBlock() {
             if (mgState !== 'playing' || !currBlock) return;
+            playTowerSound(towerBubbleSound, 1000);
             mgState = 'waiting'; 
             
             let prev = towerBlocks[towerBlocks.length - 1];
@@ -182,6 +202,7 @@
                 towerScore += pts;
                 shakeMagnitude = 4; 
                 spawnPerfectSparks(currBlock.x, currBlock.y, currBlock.w);
+                playTowerSound(towerCoinSound, 900);
                 
                 perfectText.innerText = `ИДЕАЛЬНО! +${pts} XP`;
                 perfectText.classList.remove('show'); void perfectText.offsetWidth; perfectText.classList.add('show');
@@ -193,6 +214,7 @@
                 
                 shakeMagnitude = 6;
                 spawnDust(cutX, currBlock.y, cutW);
+                playTowerSound(towerStoneSound, 900);
                 // БАЛАНС: +5 XP за кривой блок
                 towerScore += 5;
             }
@@ -235,7 +257,7 @@
             document.getElementById('mg-final-score').innerText = `Заработано: ${towerScore} XP`;
             document.getElementById('mg-result').classList.add('show');
             // АВТО-ВОЗВРАТ
-            setTimeout(finishTowerGame, 5000);
+            finishMinigame(towerScore);
         }
 
         function drawPlatform(x, worldY, w, h, level) {
@@ -288,16 +310,6 @@
 
             ctx.restore();
             mgLoopId = requestAnimationFrame(mgLoop);
-        }
-
-        function finishTowerGame() {
-            let gameData = JSON.parse(localStorage.getItem('timeGateData')) || {};
-            gameData.pendingPoints = (gameData.pendingPoints || 0) + towerScore;
-            localStorage.setItem('timeGateData', JSON.stringify(gameData));
-
-            document.getElementById('clouds').classList.remove('open');
-            // ИСПОЛЬЗУЕМ REPLACE ЧТОБЫ ЗАПРЕТИТЬ КНОПКУ "НАЗАД"
-            setTimeout(() => { window.location.replace('index.html?fromMinigame=true'); }, 1200);
         }
 
     </script>

@@ -15,7 +15,7 @@
         @media (min-width: 540px) and (min-height: 960px) { #game-frame { border-radius: 12px; border: 1px solid #333; box-shadow: 0 0 30px rgba(0,0,0,0.9); } }
 
         /* ЗАДНИЙ ФОН */
-        .full-screen-bg { position: absolute; top: -5%; left: -5%; width: 110%; height: 110%; background-image: radial-gradient(circle at 50% 50%, transparent 40%, rgba(10, 12, 14, 0.8) 100%), url('casy_2.jpg'); background-size: cover; background-position: center; z-index: 0; pointer-events: none; }
+        .full-screen-bg { position: absolute; top: -5%; left: -5%; width: 110%; height: 110%; background-image: radial-gradient(circle at 50% 50%, transparent 40%, rgba(10, 12, 14, 0.8) 100%), url('gate-bg-web.jpg'); background-size: cover; background-position: center; z-index: 0; pointer-events: none; }
 
         /* ВЕРХНИЙ БЛОК */
         .top-status-container { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 450px; display: flex; align-items: center; z-index: 30; pointer-events: none; }
@@ -145,6 +145,16 @@
         .event-modal.splash-mode .event-desc { color: #ffffff; font-size: 16px; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.9); margin: 0; width: 55%; text-align: center; line-height: 1.2; }
         .event-modal.splash-mode .timeline-container { display: none; }
 
+        /* Полноэкранная карточка редкого события */
+        .event-modal.rare-card-mode { width: 100%; height: 100%; max-width: none; padding: 18px 14px 28px; border-radius: 0; background: linear-gradient(180deg, #102b42 0%, #172027 48%, #0b1014 100%); overflow-y: auto; }
+        .event-modal.rare-card-mode .text-panel { display: contents; }
+        .event-modal.rare-card-mode .event-title { order: 1; width: 100%; margin: 4px 0 8px; font-size: clamp(24px, 6vw, 38px); color: #74c9ff !important; text-shadow: 0 0 12px rgba(67, 174, 255, 0.85); }
+        .event-modal.rare-card-mode .timeline-container { order: 2; width: 94%; margin: 4px auto 18px; }
+        .event-modal.rare-card-mode .event-img { order: 3; width: min(92%, 540px); max-height: 62vh; margin: 0 auto 14px; border-radius: 12px; filter: drop-shadow(0 12px 28px rgba(0,0,0,0.75)); }
+        .event-modal.rare-card-mode .event-desc { order: 4; width: min(92%, 520px); margin: 0 auto 16px; color: #d9e9f5; font-size: 15px; }
+        .event-modal.rare-card-mode .event-action { order: 5; width: min(86%, 360px); min-height: 52px; border: 2px solid #74c9ff; border-radius: 12px; background: #176a9f; color: #fff; font-size: 18px; font-weight: 900; letter-spacing: 1px; cursor: pointer; box-shadow: 0 0 18px rgba(66, 177, 255, 0.55); }
+        .event-modal.rare-card-mode .event-action:active { transform: scale(0.96); background: #0e4d78; }
+
         /* УМНЫЕ ПОДСКАЗКИ (TOOLTIPS) ДЛЯ ГЛАВНОГО ЭКРАНА */
         .floating-tooltip {
             position: fixed; background: #252628; color: #fff; padding: 12px 16px; border-radius: 12px;
@@ -156,6 +166,9 @@
         .floating-tooltip-title { color: #dcb254; font-weight: 800; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; }
 
 
+        .event-action { z-index: 3; position: relative; border: 1px solid #dcb254; border-radius: 10px; padding: 10px 18px; background: #2b210d; color: #ffe28a; font: inherit; cursor: pointer; }
+        .event-action:disabled { opacity: .6; cursor: wait; }
+        .event-action-error { order: 6; position: relative; z-index: 3; color: #ff9a91; margin: 0; }
         #loading-screen { position: absolute; top:0; left:0; width:100%; height:100%; background:#000; z-index:99999; display:flex; justify-content:center; align-items:center; color:#888; font-weight:bold; font-size:14px; text-transform: uppercase; letter-spacing: 2px; }
         
         /* ПЕРЕХОД ОБЛАКОВ (1 СЛОЙ) */
@@ -205,7 +218,7 @@
         <div class="hand hand-thick" id="hand3"></div>
         <div class="sparks-layer" id="sparks-layer"></div>
 
-        <button class="center-gear-btn" id="spinButton" onclick="payAndSpin()">
+        <button class="center-gear-btn" id="spinButton" onclick="payAndSpin(event)" disabled>
             <img src="buttom.png" class="gear-bg-img" alt="Запуск" onerror="this.style.display='none'">
             <div class="cost-overlay">
                 <span class="cost-text">15</span>
@@ -244,7 +257,7 @@
     <!-- ОКНО СОБЫТИЯ С ОЖИДАНИЕМ КЛИКА -->
     <div class="event-overlay" id="event-overlay" onclick="handleOverlayClick(event)">
         <div class="event-modal" id="event-modal" onclick="event.stopPropagation()">
-            <img src="" id="event-img" class="event-img" alt="Событие" onerror="this.style.display='none'">
+            <img src="" id="event-img" class="event-img" alt="Событие">
             <div class="text-panel" id="text-panel">
                 <h2 class="event-title" id="event-title">Год</h2>
                 
@@ -258,6 +271,8 @@
 
                 <p class="event-desc" id="event-desc">Описание события...</p>
             </div>
+            <button type="button" class="event-action" id="event-action" onclick="resolveEvent()">Продолжить</button>
+            <p class="event-action-error" id="event-action-error" role="alert"></p>
         </div>
     </div>
 
@@ -265,8 +280,8 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
-        import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js';
+        import { claimEvent, commitSpin, eventMinigame } from './game-progress.js';
 
         // ==========================================
         // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ)
@@ -274,11 +289,11 @@
         window.SoundManager = {
             musicMuted: localStorage.getItem('musicMuted') === 'true',
             sfxMuted: localStorage.getItem('sfxMuted') === 'true',
-            bgMusic: new Audio('https://commons.wikimedia.org/wiki/Special:FilePath/Reverie.ogg'), 
+            bgMusic: new Audio('https://commons.wikimedia.org/wiki/Special:FilePath/Reverie.ogg'),
             sfx: {
                 // Внешние звуки из Google Actions Sound Library
                 click: new Audio('https://actions.google.com/sounds/v1/water/large_bubbles_surfacing.ogg'),
-                coin: new Audio('https://actions.google.com/sounds/v1/foley/child_toy_chime_clinck_and_clanks.ogg'),   
+                coin: new Audio('https://actions.google.com/sounds/v1/foley/child_toy_chime_clinck_and_clanks.ogg'),
                 activate: new Audio('https://actions.google.com/sounds/v1/alarms/winding_alarm_clock.ogg'),
                 start: new Audio('https://actions.google.com/sounds/v1/household/wall_light_switch_close.ogg'),
                 birds: new Audio('https://actions.google.com/sounds/v1/animals/june_songbirds.ogg'),
@@ -288,8 +303,8 @@
             },
             init() {
                 this.bgMusic.loop = true;
-                this.bgMusic.volume = 0.09; 
-                for (let key in this.sfx) this.sfx[key].volume = key === 'clock' ? 0.65 : (key === 'start' ? 0.3 : (key === 'birds' ? 0.22 : (key === 'pebbles' ? 0.85 : (key === 'click' ? 0.9 : 0.8)))); 
+                this.bgMusic.volume = 0.09;
+                for (let key in this.sfx) this.sfx[key].volume = key === 'clock' ? 0.65 : (key === 'start' ? 0.3 : (key === 'birds' ? 0.22 : (key === 'pebbles' ? 0.85 : (key === 'click' ? 0.9 : 0.8))));
                 this.tickTimer = null;
 
                 let startAudioDone = false;
@@ -323,7 +338,7 @@
             },
             playSFX(name) {
                 if (this.sfxMuted || !this.sfx[name]) return;
-                this.sfx[name].currentTime = 0; 
+                this.sfx[name].currentTime = 0;
                 this.sfx[name].play().catch(e => {});
                 if (name === 'click' || name === 'coin') {
                     clearTimeout(this.clickStopTimer);
@@ -354,28 +369,9 @@
         };
         window.SoundManager.init();
 
-        const userUid = localStorage.getItem('userUid');
-        if (!userUid) { window.location.replace('login.html'); }
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
-            authDomain: "time-gate-game.firebaseapp.com",
-            projectId: "time-gate-game",
-            storageBucket: "time-gate-game.firebasestorage.app",
-            messagingSenderId: "789791906588",
-            appId: "1:789791906588:web:5bf53149ff3b14de9178d9"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const userDocRef = doc(db, "users", userUid);
-
-        window.gameData = { sandCount: 0, epochLevel: 1, currentXP: 0, targetXP: 50, pendingPoints: 0, pendingEventObj: null, avatar: 'boy1.png' };
-
-        const SPIN_COST = 15; 
-        let isMinigamePending = false;
-        let pendingUrl = '';
-        let isClickable = false;
+        const SPIN_COST = 15;
+        let userDocRef;
+        let isResolvingEvent = false;
 
         let currentRotation1 = 0; let currentRotation2 = 0; let currentRotation3 = 0;
         let prevRot1 = 0; let prevRot2 = 0; let prevRot3 = 0;
@@ -388,18 +384,20 @@
         const ringOuter = document.getElementById('ring-outer');
         const wrapper = document.getElementById('wrapper'); const btn = document.getElementById('spinButton'); 
         const sandDisplay = document.getElementById('sand-display'); const progressFill = document.getElementById('progress-fill'); 
-        const levelText = document.getElementById('level-text'); const levelBadge = document.getElementById('level-badge') || document.querySelector('.level-badge');
+        const levelText = document.getElementById('level-text');
         const xpTextDisplay = document.getElementById('xp-text');
         
         const eventOverlay = document.getElementById('event-overlay'); const eventImg = document.getElementById('event-img');
         const eventTitle = document.getElementById('event-title'); const eventDesc = document.getElementById('event-desc');
         const eventModal = document.getElementById('event-modal');
+        const eventAction = document.getElementById('event-action');
+        const eventActionError = document.getElementById('event-action-error');
         const textPanel = document.getElementById('text-panel');
         const clouds = document.getElementById('clouds');
         const gameFrame = document.getElementById('game-frame');
 
         const eventsDatabase = {
-            "-3791": "Рождение Еноса", "-3566": "Рождение Яреда", "-3404": "Рождение Еноха", 
+            "-3791": "Рождение Еноха", "-3566": "Рождение Яреда", "-3404": "Рождение Еноха",
             "-3339": "Рождение Мафусала", "-3152": "Рождение Ламеха", "-3039": "Енох перенесен", 
             "-2970": "Рождение Ноя", "-2490": "Приговор Бога в отношении человечества", 
             "-2470": "Рождение Яфета", "-2468": "Рождение Сима", "-2368": "Рождение Арфаксада", 
@@ -481,59 +479,47 @@
         };
 
         async function loadDataFromCloud() {
+            const loading = document.getElementById('loading-screen');
             try {
-                const docSnap = await getDoc(userDocRef);
-                if (docSnap.exists()) {
-                    window.gameData = docSnap.data();
-                }
-            } catch (error) {
-                console.error("Ошибка загрузки:", error);
-            } finally {
-                document.getElementById('loading-screen').style.display = 'none';
-                updateUI();
-                
-                const urlParams = new URLSearchParams(window.location.search);
-                const isFromMinigame = urlParams.get('fromMinigame') === 'true';
-                if (isFromMinigame) window.history.replaceState({}, document.title, window.location.pathname);
-
-                setTimeout(() => { 
-                    clouds.classList.add('open'); 
-                    if (isFromMinigame && window.gameData.pendingPoints > 0) {
-                        setTimeout(() => {
-                            eventModal.classList.remove('splash-mode');
-                            document.getElementById('timeline-container').style.display = 'block';
-
-                            if (window.gameData.pendingEventObj) {
-                                eventImg.src = window.gameData.pendingEventObj.img;
-                                eventTitle.innerText = window.gameData.pendingEventObj.title;
-                                applyRarityStyle(eventTitle, window.gameData.pendingEventObj.rarity);
-                                
-                                if (window.gameData.pendingEventObj.timelinePercent !== undefined) {
-                                    document.getElementById('timeline-current').style.left = window.gameData.pendingEventObj.timelinePercent + '%';
-                                }
-                                
-                                if (window.gameData.pendingEventObj.rarity === 'common') {
-                                    eventDesc.style.display = 'none';
-                                } else {
-                                    eventDesc.style.display = 'block';
-                                    eventDesc.innerText = window.gameData.pendingEventObj.desc;
-                                }
+                const player = await activePlayer();
+                if (!player) return;
+                const data = await readGameSave(player.reference);
+                if (!data) return;
+                userDocRef = player.reference;
+                window.gameData = data;
+                if (data.pendingPoints > 0 && !data.pendingEventObj?.id) {
+                    const id = crypto.randomUUID();
+                    const result = await updateGameSave(userDocRef, saved => {
+                        if (saved.pendingPoints <= 0 || saved.pendingEventObj?.id) return null;
+                        const legacy = saved.pendingEventObj || {};
+                        return {
+                            pendingEventObj: {
+                                cardId: legacy.cardId || '',
+                                title: legacy.title || 'Событие Врат',
+                                img: legacy.img || 'gear.png',
+                                desc: legacy.desc || '',
+                                rarity: legacy.rarity || 'common',
+                                timelinePercent: legacy.timelinePercent ?? 50,
+                                id,
+                                minigame: eventMinigame(legacy),
+                                minigameCompleted: false
                             }
-                            isMinigamePending = false;
-                            isClickable = false;
-                            eventOverlay.classList.add('show');
-                            setTimeout(() => isClickable = true, 500);
-                        }, 800); 
-                    }
+                        };
+                    });
+                    window.gameData = result.data;
+                }
+                updateUI();
+                loading.style.display = 'none';
+                setTimeout(() => {
+                    clouds.classList.add('open');
+                    if (window.gameData.pendingPoints > 0) showEventModal(window.gameData.pendingEventObj);
+                    else btn.disabled = false;
                 }, 200);
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+                showLoadError(loading, loadDataFromCloud);
             }
         }
-
-        async function saveDataToCloud() {
-            try { await updateDoc(userDocRef, window.gameData); } catch (error) { console.error("Save error:", error); }
-        }
-
-        loadDataFromCloud();
 
         function updateUI() {
             sandDisplay.innerText = window.gameData.sandCount || 0;
@@ -584,63 +570,12 @@
             }
         });
 
-        // Кнопка Назад (Сохраняем и уходим)
-        window.goToLocation = async function(url) {
-            if (isSpinning) return;
+        window.goToLocation = function(url) {
+            if (isSpinning || isResolvingEvent) return;
             window.SoundManager.playSFX('click');
-            await saveDataToCloud(); 
-            clouds.classList.remove('open'); 
-            setTimeout(() => { window.location.replace(url); }, 600); 
-        }
-
-        function processLevelUp() {
-            if (window.gameData.currentXP >= window.gameData.targetXP) {
-                window.gameData.currentXP -= window.gameData.targetXP;
-                window.gameData.epochLevel++;
-                levelText.innerText = window.gameData.epochLevel;
-                levelBadge.style.transform = "scale(1.3)"; setTimeout(() => levelBadge.style.transform = "scale(1)", 300);
-                window.gameData.targetXP = 50 * window.gameData.epochLevel; 
-                
-                window.gameData.sandCount += 50;
-                sandDisplay.innerText = window.gameData.sandCount;
-                let sandCounterUI = document.getElementById('sand-counter-ui');
-                sandCounterUI.style.transform = 'scale(1.3)';
-                sandCounterUI.style.color = '#ffdf00';
-                setTimeout(() => { 
-                    sandCounterUI.style.transform = 'scale(1)'; 
-                    sandCounterUI.style.color = '';
-                }, 600);
-                
-                progressFill.style.transition = 'none';
-                progressFill.style.width = '0%';
-                xpTextDisplay.innerText = `0 / ${window.gameData.targetXP}`;
-                void progressFill.offsetWidth;
-                setTimeout(() => { checkXP(); }, 100);
-            } else {
-                progressFill.style.transition = 'width 0.5s ease-out';
-                progressFill.style.width = `${(window.gameData.currentXP / window.gameData.targetXP) * 100}%`;
-                xpTextDisplay.innerText = `${Math.floor(window.gameData.currentXP)} / ${window.gameData.targetXP}`;
-                saveDataToCloud();
-            }
-        }
-        
-        function checkXP() {
-            if (window.gameData.currentXP >= window.gameData.targetXP) {
-                progressFill.style.transition = 'width 0.3s ease-out'; progressFill.style.width = `100%`;
-                xpTextDisplay.innerText = `${window.gameData.targetXP} / ${window.gameData.targetXP}`;
-                setTimeout(processLevelUp, 350); 
-            } else {
-                progressFill.style.transition = 'width 0.5s ease-out';
-                progressFill.style.width = `${(window.gameData.currentXP / window.gameData.targetXP) * 100}%`;
-                xpTextDisplay.innerText = `${Math.floor(window.gameData.currentXP)} / ${window.gameData.targetXP}`;
-                saveDataToCloud();
-            }
-        }
-        
-        function addXP(amount) {
-            window.gameData.currentXP += amount;
-            checkXP();
-        }
+            clouds.classList.remove('open');
+            setTimeout(() => window.location.replace(url), 600);
+        };
 
         function flyXPToBar(amount) {
             window.SoundManager.playSFX('pebbles');
@@ -678,9 +613,6 @@
                 }, i * 40); 
             }
             
-            setTimeout(() => {
-                addXP(amount);
-            }, 800);
         }
 
         function applyRarityStyle(element, rarity) {
@@ -699,73 +631,89 @@
             }
         }
 
-        function showEventModal(year, description, rarity) {
-            let isConstruction = description.toLowerCase().includes("строительств");
-            let isEnthronement = description.toLowerCase().includes("воцарени") || description.toLowerCase().includes("цар");
-            let isMinigame = (rarity === 'rare' || rarity === 'epic') && (isConstruction || isEnthronement);
-
-            let displayYearStr = year < 0 ? Math.abs(year) + " год до н.э." : year + " год н.э.";
-            if (rarity === 'legendary') displayYearStr = "Эпоха Хранителя";
-
-            let finalImgSrc = isMinigame ? 'stro_2.png' : `${Math.abs(year)}.png`;
-            if (rarity === 'legendary') finalImgSrc = 'secret.png';
-            
-            eventImg.style.display = 'block'; 
-            eventImg.src = finalImgSrc; 
-            eventTitle.innerText = displayYearStr; 
-            applyRarityStyle(eventTitle, rarity);
-
-            if (rarity === 'common') {
-                eventDesc.style.display = 'none';
-            } else {
-                eventDesc.style.display = 'block';
-                eventDesc.innerText = description;
-            }
-            
-            let minYear = -4026;
-            let maxYear = 2026;
-            let displayYearPos = year;
-            if (rarity === 'legendary') displayYearPos = 2026;
-            let percent = ((displayYearPos - minYear) / (maxYear - minYear)) * 100;
-            
-            document.getElementById('timeline-current').style.left = percent + '%';
-
-            window.gameData.pendingEventObj = {
-                title: displayYearStr,
-                img: finalImgSrc,
-                rarity: rarity,
-                desc: description,
-                timelinePercent: percent
+        function createEvent(year, desc, rarity) {
+            const minigame = eventMinigame({ rarity, desc });
+            const art = { '-1913': '1913do.png', '-3791': '3791.png', '-2490': '2490.png', 7: '7.png' };
+            const title = rarity === 'legendary' ? 'Эпоха Хранителя'
+                : year < 0 ? Math.abs(year) + ' год до н.э.' : year + ' год н.э.';
+            const image = minigame ? 'stro_2.png' : art[year] || 'gear.png';
+            return {
+                id: crypto.randomUUID(),
+                cardId: String(year),
+                title,
+                img: image,
+                rarity,
+                desc,
+                timelinePercent: rarity === 'legendary' ? 100 : ((year + 4026) / 6052) * 100,
+                minigame,
+                minigameCompleted: false
             };
+        }
 
-            isMinigamePending = isMinigame;
-            
-            if (isMinigame) {
-                pendingUrl = isConstruction ? 'tower.html' : 'crown.html';
-                eventModal.classList.add('splash-mode');
-            } else {
-                eventModal.classList.remove('splash-mode');
-                document.getElementById('timeline-container').style.display = 'block';
-            }
-            
-            isClickable = false;
+        function showEventModal(event) {
+            const canPlay = event.minigame && !event.minigameCompleted;
+            const isRare = event.rarity === 'rare';
+            eventImg.onerror = () => {
+                eventImg.onerror = null;
+                eventImg.src = 'gear.png';
+            };
+            eventImg.src = event.img;
+            eventTitle.innerText = event.title;
+            applyRarityStyle(eventTitle, event.rarity);
+            eventDesc.style.display = event.desc ? 'block' : 'none';
+            eventDesc.innerText = event.desc;
+            document.getElementById('timeline-current').style.left = event.timelinePercent + '%';
+            document.getElementById('timeline-container').style.display = canPlay ? 'none' : 'block';
+            eventModal.classList.toggle('splash-mode', Boolean(canPlay));
+            eventModal.classList.toggle('rare-card-mode', isRare);
+            eventAction.textContent = canPlay ? 'Начать мини-игру' : isRare ? 'Взять карточку' : 'Получить опыт';
+            eventActionError.textContent = '';
+            eventAction.disabled = false;
             eventOverlay.classList.add('show');
-            saveDataToCloud(); 
-            
-            setTimeout(() => { isClickable = true; }, 500);
         }
 
-        window.handleOverlayClick = function(e) {
-            if (!isClickable) return;
-            isClickable = false; 
-            
-            if (isMinigamePending) {
-                eventOverlay.classList.remove('show');
-                goToLocation(pendingUrl);
-            } else {
-                closeEventModalOnly();
+        window.handleOverlayClick = function() {
+            if (window.gameData?.pendingEventObj?.rarity !== 'rare') window.resolveEvent();
+        };
+
+        window.resolveEvent = async function() {
+            const event = window.gameData?.pendingEventObj;
+            if (!event || isResolvingEvent || isSpinning) return;
+            if (event.minigame && !event.minigameCompleted) {
+                eventAction.disabled = true;
+                window.goToLocation(event.minigame + '.html?event=' + encodeURIComponent(event.id));
+                return;
             }
-        }
+            isResolvingEvent = true;
+            eventAction.disabled = true;
+            eventActionError.textContent = '';
+            try {
+                const points = window.gameData.pendingPoints;
+                const previousLevel = window.gameData.epochLevel;
+                const result = await updateGameSave(userDocRef, data => claimEvent(data, event.id));
+                window.gameData = result.data;
+                if (result.data.pendingPoints > 0) {
+                    showEventModal(result.data.pendingEventObj);
+                    return;
+                }
+                eventOverlay.classList.remove('show');
+                btn.disabled = false;
+                updateUI();
+                if (result.changed) flyXPToBar(points);
+                if (previousLevel !== result.data.epochLevel) void syncPublicProfile(userDocRef);
+                if (result.changed && event.rarity === 'rare') {
+                    btn.disabled = true;
+                    flyCollectionCard();
+                    setTimeout(() => window.goToLocation('index.html?newCard=' + encodeURIComponent(event.cardId)), 1000);
+                }
+            } catch (error) {
+                console.error('Ошибка получения награды:', error);
+                eventActionError.textContent = 'Не удалось сохранить награду. Попробуйте ещё раз.';
+                eventAction.disabled = false;
+            } finally {
+                isResolvingEvent = false;
+            }
+        };
 
         function flyCollectionCard() {
             eventOverlay.classList.add('flying');
@@ -786,21 +734,6 @@
             }, 600);
         }
 
-        function closeEventModalOnly() {
-            let pts = window.gameData.pendingPoints;
-            window.gameData.pendingPoints = 0;
-            let isCommon = window.gameData.pendingEventObj && window.gameData.pendingEventObj.rarity === 'common';
-            saveDataToCloud(); 
-
-            if (isCommon) {
-                eventOverlay.classList.remove('show');
-            } else {
-                flyCollectionCard();
-            }
-            
-            flyXPToBar(pts); 
-        }
-
         function getRotation(el) {
             const st = window.getComputedStyle(el); const tr = st.getPropertyValue("transform");
             if (tr === "none") return 0;
@@ -808,9 +741,25 @@
             return Math.atan2(parseFloat(values[1]), parseFloat(values[0])) * (180 / Math.PI);
         }
 
-        window.payAndSpin = function() {
-            if (isSpinning) return;
-            if (window.gameData.sandCount < SPIN_COST) { window.showTooltip(event, "ВНИМАНИЕ", "Недостаточно песчинок времени!"); return; }
+        window.payAndSpin = async function(event) {
+            if (isSpinning || isResolvingEvent || !window.gameData || btn.disabled) return;
+            isSpinning = true;
+            btn.disabled = true;
+            const outcome = rollEvent();
+            try {
+                const result = await updateGameSave(userDocRef, data =>
+                    commitSpin(data, outcome.event, outcome.points, outcome.bonus, SPIN_COST)
+                );
+                window.gameData = result.data;
+                updateUI();
+            } catch (error) {
+                isSpinning = false;
+                btn.disabled = false;
+                if (error.code) console.error('Ошибка запуска Врат:', error);
+                const message = error.code ? 'Врата не удалось запустить. Попробуйте ещё раз.' : error.message;
+                window.showTooltip(event, 'ВНИМАНИЕ', message);
+                return;
+            }
             
             window.SoundManager.playSFX('click');
             window.SoundManager.startClock();
@@ -818,12 +767,6 @@
             void btn.offsetWidth;
             btn.classList.add('launching');
             setTimeout(() => btn.classList.remove('launching'), 850);
-            
-            window.gameData.sandCount -= SPIN_COST; 
-            sandDisplay.innerText = window.gameData.sandCount; 
-            saveDataToCloud();
-            
-            isSpinning = true; btn.disabled = true; 
             
             const boy = document.getElementById('boy-wrapper'); const target = btn;
             const startRect = boy.getBoundingClientRect(); const endRect = target.getBoundingClientRect();
@@ -850,15 +793,15 @@
                     setTimeout(() => particle.remove(), 700);
                 }, i * 40); 
             }
-            setTimeout(spinClock, 800);
+            setTimeout(() => spinClock(outcome), 800);
         }
 
         function spawnSparksForHand(hand, prevAngle, radius, centerX, centerY, colorMain, colorGlow) {
             let currentAngle = getRotation(hand); let speed = currentAngle - prevAngle;
             if (speed < -180) speed += 360; if (speed > 180) speed -= 360; speed = Math.abs(speed); 
-            if (speed < 1.5) return currentAngle; 
+            if (speed < 1.5) return currentAngle;
 
-            let count = Math.floor(speed / 3); 
+            let count = Math.floor(speed / 3);
             let rad = currentAngle * Math.PI / 180;
             let tipX = centerX + radius * Math.sin(rad); let tipY = centerY - radius * Math.cos(rad);
 
@@ -878,7 +821,7 @@
         }
 
         function renderPhysics() {
-            let elapsed = Date.now() - startTime; if (elapsed > 10000) return; 
+            let elapsed = Date.now() - startTime; if (elapsed > 10000) return;
 
             let progress = elapsed / 3000; if (progress > 1) progress = 1;
             let fadeOut = elapsed > 6000 ? (10000 - elapsed) / 4000 : 1; if (fadeOut < 0) fadeOut = 0;
@@ -897,46 +840,33 @@
             animationFrameId = requestAnimationFrame(renderPhysics);
         }
 
-        function spinClock() {
-            let roll = Math.random();
-            let randomYear, description, rarity;
-
+        function rollEvent() {
+            const roll = Math.random();
             if (roll < 0.70) {
-                randomYear = Math.floor(Math.random() * 6052) - 4026; 
-                if (randomYear === 0) randomYear = 1;
-                description = "";
-                rarity = 'common';
-                window.gameData.pendingPoints = 10;
-                currentActiveRings = 1;
-            } else if (roll < 0.90) {
-                let keys = Object.keys(eventsDatabase);
-                randomYear = parseInt(keys[Math.floor(Math.random() * keys.length)]);
-                description = eventsDatabase[randomYear];
-                rarity = 'rare';
-                window.gameData.pendingPoints = 30;
-                currentActiveRings = 2;
-            } else if (roll < 0.99) {
-                let keys = Object.keys(specialEventsDatabase);
-                randomYear = parseInt(keys[Math.floor(Math.random() * keys.length)]);
-                description = specialEventsDatabase[randomYear];
-                rarity = 'epic';
-                window.gameData.pendingPoints = 100;
-                window.gameData.sandCount += 30;
-                sandDisplay.innerText = window.gameData.sandCount;
-                currentActiveRings = 3;
-            } else {
-                randomYear = 7777; 
-                description = "Тайное послание Хранителя Времени найдено!";
-                rarity = 'legendary';
-                window.gameData.pendingPoints = 500;
-                window.gameData.sandCount += 100;
-                sandDisplay.innerText = window.gameData.sandCount;
-                currentActiveRings = 3;
+                const year = Math.floor(Math.random() * 6052) - 4026 || 1;
+                return { event: createEvent(year, '', 'common'), points: 10, bonus: 0, rings: 1 };
             }
+            if (roll >= 0.99) {
+                const event = createEvent(7777, 'Тайное послание Хранителя Времени найдено!', 'legendary');
+                return { event, points: 500, bonus: 100, rings: 3 };
+            }
+            const rare = roll < 0.90;
+            const events = rare ? eventsDatabase : specialEventsDatabase;
+            const years = Object.keys(events);
+            const year = Number(years[Math.floor(Math.random() * years.length)]);
+            return {
+                event: createEvent(year, events[year], rare ? 'rare' : 'epic'),
+                points: rare ? 30 : 100,
+                bonus: rare ? 0 : 30,
+                rings: rare ? 2 : 3
+            };
+        }
 
+        function spinClock({ event, rings }) {
+            const { rarity } = event;
+            currentActiveRings = rings;
             wrapper.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary');
             wrapper.classList.add(`rarity-${rarity}`);
-            saveDataToCloud(); 
 
             currentRotation3 += (360 * 6) + Math.floor(Math.random() * 360); 
             currentRotation2 += (360 * 10) + Math.floor(Math.random() * 360); 
@@ -954,9 +884,9 @@
                 window.SoundManager.playSFX('gong');
                 setTimeout(() => window.SoundManager.stopSFX('gong'), 1400);
                 wrapper.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary');
-                isSpinning = false; btn.disabled = false;
-                showEventModal(randomYear, description, rarity);
-            }, 10500); 
+                isSpinning = false;
+                showEventModal(event);
+            }, 10500);
         }
 
         function startIdleAnimation() {
@@ -975,6 +905,7 @@
             }, 350); 
         }
         startIdleAnimation();
+        loadDataFromCloud();
     </script>
 </body>
 </html>

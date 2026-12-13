@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Библиотека событий</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; font-family: Arial, sans-serif; color: #fff; }
+        body { display: flex; justify-content: center; align-items: center; background: #2c3e50; }
+        body::before { content: ''; position: fixed; inset: 0; background: rgba(5, 10, 12, 0.62); pointer-events: none; }
+        .library { position: relative; z-index: 1; width: 100%; height: 100%; max-width: 540px; max-height: 960px; display: flex; flex-direction: column; padding: 12px 10px 14px; background: linear-gradient(rgba(5, 10, 12, 0.62), rgba(5, 10, 12, 0.62)), url('libr-web.jpg') center / cover no-repeat; overflow: hidden; }
+        @media (min-width: 540px) and (min-height: 960px) { .library { border-radius: 12px; border: 1px solid #333; } }
+        .library-home { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
+        .library-home.hidden { display: none; }
+        .library-home-title { margin: 0; font-size: clamp(24px, 7vw, 40px); text-shadow: 0 3px 8px #000; }
+        .library-home-subtitle { max-width: 330px; color: #d4d9d9; line-height: 1.35; text-shadow: 0 2px 5px #000; }
+        .archive-link { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 9px; width: 92px; padding: 10px 5px; border: 0; background: transparent; color: #fcebbb; font-size: 10px; font-weight: 900; line-height: 1.15; text-align: center; cursor: pointer; text-shadow: 0 2px 5px #000; }
+        .archive-link:active { transform: translateY(-50%) scale(0.94); }
+        .sheets-icon { position: relative; width: 48px; height: 52px; display: block; }
+        .sheet { position: absolute; width: 34px; height: 43px; border: 2px solid #dcb254; border-radius: 3px; background: rgba(21, 35, 39, 0.96); box-shadow: 0 3px 7px rgba(0,0,0,0.55); }
+        .sheet::after { content: ''; position: absolute; left: 6px; right: 6px; top: 12px; height: 2px; background: #74d8d2; box-shadow: 0 7px 0 #74d8d2, 0 14px 0 #74d8d2; opacity: 0.8; }
+        .sheet-back { left: 1px; top: 1px; transform: rotate(-10deg); opacity: 0.75; }
+        .sheet-front { right: 1px; bottom: 1px; transform: rotate(8deg); }
+        .open-archive-btn { border: 2px solid #dcb254; border-radius: 12px; padding: 15px 28px; background: rgba(18, 28, 31, 0.9); color: #fcebbb; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 0 18px rgba(220,178,84,0.3); }
+        .open-archive-btn:active, .back-btn:active { transform: scale(0.95); }
+        .library-archive { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+        .library-archive.hidden { display: none; }
+        .library-top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+        .library-title { margin: 0; text-align: center; flex: 1; font-size: clamp(18px, 5vw, 30px); letter-spacing: 1px; text-shadow: 0 2px 6px #000; }
+        .back-btn { width: 44px; height: 44px; border: 0; border-radius: 9px; background: rgba(15, 20, 22, 0.78); color: #f0c35a; font-size: 28px; cursor: pointer; }
+        .library-count { width: 44px; color: #dcb254; font-size: 12px; text-align: right; font-weight: 800; }
+        .library-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; align-items: start; gap: 15px 7px; overflow-y: auto; padding: 12px 2px 20px; scrollbar-width: thin; scrollbar-color: #dcb254 transparent; }
+        .library-card { min-width: 0; text-align: center; }
+        .library-card.placeholder { min-height: 82px; display: flex; align-items: center; justify-content: center; }
+        .placeholder-year { color: rgba(255,255,255,0.82); font-size: clamp(13px, 4vw, 24px); font-weight: 900; text-shadow: 0 2px 5px #000; white-space: nowrap; }
+        .library-card img { display: block; width: 100%; height: auto; max-height: 50vh; object-fit: contain; }
+        .card-year { margin-top: 5px; color: #74d8d2; font-size: clamp(9px, 2.5vw, 14px); font-weight: 900; }
+        .card-title { color: #fcebbb; font-size: clamp(8px, 2.2vw, 12px); line-height: 1.15; margin-top: 2px; }
+        .card-desc { color: #c1c8c9; font-size: clamp(7px, 1.9vw, 10px); line-height: 1.15; margin-top: 3px; }
+        .library-empty { grid-column: 1 / -1; text-align: center; color: #ddd; padding: 30px 10px; }
+    </style>
+</head>
+<body>
+    <main class="library">
+        <section class="library-home" id="library-home">
+            <h1 class="library-home-title">БИБЛИОТЕКА</h1>
+            <div class="library-home-subtitle">Здесь будут храниться найденные события времени.</div>
+            <button class="archive-link" onclick="openArchive()" aria-label="Года и карточки">
+                <span class="sheets-icon" aria-hidden="true"><span class="sheet sheet-back"></span><span class="sheet sheet-front"></span></span>
+                <span>ГОДА И<br>КАРТОЧКИ</span>
+            </button>
+            <button class="back-btn" onclick="goBack()" aria-label="Назад">←</button>
+        </section>
+        <section class="library-archive hidden" id="library-archive">
+            <div class="library-top">
+                <button class="back-btn" onclick="showHome()" aria-label="Назад к библиотеке">←</button>
+                <h1 class="library-title">ГОДА И КАРТОЧКИ</h1>
+                <div class="library-count" id="library-count">0/0</div>
+            </div>
+            <section class="library-grid" id="library-grid" aria-label="Карточки событий"></section>
+        </section>
+    </main>
+
+    <script type="module">
+        import { activePlayer, readGameSave, showLoadError } from './game-save.js';
+
+        const eventYears = [-3791,-3566,-3404,-3339,-3152,-3039,-2970,-2490,-2470,-2468,-2368,-2269,-2018,-2008,-1943,-1933,-1932,-1919,-1918,-1913,-1878,-1858,-1818,-1781,-1774,-1767,-1761,-1739,-1737,-1728,-1600,-1597,-1593,-1560,-1553,-1552,-1513,-1512,-1500,-1474,-1473,-1467,-1450,-1424,-1180,-1173,-1117,-1107,-1100,-1090,-1077,-1070,-1040,-1027,-1026,-1020,-1000,-997,-993,-980,-978,-967,-952,-947,-940,-936,-905,-898,-844,-829,-777,-762,-740,-732,-632,-539,-537,-515,-332,-63,-2,-1,7,12,15,26,30,32,33,34,36,41,46,47,49,50,52,55,56,61,64,66,70,73,96,130,325,1455,1492,1516,1525,1618,1804,1870,1879,1881,1884,1886,1914,1919,1922,1931,1935,1942,1943,1945,1961,1971,1985,1992,1997,2000,2001,2020,2022,2025];
+        const grid = document.getElementById('library-grid');
+
+        function yearLabel(year) {
+            if (year < 0) return `${Math.abs(year)} год до н.э.`;
+            return `${year} год н.э.`;
+        }
+
+        function renderLibrary(gameData) {
+            const collected = new Map((Array.isArray(gameData.eventCollection) ? gameData.eventCollection : []).map(card => [String(card.id), card]));
+            let unlocked = 0;
+            grid.innerHTML = '';
+            eventYears.forEach(year => {
+                const card = collected.get(String(year));
+                const item = document.createElement('article');
+                item.className = card ? 'library-card' : 'library-card placeholder';
+                if (!card) {
+                    const yearText = document.createElement('div');
+                    yearText.className = 'placeholder-year';
+                    yearText.textContent = yearLabel(year);
+                    item.appendChild(yearText);
+                } else {
+                    unlocked++;
+                    const image = document.createElement('img');
+                    image.src = card.image || `${Math.abs(year)}.png`;
+                    image.alt = yearLabel(year);
+                    image.onerror = () => image.remove();
+                    item.appendChild(image);
+                    const yearText = document.createElement('div');
+                    yearText.className = 'card-year';
+                    yearText.textContent = yearLabel(year);
+                    item.appendChild(yearText);
+                    if (card.title && card.title !== yearLabel(year)) {
+                        const title = document.createElement('div');
+                        title.className = 'card-title';
+                        title.textContent = card.title;
+                        item.appendChild(title);
+                    }
+                    if (card.description) {
+                        const desc = document.createElement('div');
+                        desc.className = 'card-desc';
+                        desc.textContent = card.description;
+                        item.appendChild(desc);
+                    }
+                }
+                grid.appendChild(item);
+            });
+            document.getElementById('library-count').textContent = `${unlocked}/${eventYears.length}`;
+        }
+
+        window.goBack = function() { window.location.replace('index.html'); };
+        window.openArchive = function() {
+            document.getElementById('library-home').classList.add('hidden');
+            document.getElementById('library-archive').classList.remove('hidden');
+        };
+        window.showHome = function() {
+            document.getElementById('library-archive').classList.add('hidden');
+            document.getElementById('library-home').classList.remove('hidden');
+        };
+        async function loadLibrary() {
+            try {
+                const player = await activePlayer();
+                if (!player) return;
+                const data = await readGameSave(player.reference);
+                if (data) renderLibrary(data);
+            } catch (error) {
+                console.error('Ошибка загрузки библиотеки:', error);
+                showLoadError(grid, loadLibrary);
+            }
+        }
+        loadLibrary();
+    </script>
+</body>
+</html>

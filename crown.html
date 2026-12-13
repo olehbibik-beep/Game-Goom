@@ -179,14 +179,18 @@
             </div>
         </div>
 
-        <div class="mg-result" id="mg-result">
+        <div id="mg-loading" style="position:fixed;inset:0;z-index:20000;background:#101014;color:#fff;text-align:center;padding:30vh 16px 0">Загрузка…</div>
+    <div class="mg-result" id="mg-result">
             <h2>Воцарение завершено!</h2>
             <p id="mg-final-score">Заработано: 0 XP</p>
-            <p class="auto-start-text">Возвращение к Вратам через 5 секунд...</p>
+            <p class="auto-start-text" id="mg-save-message" role="status">Возвращение к Вратам через 5 секунд…</p>
+        <button id="mg-save-retry" type="button" hidden>Повторить сохранение</button>
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { connectMinigame } from './minigame-save.js';
+
         const container = document.getElementById('game-container');
         const board = document.getElementById('game-board');
         const overlay = document.getElementById('spotlight-overlay');
@@ -223,10 +227,12 @@
             heart: `<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50,30 C50,10 15,10 15,40 C15,65 50,90 50,90 C50,90 85,65 85,40 C85,10 50,10 50,30 Z" fill="#f44336"/></svg>`
         };
 
-        window.onload = () => {
-            setTimeout(() => { document.getElementById('clouds').classList.add('open'); }, 200);
-            setTimeout(() => { startGame(); }, 2500); 
-        };
+        let finishMinigame;
+        connectMinigame('crown', finish => {
+            finishMinigame = finish;
+            setTimeout(() => document.getElementById('clouds').classList.add('open'), 200);
+            setTimeout(startGame, 2500);
+        });
 
         function scheduleNextSpawn(delay) {
             clearTimeout(nextSpawnTimer);
@@ -490,17 +496,7 @@
             document.getElementById('mg-final-score').innerText = `Заработано: ${score} XP`;
             document.getElementById('mg-result').classList.add('show');
 
-            setTimeout(() => { finishCrownGame(); }, 5000);
-        }
-
-        function finishCrownGame() {
-            let gameData = JSON.parse(localStorage.getItem('timeGateData')) || {};
-            gameData.pendingPoints = (gameData.pendingPoints || 0) + score;
-            localStorage.setItem('timeGateData', JSON.stringify(gameData));
-
-            document.getElementById('clouds').classList.remove('open');
-            // ИСПОЛЬЗУЕМ REPLACE ЧТОБЫ ЗАПРЕТИТЬ КНОПКУ "НАЗАД"
-            setTimeout(() => { window.location.replace('index.html?fromMinigame=true'); }, 1200);
+            finishMinigame(score);
         }
 
     </script>

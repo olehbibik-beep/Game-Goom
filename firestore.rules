@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function validPublicProfile() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['userName', 'cityName', 'avatar', 'epochLevel', 'homeSlotId', 'lastActiveAt'])
+        && data.userName is string && data.userName.size() <= 15
+        && data.cityName is string && data.cityName.size() <= 24
+        && data.avatar in ['boy1.png', 'boy2.png', 'boy3.png', 'boy4.png', 'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png']
+        && data.epochLevel is int && data.epochLevel > 0
+        && data.homeSlotId is int && data.homeSlotId >= 0
+        && data.lastActiveAt is int && data.lastActiveAt >= 0;
+    }
+
+    match /users/{uid} {
+      allow get, create, update: if isOwner(uid);
+      allow delete: if isOwner(uid) && isAdmin();
+    }
+
+    match /publicPlayers/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid) && validPublicProfile();
+      allow delete: if isOwner(uid) && isAdmin();
+    }
+
+    match /world/map {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

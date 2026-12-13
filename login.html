@@ -18,7 +18,7 @@
         /* ФОН (СТАТИЧНЫЙ, БЕЗ АНИМАЦИЙ) */
         .bg-image { 
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-            background-image: url('Logo.png'); 
+            background-image: url('logo-web.jpg');
             background-size: cover; background-position: center; 
             z-index: 1; filter: brightness(1); 
         }
@@ -58,6 +58,7 @@
         /* КНОПКИ (СТРОГИЕ) */
         .btn { width: 100%; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; border: none; display: flex; justify-content: center; align-items: center; gap: 10px; outline: none; }
         .btn:active:not(:disabled) { filter: brightness(0.8); }
+        #btn-retry-profile[hidden] { display: none; }
         .btn:disabled { opacity: 0.3; cursor: not-allowed; }
         
         .btn-guest { background-color: #3a3c40; color: #fff; }
@@ -135,6 +136,7 @@
                 Продолжить с Google
             </button>
             <button class="btn btn-email" onclick="switchScreen('screen-email')">Создать аккаунт / Почта</button>
+            <button type="button" class="btn btn-primary" id="btn-retry-profile" hidden>Повторить загрузку сохранения</button>
         </div>
     </div>
 
@@ -195,26 +197,13 @@
 
 <!-- ПОДКЛЮЧЕНИЕ FIREBASE -->
 <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
-    import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-
-    const firebaseConfig = {
-        apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
-        authDomain: "time-gate-game.firebaseapp.com",
-        projectId: "time-gate-game",
-        storageBucket: "time-gate-game.firebasestorage.app",
-        messagingSenderId: "789791906588",
-        appId: "1:789791906588:web:5bf53149ff3b14de9178d9"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const auth = getAuth(app);
+    import { doc, getDocFromServer, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+    import { signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
+    import { auth, db, isMapAdmin } from './game-save.js';
 
     let finalAvatarFile = null;
     let currentUserUid = null;
-    let currentUserEmail = null;
+    let mapAdmin = false;
 
     // --- УПРАВЛЕНИЕ ЭКРАНАМИ (МГНОВЕННОЕ) ---
     window.switchScreen = function(screenId) {
@@ -251,31 +240,46 @@
 
     // --- 2. ПРОВЕРКА АВТОРИЗАЦИИ ---
     function checkAuthStatus() {
-        onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                currentUserUid = user.uid;
-                currentUserEmail = user.email;
-                localStorage.setItem('userUid', user.uid);
-                
-                if (currentUserEmail === 'dev@goom.studio') {
-                    window.switchScreen('screen-dev');
-                    return;
-                }
-
-                const docSnap = await getDoc(doc(db, "users", user.uid));
-                if (docSnap.exists()) {
-                    window.location.replace('index.html'); 
-                } else {
-                    window.switchScreen('screen-create'); 
-                    window.selectGender('boy');
-                }
-            } else {
-                window.switchScreen('screen-auth');
-            }
-        });
+        onAuthStateChanged(auth, displayPlayer);
     }
 
-    // --- 3. ФУНКЦИИ ВХОДА ---
+    async function displayPlayer(user) {
+        currentUserUid = user?.uid || null;
+        mapAdmin = false;
+        const retry = document.getElementById('btn-retry-profile');
+        retry.hidden = true;
+        if (!user) {
+            localStorage.removeItem('userUid');
+            window.switchScreen('screen-auth');
+            return;
+        }
+
+        try {
+            const admin = await isMapAdmin(user);
+            if (auth.currentUser?.uid !== user.uid) return;
+            mapAdmin = admin;
+            localStorage.setItem('userUid', user.uid);
+            if (admin) {
+                window.switchScreen('screen-dev');
+                return;
+            }
+
+            const snapshot = await getDocFromServer(doc(db, 'users', user.uid));
+            if (auth.currentUser?.uid !== user.uid) return;
+            if (snapshot.exists()) {
+                window.location.replace('index.html');
+            } else {
+                window.switchScreen('screen-create');
+                window.selectGender('boy');
+            }
+        } catch (error) {
+            console.error('Ошибка чтения профиля:', error);
+            window.switchScreen('screen-auth');
+            retry.hidden = false;
+            retry.onclick = () => displayPlayer(auth.currentUser);
+        }
+    }
+
     window.loginGuest = function() {
         signInAnonymously(auth).catch(error => alert("Ошибка: " + error.message));
     };
@@ -316,6 +320,7 @@
     let devTapCount = 0;
     let devTapTimer = null;
     window.secretDevTap = function() {
+        if (!mapAdmin) return;
         devTapCount++;
         clearTimeout(devTapTimer);
         if (devTapCount >= 5) {
@@ -381,7 +386,11 @@
         };
 
         try {
-            await setDoc(doc(db, "users", currentUserUid), startData);
+            const reference = doc(db, 'users', currentUserUid);
+            await runTransaction(db, async transaction => {
+                const existing = await transaction.get(reference);
+                if (!existing.exists()) transaction.set(reference, startData);
+            });
             window.location.replace('index.html');
         } catch (error) {
             alert("Ошибка создания!");
@@ -392,14 +401,17 @@
 
     // --- 5. ФУНКЦИИ DEV ПАНЕЛИ ---
     window.launchTest = function(url) {
-        window.location.replace(url);
+        if (mapAdmin) window.location.replace(url);
     };
 
     window.resetSave = async function() {
-        if (!currentUserUid) return;
+        if (!mapAdmin || !currentUserUid) return;
         if(confirm("Удалить сохранение?")) {
             try {
-                await deleteDoc(doc(db, "users", currentUserUid));
+                const batch = writeBatch(db);
+                batch.delete(doc(db, 'users', currentUserUid));
+                batch.delete(doc(db, 'publicPlayers', currentUserUid));
+                await batch.commit();
                 window.switchScreen('screen-create');
                 window.selectGender('boy'); 
             } catch (e) {

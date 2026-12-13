@@ -130,7 +130,8 @@
 
     <div class="water-btn-wrapper">
         <div class="drops-count">Доступно капель: <span id="drops-display">0</span></div>
-        <button class="water-btn" id="water-btn" onclick="waterPlant()">💧</button>
+        <button class="water-btn" id="water-btn" onclick="waterPlant()" aria-label="Полить росток" disabled>💧</button>
+        <p id="garden-status" role="status" style="color:#fff;text-align:center"></p>
     </div>
 
     <div class="tree-alert" id="tree-alert">
@@ -141,103 +142,81 @@
 
 </div>
 
-<script>
-    // Загрузка данных (Синхронизация с общим файлом)
-    let gameData = JSON.parse(localStorage.getItem('timeGateData')) || { 
-        epochLevel: 1, 
-        sandCount: 150, 
-        currentXP: 0, 
-        targetXP: 50 
-    };
-    
-    // Переменные огородика
-    if (typeof gameData.gardenWaterUsed === 'undefined') gameData.gardenWaterUsed = 0;
-    
-    let totalWaterAvailable = 0;
-    let currentProgress = 0; // от 0 до 7
-    let treesGrown = 0;
+<script type="module">
+    import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js';
+    import { waterGarden } from './game-progress.js';
 
-    window.onload = () => {
-        calculateGardenStats();
+    const button = document.getElementById('water-btn');
+    const status = document.getElementById('garden-status');
+    const stem = document.getElementById('stem');
+    const treeAlert = document.getElementById('tree-alert');
+    let reference;
+    let gameData;
+    let watering = false;
+
+    function updateUI() {
+        const used = gameData.gardenWaterUsed;
+        const available = Math.max(0, gameData.epochLevel - used);
+        document.getElementById('drops-display').textContent = available;
+        document.getElementById('trees-count').textContent = Math.floor(used / 7);
+        button.disabled = watering || available === 0;
+        stem.style.height = ((used % 7) / 7 * 100) + '%';
+    }
+
+    async function loadGarden() {
+        try {
+            const player = await activePlayer();
+            if (!player) return;
+            const data = await readGameSave(player.reference);
+            if (!data) return;
+            reference = player.reference;
+            gameData = data;
+            status.textContent = '';
+            updateUI();
+        } catch (error) {
+            console.error('Ошибка загрузки огорода:', error);
+            showLoadError(status, loadGarden);
+        }
+    }
+
+    window.waterPlant = async function() {
+        if (button.disabled || !reference) return;
+        watering = true;
+        button.disabled = true;
+        status.textContent = '';
+        const drop = document.getElementById('water-drop');
+        drop.style.animation = 'none';
+        void drop.offsetWidth;
+        drop.style.animation = 'drop-fall 0.8s ease-in forwards';
+        try {
+            const now = Date.now();
+            const [result] = await Promise.all([
+                updateGameSave(reference, data => waterGarden(data, now)),
+                new Promise(resolve => setTimeout(resolve, 800))
+            ]);
+            gameData = result.data;
+            if (result.changed) {
+                const seed = document.getElementById('seed');
+                seed.classList.add('pulse');
+                setTimeout(() => seed.classList.remove('pulse'), 300);
+                if (gameData.gardenWaterUsed % 7 === 0) treeAlert.classList.add('show');
+            }
+        } catch (error) {
+            console.error('Ошибка сохранения полива:', error);
+            status.textContent = 'Полив не сохранился. Попробуйте ещё раз.';
+        } finally {
+            watering = false;
+            updateUI();
+            if (treeAlert.classList.contains('show')) button.disabled = true;
+        }
+    };
+
+    window.closeAlert = function() {
+        treeAlert.classList.remove('show');
         updateUI();
     };
 
-    function calculateGardenStats() {
-        // Доступно капель = Уровень эпохи минус уже потраченные
-        totalWaterAvailable = gameData.epochLevel - gameData.gardenWaterUsed;
-        if (totalWaterAvailable < 0) totalWaterAvailable = 0;
-
-        // Каждый 7-й уровень - это новый прорыв к свету (новое дерево/куст)
-        treesGrown = Math.floor(gameData.gardenWaterUsed / 7);
-        currentProgress = gameData.gardenWaterUsed % 7; 
-    }
-
-    function updateUI() {
-        document.getElementById('drops-display').innerText = totalWaterAvailable;
-        document.getElementById('trees-count').innerText = treesGrown;
-        
-        let btn = document.getElementById('water-btn');
-        btn.disabled = (totalWaterAvailable <= 0);
-
-        // Расчет высоты стебля
-        let targetHeight = (currentProgress / 7) * 100;
-        document.getElementById('stem').style.height = targetHeight + '%';
-    }
-
-    function waterPlant() {
-        if (totalWaterAvailable <= 0) return;
-
-        let btn = document.getElementById('water-btn');
-        btn.disabled = true; // Блок кликов
-
-        // Анимация капли
-        let drop = document.getElementById('water-drop');
-        drop.style.animation = 'none';
-        void drop.offsetWidth; // Сброс
-        drop.style.animation = 'drop-fall 0.8s ease-in forwards';
-
-        setTimeout(() => {
-            // Импульс семечка
-            let seed = document.getElementById('seed');
-            seed.classList.add('pulse');
-            setTimeout(() => seed.classList.remove('pulse'), 300);
-
-            // Фиксация изменений в БД
-            gameData.gardenWaterUsed++;
-            calculateGardenStats();
-            localStorage.setItem('timeGateData', JSON.stringify(gameData));
-            
-            updateUI();
-
-            // Если пробит 7-й слой
-            if (currentProgress === 0 && gameData.gardenWaterUsed > 0) {
-                setTimeout(() => {
-                    document.getElementById('tree-alert').classList.add('show');
-                    
-                    // Сбрасываем росток без анимации
-                    setTimeout(() => {
-                        let stem = document.getElementById('stem');
-                        stem.style.transition = 'none';
-                        stem.style.height = '0%';
-                        void stem.offsetWidth;
-                        stem.style.transition = 'height 1s cubic-bezier(0.2, 0.8, 0.2, 1)';
-                    }, 500);
-                }, 1000);
-            } else {
-                // Если не финал - возвращаем кнопку активной
-                setTimeout(() => {
-                    if (totalWaterAvailable > 0) btn.disabled = false;
-                }, 400);
-            }
-
-        }, 800); 
-    }
-
-    function closeAlert() {
-        document.getElementById('tree-alert').classList.remove('show');
-        let btn = document.getElementById('water-btn');
-        if (totalWaterAvailable > 0) btn.disabled = false;
-    }
+    loadGarden();
 </script>
 </body>
 </html>
