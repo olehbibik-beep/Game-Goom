@@ -298,7 +298,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=archive-2">
+    <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -503,10 +503,11 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=archive-2';
-        import { avatarImage, collectHarvest, harvestRate } from './game-progress.js?v=archive-2';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=milestones-3';
+        import { avatarImage, collectHarvest, harvestRate } from './game-progress.js?v=milestones-3';
         import { showNotice } from './ui/notice.js';
-        import { renderAvatarPicker } from './ui/avatar-picker.js';
+        import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
+        import { renderXpProgress } from './ui/xp-progress.js';
 
         // ==========================================
         // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ И ЭМБИЕНТОМ)
@@ -2144,12 +2145,7 @@
             document.getElementById('settings-level').innerText = window.gameData.epochLevel || 1;
             document.getElementById('level-display').innerText = window.gameData.epochLevel || 1;
             document.getElementById('sand-display').innerText = window.gameData.sandCount || 0;
-            const { currentXP, targetXP } = window.gameData;
-            const progress = document.getElementById('progress-bar-container');
-            progress.setAttribute('aria-valuenow', currentXP);
-            progress.setAttribute('aria-valuemax', targetXP);
-            document.getElementById('xp-text').innerText = `${Math.floor(currentXP)} / ${targetXP} XP`;
-            document.getElementById('progress-fill').style.width = ((window.gameData.currentXP / window.gameData.targetXP) * 100) + '%';
+            renderXpProgress(window.gameData);
             updateBuildingBadges();
         }
 

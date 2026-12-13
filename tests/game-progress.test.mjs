@@ -19,13 +19,15 @@ test('harvesting advances the timer and the same sand cannot be collected again'
     assert.equal(collectHarvest({ ...data, ...patch }, now), null);
 });
 
-test('a Gate spin commits the cost and its pending event together', () => {
+test('a Gate spin charges the full price before any event bonus is awarded', () => {
     const data = normalizeSave({ sandCount: 20 });
     const event = { id: 'spin-1', minigame: 'tower' };
     const patch = commitSpin(data, event, 100, 30, 15);
-    assert.deepEqual(patch, { sandCount: 35, pendingEventObj: event, pendingPoints: 100 });
+    assert.deepEqual(patch, { sandCount: 5, pendingEventObj: { ...event, sandBonus: 30 }, pendingPoints: 100 });
     assert.throws(() => commitSpin({ ...data, ...patch }, event, 100, 30, 15), /текущее событие/);
     assert.throws(() => commitSpin({ ...data, sandCount: 14 }, event, 100, 30, 15), /Недостаточно/);
+    const earned = claimEvent({ ...data, ...patch, pendingEventObj: { ...patch.pendingEventObj, minigameCompleted: true } }, 'spin-1');
+    assert.equal(earned.sandCount, 160);
 });
 
 test('a minigame submits and grants experience once for the matching event', () => {
@@ -42,10 +44,37 @@ test('a minigame submits and grants experience once for the matching event', () 
     assert.equal(recordMinigameScore(scored, 'spin-1', 'tower', 20), null);
     const reward = claimEvent(scored, 'spin-1');
     assert.deepEqual(reward, {
-        epochLevel: 2, currentXP: 70, targetXP: 100, sandCount: 85,
+        epochLevel: 2, currentXP: 70, targetXP: 100, sandCount: 160,
         pendingPoints: 0, pendingEventObj: null
     });
     assert.equal(claimEvent({ ...scored, ...reward }, 'spin-1'), null);
+});
+
+test('the 50% and 90% marks each pay 25 once within the same level', () => {
+    const data = normalizeSave({ epochLevel: 3, currentXP: 74, sandCount: 100 });
+    const award = (save, id, points) => claimEvent({
+        ...save, pendingPoints: points, pendingEventObj: { id }
+    }, id);
+    const halfway = award(data, 'half', 1);
+    assert.equal(halfway.currentXP, 75);
+    assert.equal(halfway.sandCount, 125);
+    const nearEnd = award({ ...data, ...halfway }, 'near-end', 60);
+    assert.equal(nearEnd.currentXP, 135);
+    assert.equal(nearEnd.sandCount, 150);
+    const nextLevel = award({ ...data, ...nearEnd }, 'level-up', 15);
+    assert.equal(nextLevel.sandCount, 200);
+    assert.equal(nextLevel.epochLevel, 4);
+    assert.equal(nextLevel.currentXP, 0);
+});
+
+test('legacy pending events do not pay out an already credited bonus or an earlier checkpoint', () => {
+    const data = normalizeSave({
+        currentXP: 30, sandCount: 165, pendingPoints: 15,
+        pendingEventObj: { id: 'legacy', rarity: 'epic' }
+    });
+    const result = claimEvent(data, 'legacy');
+    assert.equal(result.currentXP, 45);
+    assert.equal(result.sandCount, 190);
 });
 
 test('a rare event adds its card once across repeated visits', () => {

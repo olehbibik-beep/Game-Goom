@@ -93,8 +93,8 @@
         .btn-danger { background-color: #1c1d1e; color: #ff0055; border: 1px solid #ff0055; margin-top: 10px; }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=archive-2">
-    <link rel="stylesheet" href="ui/screens.css?v=archive-2">
+    <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
+    <link rel="stylesheet" href="ui/screens.css?v=milestones-3">
 </head>
 <body class="ui-shell ui-frame ui-login">
 
@@ -179,10 +179,10 @@
 <script type="module">
     import { doc, getDocFromServer, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
     import { signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-    import { auth, db, isMapAdmin } from './game-save.js?v=archive-2';
+    import { auth, db, isMapAdmin } from './game-save.js?v=milestones-3';
     import { showNotice } from './ui/notice.js';
-    import { AVATAR_IMAGES } from './game-progress.js?v=archive-2';
-    import { renderAvatarPicker } from './ui/avatar-picker.js';
+    import { AVATAR_IMAGES } from './game-progress.js?v=milestones-3';
+    import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
 
     let finalAvatarFile = null;
     let currentUserUid = null;

@@ -1,4 +1,4 @@
-import { AVATAR_IMAGES } from '../game-progress.js?v=archive-2';
+import { AVATAR_IMAGES } from '../game-progress.js?v=milestones-3';
 
 export function renderAvatarPicker(container, { selected, images = AVATAR_IMAGES, onSelect }) {
     const options = images.map(file => {

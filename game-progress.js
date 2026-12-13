@@ -1,4 +1,6 @@
 export const DEFAULT_AVATAR = 'boy1.png';
+export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
+export const XP_MILESTONE_SAND = 25;
 export const AVATAR_IMAGES = Object.freeze([
     'boy1.png', 'boy2.png', 'boy3.png', 'boy4.png',
     'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png'
@@ -73,8 +75,8 @@ export function commitSpin(data, event, points, bonus, cost) {
     if (data.pendingPoints > 0) throw new Error('Сначала завершите текущее событие.');
     if (data.sandCount < cost) throw new Error('Недостаточно песчинок времени.');
     return {
-        sandCount: data.sandCount - cost + bonus,
-        pendingEventObj: event,
+        sandCount: data.sandCount - cost,
+        pendingEventObj: { ...event, sandBonus: bonus },
         pendingPoints: points
     };
 }
@@ -89,19 +91,35 @@ export function recordMinigameScore(data, id, kind, score) {
     };
 }
 
+export function reachedXpMilestone(xp, targetXP, percentage) {
+    return xp >= Math.ceil(targetXP * percentage / 100);
+}
+
+function milestoneSandBetween(previousXP, currentXP, targetXP) {
+    const reached = XP_MILESTONE_PERCENTAGES.filter(percentage =>
+        !reachedXpMilestone(previousXP, targetXP, percentage) &&
+        reachedXpMilestone(currentXP, targetXP, percentage)
+    );
+    return reached.length * XP_MILESTONE_SAND;
+}
+
 export function claimEvent(data, id) {
     const event = data.pendingEventObj;
     if (event?.id !== id || data.pendingPoints <= 0) return null;
     if (event.minigame && !event.minigameCompleted) return null;
 
     let { epochLevel, targetXP, sandCount } = data;
-    let currentXP = data.currentXP + data.pendingPoints;
+    let previousXP = data.currentXP;
+    let currentXP = previousXP + data.pendingPoints;
+    sandCount += nonNegativeInteger(event.sandBonus);
     while (currentXP >= targetXP) {
+        sandCount += 50 + milestoneSandBetween(previousXP, targetXP, targetXP);
         currentXP -= targetXP;
         epochLevel += 1;
         targetXP = 50 * epochLevel;
-        sandCount += 50;
+        previousXP = 0;
     }
+    sandCount += milestoneSandBetween(previousXP, currentXP, targetXP);
 
     const patch = {
         currentXP, epochLevel, targetXP, sandCount, pendingPoints: 0, pendingEventObj: null

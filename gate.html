@@ -14,9 +14,6 @@
         #game-frame { position: relative; width: 100%; height: 100%; max-width: 540px; max-height: 960px; background-color: #181c1d; overflow: hidden; }
         @media (min-width: 540px) and (min-height: 960px) { #game-frame { border-radius: 12px; border: 1px solid #333; box-shadow: 0 0 30px rgba(0,0,0,0.9); } }
 
-        /* ЗАДНИЙ ФОН */
-        .full-screen-bg { position: absolute; top: -5%; left: -5%; width: 110%; height: 110%; background-image: radial-gradient(circle at 50% 50%, transparent 40%, rgba(10, 12, 14, 0.8) 100%), url('gate-bg-web.jpg'); background-size: cover; background-position: center; z-index: 0; pointer-events: none; }
-
         /* ВЕРХНИЙ БЛОК */
         .top-status-container { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 450px; display: flex; align-items: center; z-index: 30; pointer-events: none; }
         
@@ -33,7 +30,6 @@
 
 
         /* --- КОРПУС ЧАСОВ --- */
-        .clock-wrapper { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 400px; aspect-ratio: 1 / 1; }
         .heat-ring { position: absolute; border-radius: 50%; opacity: 0; pointer-events: none; z-index: 5; transition: opacity 0.1s; }
         .ring-inner { top: 28%; left: 28%; right: 28%; bottom: 28%; box-shadow: inset 0 0 30px 10px rgba(255,255,255,0.9), 0 0 30px 10px rgba(255,255,255,0.7); }
         .ring-middle { top: 15%; left: 15%; right: 15%; bottom: 15%; box-shadow: inset 0 0 35px 10px rgba(0,150,255,0.9), 0 0 30px 10px rgba(0,150,255,0.6); }
@@ -74,16 +70,9 @@
         .hand-thin { width: 6px; height: 44%; background: #8b7968; z-index: 11; transition: transform 8.5s cubic-bezier(0.65, 0, 0.15, 1) 0.8s; }
         .hand-thin::after { width: 4px; height: 98%; }
 
-        .center-gear-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 85px; height: 85px; background: transparent; border: none; outline: none; cursor: pointer; z-index: 20; transition: transform 0.2s ease; animation: gear-pulse 2s infinite alternate; }
-        @keyframes gear-pulse { 0% { filter: drop-shadow(0 0 10px rgba(220, 178, 84, 0.4)); } 100% { filter: drop-shadow(0 0 25px rgba(252, 235, 187, 0.8)); } }
         .cost-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center; gap: 4px; pointer-events: none; width: 100%; }
         .cost-text { color: #ffffff; font-size: 24px; font-weight: bold; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 0px 5px rgba(0,0,0,0.8); line-height: 1;}
         
-        .center-gear-btn:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.95); }
-        .center-gear-btn:disabled { animation: none; filter: none; }
-        .center-gear-btn:disabled .cost-text { color: #aaaaaa; text-shadow: none; }
-        .center-gear-btn.launching { animation: gear-launch 0.8s cubic-bezier(0.2, 0.85, 0.35, 1) both; }
-        @keyframes gear-launch { 0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); } 35% { transform: translate(-50%, calc(-50% - 9px)) rotate(180deg) scale(1.12); } 62% { transform: translate(-50%, calc(-50% - 3px)) rotate(180deg) scale(1.04); } 100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); } }
 
         /* --- НИЖНЕЕ МЕНЮ --- */
         .bottom-menu { position: absolute; bottom: 0; left: 0; width: 100%; padding: 10px 20px 25px 20px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 30; pointer-events: none; }
@@ -150,7 +139,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=archive-2">
+    <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -162,8 +151,6 @@
         <div class="cloud-left"></div>
         <div class="cloud-right"></div>
     </div>
-
-    <div class="full-screen-bg"></div>
 
     <div class="ui-hud" aria-label="Панель игрока">
         <div class="top-status-container">
@@ -178,22 +165,26 @@
         </div>
     </div>
 
-    <div class="clock-wrapper" id="wrapper">
-        <div class="heat-ring ring-outer" id="ring-outer"></div>
-        <div class="heat-ring ring-middle" id="ring-middle"></div>
-        <div class="heat-ring ring-inner" id="ring-inner"></div>
-        
-        <div class="hand hand-thin" id="hand1"></div>
-        <div class="hand hand-medium" id="hand2"></div>
-        <div class="hand hand-thick" id="hand3"></div>
-        <div class="sparks-layer" id="sparks-layer"></div>
+    <div class="gate-scene">
+        <div class="gate-art">
+            <div class="clock-wrapper" id="wrapper">
+                <div class="heat-ring ring-outer" id="ring-outer"></div>
+                <div class="heat-ring ring-middle" id="ring-middle"></div>
+                <div class="heat-ring ring-inner" id="ring-inner"></div>
 
-        <button class="center-gear-btn" id="spinButton" type="button" onclick="payAndSpin(event)" aria-label="Запустить Врата за 15 песчинок" disabled>
-            <span class="cost-overlay">
-                <span class="ui-icon" aria-hidden="true">auto_awesome</span>
-                <span class="cost-caption"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span class="cost-text">15</span></span>
-            </span>
-        </button>
+                <div class="hand hand-thin" id="hand1"></div>
+                <div class="hand hand-medium" id="hand2"></div>
+                <div class="hand hand-thick" id="hand3"></div>
+                <div class="sparks-layer" id="sparks-layer"></div>
+
+                <button class="center-gear-btn" id="spinButton" type="button" onclick="payAndSpin(event)" aria-label="Запустить Врата за 15 песчинок" disabled>
+                    <span class="cost-overlay">
+                        <span class="ui-icon" aria-hidden="true">auto_awesome</span>
+                        <span class="cost-caption"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span class="cost-text">15</span></span>
+                    </span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <div class="bottom-menu">
@@ -204,7 +195,7 @@
         <!-- Песчинки (ty.png) и счетчик -->
         <div class="center-sand-wrapper" id="boy-wrapper">
             <div class="boy-sand-counter ui-hover-hint ui-hover-hint-up" id="sand-counter-ui" tabindex="0" aria-describedby="sand-hint">
-                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span>
+                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display" aria-live="polite" aria-atomic="true">0</span>
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Вращение стоит 15 песчинок.</span>
             </div>
         </div>
@@ -239,6 +230,9 @@
 
                 <p class="event-desc" id="event-desc">Описание события...</p>
             </div>
+            <p class="event-sand-bonus" id="event-sand-bonus" hidden>
+                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="event-sand-amount"></span>
+            </p>
             <button type="button" class="event-action" id="event-action" onclick="resolveEvent()">Продолжить</button>
             <p class="event-action-error" id="event-action-error" role="alert"></p>
         </div>
@@ -248,8 +242,9 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=archive-2';
-        import { claimEvent, commitSpin, eventMinigame } from './game-progress.js?v=archive-2';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=milestones-3';
+        import { claimEvent, commitSpin, eventMinigame, nonNegativeInteger } from './game-progress.js?v=milestones-3';
+        import { renderXpProgress } from './ui/xp-progress.js';
 
         // ==========================================
         // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ)
@@ -351,15 +346,16 @@
         const ringMiddle = document.getElementById('ring-middle'); 
         const ringOuter = document.getElementById('ring-outer');
         const wrapper = document.getElementById('wrapper'); const btn = document.getElementById('spinButton'); 
-        const sandDisplay = document.getElementById('sand-display'); const progressFill = document.getElementById('progress-fill'); 
+        const sandDisplay = document.getElementById('sand-display');
         const levelText = document.getElementById('level-text');
-        const xpTextDisplay = document.getElementById('xp-text');
         
         const eventOverlay = document.getElementById('event-overlay'); const eventImg = document.getElementById('event-img');
         const eventTitle = document.getElementById('event-title'); const eventDesc = document.getElementById('event-desc');
         const eventModal = document.getElementById('event-modal');
         const eventAction = document.getElementById('event-action');
         const eventActionError = document.getElementById('event-action-error');
+        const eventSandBonus = document.getElementById('event-sand-bonus');
+        const eventSandAmount = document.getElementById('event-sand-amount');
         const clouds = document.getElementById('clouds');
         const gameFrame = document.getElementById('game-frame');
 
@@ -491,12 +487,7 @@
         function updateUI() {
             sandDisplay.innerText = window.gameData.sandCount || 0;
             levelText.innerText = window.gameData.epochLevel || 1;
-            const { currentXP, targetXP } = window.gameData;
-            const progress = document.getElementById('progress-bar-container');
-            progress.setAttribute('aria-valuenow', currentXP);
-            progress.setAttribute('aria-valuemax', targetXP);
-            xpTextDisplay.innerText = `${currentXP} / ${targetXP} XP`;
-            progressFill.style.width = `${((window.gameData.currentXP || 0) / (window.gameData.targetXP || 50)) * 100}%`;
+            renderXpProgress(window.gameData);
         }
 
         // --- УМНЫЕ ПОДСКАЗКИ (TOOLTIPS) ---
@@ -645,6 +636,9 @@
             eventModal.classList.toggle('splash-mode', Boolean(canPlay));
             eventModal.classList.toggle('rare-card-mode', isRare);
             eventAction.textContent = canPlay ? 'Начать мини-игру' : isRare ? 'Взять карточку' : 'Получить опыт';
+            const bonus = nonNegativeInteger(event.sandBonus);
+            eventSandAmount.textContent = bonus ? '+' + bonus + ' песчинок' : '';
+            eventSandBonus.hidden = !bonus;
             eventActionError.textContent = '';
             eventAction.disabled = false;
             eventOverlay.classList.add('show');
@@ -726,11 +720,6 @@
             
             window.SoundManager.playSFX('click');
             window.SoundManager.startClock();
-            btn.classList.remove('launching');
-            void btn.offsetWidth;
-            btn.classList.add('launching');
-            setTimeout(() => btn.classList.remove('launching'), 850);
-            
             const boy = document.getElementById('boy-wrapper'); const target = btn;
             const startRect = boy.getBoundingClientRect(); const endRect = target.getBoundingClientRect();
             const frameRect = gameFrame.getBoundingClientRect();
@@ -756,7 +745,8 @@
                     setTimeout(() => particle.remove(), 700);
                 }, i * 40); 
             }
-            setTimeout(() => spinClock(outcome), 800);
+            const pendingEvent = window.gameData.pendingEventObj;
+            setTimeout(() => spinClock({ event: pendingEvent, rings: outcome.rings }), 800);
         }
 
         function spawnSparksForHand(hand, prevAngle, radius, centerX, centerY, colorMain, colorGlow) {
