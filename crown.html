@@ -148,8 +148,10 @@
         .auto-start-text { color: #dcb254; font-size: 14px; font-weight: bold; margin-bottom: 10px; animation: pulse-text 1s infinite alternate; }
 
     </style>
+    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/screens.css">
 </head>
-<body>
+<body class="ui-shell ui-minigame ui-crown">
 
     <div class="clouds-transition" id="clouds">
         <div class="cloud-layer layer-3"><div class="cloud-left"></div><div class="cloud-right"><div class="fluff"></div></div></div>
@@ -170,7 +172,7 @@
 
         <!-- НИЖНЯЯ ПАНЕЛЬ С ЧАСАМИ И БЕСКОНЕЧНОЙ ЛИНИЕЙ -->
         <div class="bottom-area">
-            <div class="ui-timer" id="timer-display">01:00</div>
+            <div class="ui-timer"><span class="ui-icon" aria-hidden="true">schedule</span><span id="timer-display">01:00</span></div>
             <div class="progress-viewport">
                 <!-- Сама ползущая дорожка -->
                 <div class="progress-track" id="progress-track">
@@ -179,12 +181,13 @@
             </div>
         </div>
 
-        <div id="mg-loading" style="position:fixed;inset:0;z-index:20000;background:#101014;color:#fff;text-align:center;padding:30vh 16px 0">Загрузка…</div>
-    <div class="mg-result" id="mg-result">
-            <h2>Воцарение завершено!</h2>
+        <div id="mg-loading" role="status">Загрузка…</div>
+    <div class="mg-result" id="mg-result" role="dialog" aria-modal="true" aria-labelledby="mg-title-result" tabindex="-1">
+        <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">stars</span></span>
+            <h2 id="mg-title-result">Воцарение завершено</h2>
             <p id="mg-final-score">Заработано: 0 XP</p>
             <p class="auto-start-text" id="mg-save-message" role="status">Возвращение к Вратам через 5 секунд…</p>
-        <button id="mg-save-retry" type="button" hidden>Повторить сохранение</button>
+        <button class="ui-button ui-button-primary" id="mg-save-retry" type="button" hidden><span class="ui-icon" aria-hidden="true">replay</span><span>Повторить сохранение</span></button>
         </div>
     </div>
 
@@ -215,17 +218,28 @@
 
         let activeItem = null;
 
-        const svgs = {
-            crown: `<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M10,80 L90,80 L100,20 L70,50 L50,10 L30,50 L0,20 Z" fill="#ffd700"/><rect x="15" y="85" width="70" height="10" fill="#b8860b"/></svg>`,
-            goldApple: `<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="55" rx="35" ry="40" fill="#ffd700"/><path d="M50,15 Q60,5 70,15" stroke="#8b4513" stroke-width="4" fill="none"/></svg>`,
-            goldRing: `<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="30" fill="none" stroke="#ffd700" stroke-width="15"/><circle cx="50" cy="20" r="8" fill="#fff" opacity="0.8"/></svg>`,
-            goldSun: `<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="25" fill="#ffd700"/><path d="M50,10 L50,0 M50,90 L50,100 M10,50 L0,50 M90,50 L100,50 M25,25 L15,15 M75,75 L85,85 M25,75 L15,85 M75,25 L85,15" stroke="#ffd700" stroke-width="6" stroke-linecap="round"/></svg>`,
-            sweater: `<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M30,30 L70,30 L90,60 L80,65 L70,40 L70,90 L30,90 L30,40 L20,65 L10,60 Z" fill="#ff5722"/></svg>`,
-            shoes: `<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M15,75 Q15,50 40,50 L45,75 Z M55,75 Q55,50 80,50 L85,75 Z M15,75 L45,75 L45,85 L15,85 Z M55,75 L85,75 L85,85 L55,85 Z" fill="#795548"/></svg>`,
-            lipstick: `<svg viewBox="0 0 100 100" width="100%" height="100%"><rect x="35" y="50" width="30" height="40" fill="#d4af37"/><rect x="40" y="20" width="20" height="30" fill="#e91e63"/><path d="M40,20 L60,20 L50,5 Z" fill="#e91e63"/></svg>`,
-            smiley: `<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="40" fill="#ffeb3b"/><circle cx="35" cy="40" r="5" fill="#000"/><circle cx="65" cy="40" r="5" fill="#000"/><path d="M30,60 Q50,80 70,60" stroke="#000" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
-            heart: `<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M50,30 C50,10 15,10 15,40 C15,65 50,90 50,90 C50,90 85,65 85,40 C85,10 50,10 50,30 Z" fill="#f44336"/></svg>`
+        const itemSymbols = {
+            goldApple: 'nutrition',
+            goldRing: 'diamond',
+            goldSun: 'sunny',
+            sweater: 'apparel',
+            shoes: 'steps',
+            lipstick: 'edit',
+            smiley: 'face',
+            heart: 'favorite'
         };
+
+        function decorateItem(element, type) {
+            if (type === 'crown') {
+                element.classList.add('is-crown');
+                return;
+            }
+            const icon = document.createElement('span');
+            icon.className = 'ui-icon';
+            icon.textContent = itemSymbols[type];
+            icon.setAttribute('aria-hidden', 'true');
+            element.append(icon);
+        }
 
         let finishMinigame;
         connectMinigame('crown', finish => {
@@ -316,7 +330,7 @@
 
             let el = document.createElement('div');
             el.className = 'game-item';
-            el.innerHTML = svgs[type];
+            decorateItem(el, type);
             el.style.left = itemX + 'px';
             el.style.top = itemY + 'px';
             let rot = (Math.random() - 0.5) * 40; 
@@ -431,7 +445,7 @@
         function flyCrownToBottom(type, startX, startY) {
             let clone = document.createElement('div');
             clone.className = 'flying-crown';
-            clone.innerHTML = svgs[type];
+            decorateItem(clone, type);
             clone.style.left = startX + 'px';
             clone.style.top = startY + 'px';
             document.body.appendChild(clone);
@@ -479,8 +493,7 @@
             let s = timeLeft;
             if (s < 0) s = 0;
             
-            if (s <= 10) timerDisplay.style.color = '#ff4500';
-            else timerDisplay.style.color = '#ffdf00';
+            timerDisplay.classList.toggle('ui-error', s <= 10);
 
             let mins = Math.floor(s / 60);
             let secs = s % 60;

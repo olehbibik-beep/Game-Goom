@@ -80,8 +80,10 @@
         .auto-start-text { color: #dcb254; font-size: 14px; font-weight: bold; margin-top: 15px; animation: pulse-text 1s infinite alternate; }
         @keyframes pulse-text { 0% { opacity: 0.7; } 100% { opacity: 1; } }
     </style>
+    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/screens.css">
 </head>
-<body>
+<body class="ui-shell ui-minigame ui-tower">
 
     <!-- АНИМАЦИЯ ПЕРЕХОДА (ТУМАН) -->
     <div class="clouds-transition" id="clouds">
@@ -100,7 +102,7 @@
     </div>
 
     <div class="minigame-ui-top">
-        <div class="mg-title">Башня Эпох</div>
+        <div class="mg-title"><span class="ui-icon" aria-hidden="true">stacks</span><span>Башня Эпох</span></div>
         <div class="mg-score" id="mg-score">Очки: 0</div>
     </div>
     
@@ -108,12 +110,13 @@
     
     <div class="mg-perfect-text" id="perfect-text">ИДЕАЛЬНО! +15 XP</div>
 
-    <div id="mg-loading" style="position:fixed;inset:0;z-index:20000;background:#101014;color:#fff;text-align:center;padding:30vh 16px 0">Загрузка…</div>
-    <div class="mg-result" id="mg-result">
-        <h2>Строительство завершено!</h2>
+    <div id="mg-loading" role="status">Загрузка…</div>
+    <div class="mg-result" id="mg-result" role="dialog" aria-modal="true" aria-labelledby="mg-title-result" tabindex="-1">
+        <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">stacks</span></span>
+        <h2 id="mg-title-result">Строительство завершено</h2>
         <p id="mg-final-score">Заработано: 0 XP</p>
         <p class="auto-start-text" id="mg-save-message" role="status">Возвращение к Вратам через 5 секунд…</p>
-        <button id="mg-save-retry" type="button" hidden>Повторить сохранение</button>
+        <button class="ui-button ui-button-primary" id="mg-save-retry" type="button" hidden><span class="ui-icon" aria-hidden="true">replay</span><span>Повторить сохранение</span></button>
     </div>
 
     <script type="module">

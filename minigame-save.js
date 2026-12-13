@@ -40,11 +40,13 @@ export async function connectMinigame(kind, start) {
                 message.textContent = 'Результат не сохранился. Попробуйте ещё раз.';
                 retry.hidden = false;
                 retry.onclick = () => saveScore(score);
+                retry.focus({ preventScroll: true });
             }
         }
 
         function finish(score) {
             result.classList.add('show');
+            result.focus({ preventScroll: true });
             document.getElementById('mg-final-score').textContent = 'Заработано: ' + score + ' XP';
             sessionStorage.setItem(scoreKey, String(score));
         }

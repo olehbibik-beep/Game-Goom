@@ -95,6 +95,7 @@ export function showLoadError(container, retry) {
     message.textContent = 'Не удалось загрузить сохранение.';
     const button = document.createElement('button');
     button.type = 'button';
+    button.className = 'ui-button ui-button-primary';
     button.textContent = 'Повторить';
     button.addEventListener('click', () => {
         container.textContent = 'Загрузка…';
@@ -102,7 +103,7 @@ export function showLoadError(container, retry) {
     }, { once: true });
     const content = document.createElement('div');
     content.setAttribute('role', 'alert');
-    content.style.cssText = 'display:grid;gap:12px;padding:16px;text-align:center';
+    content.className = 'ui-load-error';
     content.append(message, button);
     container.replaceChildren(content);
 }

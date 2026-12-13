@@ -26,7 +26,6 @@
         
         .level-badge { position: relative; width: 60px; height: 60px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; z-index: 3; cursor: pointer; pointer-events: auto; }
         .level-badge:active { transform: scale(0.95); }
-        .level-gear-icon { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;}
         .level-text { position: relative; z-index: 2; color: #ffffff; font-weight: 900; font-size: 26px; transform: translateY(-2px); line-height: 1; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 2px 4px rgba(0,0,0,0.8); }
 
         .top-progress-bar { 
@@ -37,20 +36,14 @@
         .xp-text { position: relative; z-index: 5; font-size: 13px; font-weight: bold; color: #ffffff; text-shadow: 1px 1px 3px rgba(0,0,0,0.9); letter-spacing: 0.5px; white-space: nowrap; pointer-events: none; transform: translateY(-1px); line-height: 1;}
         .progress-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0%; background: repeating-linear-gradient(-45deg, #dcb254, #dcb254 10px, #ffdf00 10px, #ffdf00 20px); background-size: 28px 28px; border-radius: 4px; transition: width 0.5s ease-out; box-shadow: 0 0 10px rgba(255, 223, 0, 0.5); }
         
-        .level-up-badge { position: relative; width: 42px; height: 42px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; margin-left: -12px; z-index: 3; pointer-events: auto; filter: none;}
-        .level-up-gear { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
-        .level-up-arrow { position: relative; z-index: 2; color: #fff; font-weight: 900; font-size: 30px; transform: translateY(-2px); line-height: 1; text-shadow: 0 0 4px #000, 0 0 8px rgba(255,255,255,0.9); }
         .top-secondary-menu { position: absolute; top: 82px; left: 50%; display: flex; align-items: center; gap: 11px; z-index: 31; transform: translateX(-50%); pointer-events: auto; }
         .top-avatar-action { display: flex; width: 34px; height: 34px; flex: 0 0 34px; padding: 0; border: 1px solid #dcb254; border-radius: 8px; background: #252628; cursor: pointer; overflow: hidden; }
         .top-avatar-action .boy-avatar { display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; object-fit: cover; }
         .epoch-sand-counter { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: #fcebbb; font: 700 14px/1 Arial, sans-serif; white-space: nowrap; cursor: pointer; }
         .epoch-sand-counter img { width: 20px; height: 20px; object-fit: contain; }
-        .top-secondary-menu .side-img-btn { width: 30px; height: 30px; object-fit: contain; }
 
         /* ПРАВЫЙ ТУЛБАР (РЕЙТИНГ И НАСТРОЙКИ) */
         .right-side-menu { display: none; }
-        .side-img-btn { width: 45px; height: auto; cursor: pointer; pointer-events: auto; transition: transform 0.2s; filter: none; }
-        .side-img-btn:active { transform: scale(0.95); }
 
         /* НИЖНЕЕ МЕНЮ */
         .bottom-menu { display: none; }
@@ -76,9 +69,7 @@
         .map-target-indicator { display: none; position: absolute; z-index: 45; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 9px; border: 0; border-radius: 9px; background: #292b2d; color: #fff; cursor: pointer; pointer-events: auto; transform: translate(-50%, -50%); }
         .map-target-indicator.show { display: inline-flex; }
         .map-target-indicator:active { transform: translate(-50%, -50%) scale(0.94); }
-        .map-target-icon { display: block; width: 25px; height: 25px; object-fit: contain; }
         #my-home-indicator { width: 40px; height: 40px; padding: 6px; animation: my-home-indicator-pulse 1.8s ease-in-out infinite; }
-        #my-home-indicator .map-target-icon { width: 27px; height: 27px; }
         #time-tower-indicator-distance { color: #fff; font: 700 12px/1 Arial, sans-serif; white-space: nowrap; }
         body.dev-mode .map-target-indicator { display: none; }
         @keyframes my-home-indicator-pulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.06); } }
@@ -119,10 +110,7 @@
         .map-pin { position: absolute; transform: translate(-50%, -50%); cursor: pointer; border-radius: 20px; }
         .map-pin, .map-pin img, .boat-container, .boat-img, .grown-bush-container, .grown-bush-container img, .map-tree, .map-tree img, .other-player-home, .map-building { filter: none !important; box-shadow: none !important; }
         .building-badge { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); z-index: 20000; overflow: hidden; padding: 5px 9px; border: 1px solid #dcb254; border-radius: 10px; background: #252628; color: #fcebbb; font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; pointer-events: none; }
-        .building-badge::after { content: ''; position: absolute; top: -40%; left: -35%; width: 22%; height: 180%; background: rgba(255,255,255,0.75); transform: skewX(-22deg); animation: badge-shine 3.2s ease-in-out infinite; }
         .building-badge.is-locked { color: #888; border-color: #666; opacity: 0.65; }
-        .building-badge.is-locked::after { display: none; }
-        @keyframes badge-shine { 0%, 35% { left: -35%; opacity: 0; } 45% { opacity: 0.8; } 65%, 100% { left: 125%; opacity: 0; } }
 
         #pin-hall { top: 54.3%; left: 42.6%; width: 150px; height: 180px; z-index: 543; }
         #pin-lib { top: 54.6%; left: 67.1%; width: 150px; height: 150px; z-index: 546; }
@@ -203,7 +191,6 @@
         .level-illustration-overlay img { display: block; width: min(86%, 430px); max-height: 82%; object-fit: contain; border-radius: 14px; animation: level-illustration-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 
         .daily-modal.collection-modal { width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; background: #111416; overflow: hidden; }
-        .daily-modal.collection-modal .modal-header-img { height: 72px; flex: 0 0 72px; border-bottom: 0; }
         .daily-modal.collection-modal .modal-body-padding { min-height: 0; flex: 1; padding: 10px 8px 14px; gap: 10px; }
         .collection-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; align-items: start; gap: 14px 7px; min-height: 0; flex: 1; overflow-y: auto; padding: 2px 1px 8px; }
         .collection-empty { grid-column: 1 / -1; color: #aaa; padding: 28px 10px; text-align: center; }
@@ -222,9 +209,6 @@
         
         .daily-modal { background: #252628; border-radius: 16px; width: 85%; max-width: 360px; text-align: center; display: flex; flex-direction: column; border: none; overflow: hidden; }
         
-        .modal-header-img { position: relative; width: 100%; height: 75px; background: #1c1d1e; border-bottom: 2px solid #1c1d1e; }
-        .modal-header-img img { width: 100%; height: 100%; object-fit: cover; }
-        .modal-title-over { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 19px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin: 0; text-shadow: 0 2px 5px rgba(0,0,0,0.9); width: 100%; text-align: center; pointer-events: none; }
 
         .modal-body-padding { padding: 20px; display: flex; flex-direction: column; gap: 15px; }
 
@@ -240,12 +224,7 @@
         .day-card:last-child { grid-column: span 3; flex-direction: row; justify-content: center; gap: 20px; padding: 15px; background: #1c1d1e; }
         .day-card.active:last-child { background: #dcb254; }
         
-        .settings-btn { background: #1c1d1e; border: none; color: #fff; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 15px; cursor: pointer; width: 100%; outline: none;}
-        .settings-btn:active { filter: brightness(0.8); }
 
-        .claim-btn { background: #1dc5b4; color: #000; padding: 16px; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; border: none; width: 100%; outline: none; }
-        .claim-btn:active:not(:disabled) { filter: brightness(0.8); }
-        .claim-btn:disabled { background: #3a3c40; color: #666; cursor: not-allowed; }
 
         .rating-list { display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow-y: auto; padding-right: 5px; }
         .rating-item { background: #1c1d1e; border-radius: 12px; padding: 10px 15px; display: flex; align-items: center; gap: 12px; border: none; text-align: left; }
@@ -331,8 +310,9 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
+    <link rel="stylesheet" href="ui/game-ui.css">
 </head>
-<body>
+<body class="ui-shell ui-frame ui-camp">
 
   <div id="game-frame">
     <div id="loading-screen">ЗАГРУЗКА...</div>
@@ -403,27 +383,26 @@
                 <img src="bush.png" alt="Куст" onerror="this.style.display='none'">
             </div>
 
-            <div class="map-pin" id="pin-hall" onclick="handleBuildingClick(event, 'hall')"><span class="building-badge is-locked" data-unlock-level="2">ЗАЛ ЦАРСТВА</span></div>
-            <div class="map-pin" id="pin-lib" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge">БИБЛИОТЕКА</span></div>
-            <div class="map-pin" id="pin-mpso" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10">МПСО</span></div>
+            <div class="map-pin" id="pin-hall" role="button" tabindex="0" onclick="handleBuildingClick(event, 'hall')"><span class="building-badge is-locked" data-unlock-level="2" data-icon="flag"><span class="ui-icon" aria-hidden="true">lock</span><span>Зал Царства</span></span></div>
+            <div class="map-pin" id="pin-lib" role="button" tabindex="0" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span></span></div>
+            <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
             <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
                 <img src="time-tower-web.png" alt="Башня часов времени" draggable="false">
                 <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
                     <span id="time-tower-menu-title">Часы времени</span>
-                    <button id="time-tower-enter" type="button" onclick="window.enterClockTower(event)">Войти</button>
+                    <button id="time-tower-enter" type="button" class="ui-button ui-button-primary" onclick="window.enterClockTower(event)"><span class="ui-icon" aria-hidden="true">arrow_outward</span><span>Войти</span></button>
                 </div>
             </div>
-            <div class="map-pin" id="pin-tent" onclick="handleBuildingClick(event, 'tent')">
-                <span class="building-badge">СОБЫТИЕ</span>
-                <div class="notification-dot" id="daily-dot"></div>
+            <div class="map-pin" id="pin-tent" role="button" tabindex="0" onclick="handleBuildingClick(event, 'tent')">
+                <span class="building-badge"><span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span><span class="notification-dot" id="daily-dot" aria-hidden="true"></span></span>
             </div>
-            <div class="map-pin" id="pin-garden" onclick="handleBuildingClick(event, 'garden')"><span class="building-badge">ДОБЫЧА ПЕСКА</span></div>
+            <div class="map-pin" id="pin-garden" role="button" tabindex="0" onclick="handleBuildingClick(event, 'garden')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span></span></div>
         </div>
         <button id="my-home-indicator" class="map-target-indicator" type="button" aria-label="Перейти к своему дому" title="Перейти к своему дому" onclick="window.centerOnOwnHome?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <svg class="map-target-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14.5 16 5l12 9.5V27H4z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 27v-9h8v9M8.5 14.5h.01M23.5 14.5h.01" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ui-icon" aria-hidden="true">home</span>
         </button>
         <button id="time-tower-indicator" class="map-target-indicator" type="button" aria-label="Перейти к часам времени" title="Перейти к часам времени" onclick="window.centerOnClockTower?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <svg class="map-target-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M16 8v8l5 3M16 2v2M30 16h-2M16 30v-2M2 16h2" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="ui-icon" aria-hidden="true">schedule</span>
             <span id="time-tower-indicator-distance"></span>
         </button>
         <div id="player-home-panel" role="status" aria-live="polite">
@@ -432,8 +411,8 @@
             <span class="player-home-panel-city" id="player-home-panel-city"></span>
             <span class="player-home-panel-divider" aria-hidden="true">|</span>
             <span class="player-home-panel-status" id="player-home-panel-status"></span>
-            <button type="button" class="player-home-panel-action" id="player-home-edit" aria-label="Изменить имя и город" title="Изменить имя и город" onclick="window.editUserName(event)">✎</button>
-            <button type="button" class="player-home-panel-action" id="player-home-avatar" aria-label="Изменить аватар" title="Изменить аватар" onclick="window.editUserName(event, true)">☺</button>
+            <button type="button" class="player-home-panel-action" id="player-home-edit" aria-label="Изменить имя и город" title="Изменить имя и город" onclick="window.editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
+            <button type="button" class="player-home-panel-action" id="player-home-avatar" aria-label="Изменить аватар" title="Изменить аватар" onclick="window.editUserName(event, true)"><span class="ui-icon" aria-hidden="true">face</span></button>
         </div>
     </div>
 
@@ -443,92 +422,92 @@
         <div class="cloud-right"></div>
     </div>
 
-    <!-- ВЕРХНИЙ БЛОК И ЛИНИЯ ЭПОХИ -->
-    <div class="top-status-container">
-        <div class="level-badge" id="level-badge" onclick="showTooltip(event, 'УРОВЕНЬ ЭПОХИ', 'Копите опыт (XP) для повышения уровня!')">
-            <img src="gear.png" class="level-gear-icon" alt="" onerror="this.style.display='none'">
-            <span class="level-text" id="level-display">1</span>
+    <div class="ui-hud" aria-label="Панель игрока">
+        <div class="top-status-container">
+            <button type="button" class="level-badge" id="level-badge" aria-label="Уровень эпохи" onclick="showTooltip(event, 'Уровень эпохи', 'Копите опыт, чтобы повысить уровень.')">
+                <span class="ui-level-label">Эпоха</span><span class="level-text" id="level-display">1</span>
+            </button>
+            <div class="top-progress-bar" id="progress-bar-container" role="progressbar" aria-label="Опыт эпохи" aria-valuenow="0" aria-valuemax="50">
+                <span class="xp-text" id="xp-text">0 / 50 XP</span>
+                <div class="ui-xp-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
         </div>
-        <div class="top-progress-bar" id="progress-bar-container">
-            <div class="progress-fill" id="progress-fill"></div>
-            <span class="xp-text" id="xp-text">0 / 50</span>
+        <div class="top-secondary-menu">
+            <button type="button" class="top-avatar-action" onclick="openSettingsModal()" aria-label="Открыть профиль" title="Профиль">
+                <img src="boy1.png" class="boy-avatar" id="player-avatar-main" alt="" onerror="this.style.display='none'">
+            </button>
+            <button type="button" class="ui-button epoch-sand-counter" onclick="showTooltip(event, 'Песчинки времени', 'Их можно тратить во Вратах времени.')" aria-label="Количество песчинок" title="Песчинки времени">
+                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span><span class="ui-count-label">Песчинки</span>
+            </button>
+            <button type="button" class="ui-icon-btn" onclick="openRatingModal()" aria-label="Рейтинг эпох" title="Рейтинг эпох"><span class="ui-icon" aria-hidden="true">emoji_events</span></button>
+            <button type="button" class="ui-icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"><span class="ui-icon" aria-hidden="true">settings</span></button>
         </div>
-        <div class="level-up-badge">
-            <span class="level-up-arrow">↑</span>
-        </div>
-    </div>
-    <div class="top-secondary-menu">
-        <button type="button" class="top-avatar-action" onclick="openSettingsModal()" aria-label="Открыть профиль">
-            <img src="boy1.png" class="boy-avatar" id="player-avatar-main" alt="Аватар игрока" onerror="this.style.display='none'">
-        </button>
-        <button type="button" class="epoch-sand-counter" onclick="showTooltip(event, 'ПЕСЧИНКИ ВРЕМЕНИ', 'У вас ' + window.gameData.sandCount + ' песчинок!\nТратьте их во Вратах.')" aria-label="Количество песчинок">
-            <img src="ty.png" alt="">
-            <span id="sand-display">0</span>
-        </button>
-        <img src="settings.png" class="side-img-btn" onclick="openSettingsModal()" alt="Настройки" onerror="this.style.display='none'">
-        <img src="reit.png" class="side-img-btn" onclick="openRatingModal()" alt="Рейтинг" onerror="this.style.display='none'">
     </div>
 
-    <!-- ОКНО РЕЙТИНГА ИГРОКОВ -->
     <div class="modal-overlay" id="rating-overlay" onclick="closeRatingModal(event)">
-        <div class="daily-modal" style="padding: 0;" onclick="event.stopPropagation()">
-            <div class="modal-header-img">
-                <img src="TN.png" alt="" onerror="this.style.display='none'">
-                <h2 class="modal-title-over">РЕЙТИНГ ЭПОХ</h2>
-            </div>
+        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="rating-title">
+            <header class="ui-dialog-heading">
+                <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">emoji_events</span></span>
+                <h2 id="rating-title">Рейтинг эпох</h2>
+                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeRatingModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
+            </header>
             <div class="modal-body-padding">
-                <div class="rating-list" id="rating-list">
-                    <!-- Список загружается скриптом -->
-                </div>
+                <div class="rating-list" id="rating-list" aria-live="polite"></div>
             </div>
         </div>
     </div>
 
-    <!-- ОКНО НАСТРОЕК (ПРОФИЛЬ) -->
     <div class="modal-overlay" id="settings-overlay" onclick="closeSettingsModal(event)">
-        <div class="daily-modal" onclick="event.stopPropagation()">
-            <div style="display:flex; align-items:center; gap: 15px; margin-bottom: 10px; text-align: left;">
-                <img id="settings-avatar" src="boy1.png" style="width: 70px; height: 70px; border-radius: 12px; background: #1c1d1e; object-fit: cover;" onerror="this.style.display='none'">
-                <div style="flex-grow: 1;">
-                    <div style="display: flex; align-items: center;">
-                        <span id="settings-username" style="color: #fff; font-size: 18px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">Игрок</span>
-                        <button type="button" onclick="editUserName(event)" style="cursor: pointer; background: #333; border: 0; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; color: #dcb254; margin-left: 10px;">✎ ПРОФИЛЬ</button>
+        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <header class="ui-dialog-heading">
+                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">settings</span></span>
+                <h2 id="settings-title">Настройки</h2>
+                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeSettingsModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
+            </header>
+            <div class="modal-body-padding">
+                <div class="ui-profile-summary">
+                    <img id="settings-avatar" src="boy1.png" alt="" onerror="this.style.display='none'">
+                    <div>
+                        <strong id="settings-username">Игрок</strong>
+                        <p>Город: <span id="settings-city">не указан</span></p>
+                        <p>Уровень эпохи: <span id="settings-level">1</span></p>
                     </div>
-                    <div style="color: #ccc; font-size: 13px; margin-top: 5px;">Город: <span id="settings-city">не указан</span></div>
-                    <div style="color: #dcb254; font-size: 14px; margin-top: 6px;">Уровень Эпохи: <span id="settings-level" style="font-weight:bold;">1</span></div>
+                    <button class="ui-icon-btn" type="button" aria-label="Редактировать профиль" title="Редактировать профиль" onclick="editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
+                </div>
+                <div class="ui-profile-actions">
+                    <button type="button" class="ui-button" id="sound-toggle-btn"><span class="ui-icon" aria-hidden="true">volume_up</span><span class="ui-control-label">Музыка: вкл.</span></button>
+                    <button type="button" class="ui-button" id="link-google-btn" hidden onclick="linkGoogleAccount()"><span class="ui-icon" aria-hidden="true">account_circle</span><span>Привязать аккаунт Google</span></button>
+                    <button type="button" class="ui-button ui-button-danger" onclick="window.logout()"><span class="ui-icon" aria-hidden="true">logout</span><span>Выйти из аккаунта</span></button>
                 </div>
             </div>
-
-            <button class="settings-btn" id="sound-toggle-btn" onclick="window.SoundManager.toggleMute()">Звук: ВКЛ</button>
-            <button class="settings-btn" id="link-google-btn" style="background: #fff; color: #000; display: none;" onclick="linkGoogleAccount()">Привязать аккаунт Google</button>
-            <button class="settings-btn" style="color: #ff0055;" onclick="window.logout()">Сменить пользователя / Выход</button>
         </div>
     </div>
 
-    <!-- ОКНО ЕЖЕДНЕВНЫХ НАГРАД -->
     <div class="modal-overlay" id="daily-overlay" onclick="closeDailyModal(event)">
-        <div class="daily-modal" style="padding: 0;" onclick="event.stopPropagation()">
-            <div class="modal-header-img">
-                <img src="TN.png" alt="" onerror="this.style.display='none'">
-                <h2 class="modal-title-over">ЕЖЕДНЕВНЫЙ БОНУС</h2>
-            </div>
+        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="daily-title">
+            <header class="ui-dialog-heading">
+                <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">redeem</span></span>
+                <h2 id="daily-title">Ежедневный бонус</h2>
+                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeDailyModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
+            </header>
             <div class="modal-body-padding">
                 <div class="days-grid" id="days-grid"></div>
-                <button class="claim-btn" id="claim-btn" onclick="claimDailyReward()">Забрать награду</button>
+                <button type="button" class="ui-button ui-button-primary" id="claim-btn" onclick="claimDailyReward()">Забрать награду</button>
             </div>
         </div>
     </div>
     <div id="housing-select-hint">Выберите свободное место для своего дома</div>
 
     <div class="modal-overlay" id="collection-overlay" onclick="closeCollectionModal(event)">
-        <div class="daily-modal collection-modal" onclick="event.stopPropagation()">
-            <div class="modal-header-img">
-                <img src="TN.png" alt="" onerror="this.style.display='none'">
-                <h2 class="modal-title-over">БИБЛИОТЕКА СОБЫТИЙ</h2>
-            </div>
+        <div class="daily-modal collection-modal" role="dialog" aria-modal="true" aria-labelledby="collection-title">
+            <header class="ui-dialog-heading">
+                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">menu_book</span></span>
+                <h2 id="collection-title">Библиотека событий</h2>
+                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeCollectionModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
+            </header>
             <div class="modal-body-padding">
                 <div class="collection-grid" id="collection-grid"></div>
-                <button class="claim-btn" onclick="closeCollectionModal()">Закрыть</button>
+                <button type="button" class="ui-button" onclick="window.location.replace('library.html')"><span class="ui-icon" aria-hidden="true">arrow_outward</span><span>Открыть библиотеку</span></button>
             </div>
         </div>
     </div>
@@ -551,6 +530,7 @@
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
         import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js';
         import { avatarImage, collectHarvest, harvestRate } from './game-progress.js';
+        import { showNotice } from './ui/notice.js';
 
         // ==========================================
         // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ И ЭМБИЕНТОМ)
@@ -578,11 +558,11 @@
                 const musicBtn = document.getElementById('sound-toggle-btn');
                 if (!musicBtn) return;
                 musicBtn.id = 'music-toggle-btn';
-                musicBtn.innerText = 'Музыка: ВКЛ';
+
                 musicBtn.onclick = () => this.toggleMusic();
                 const sfxBtn = musicBtn.cloneNode(true);
                 sfxBtn.id = 'sfx-toggle-btn';
-                sfxBtn.innerText = 'Звук игры: ВКЛ';
+
                 sfxBtn.onclick = () => this.toggleSFX();
                 musicBtn.parentNode.insertBefore(sfxBtn, musicBtn.nextSibling);
             },
@@ -674,18 +654,17 @@
                 this.playSFX('click');
                 this.updateBtnUI();
             },
-            updateBtnUI() {
-                const btn = document.getElementById('sound-toggle-btn');
-                if (btn) {
-                    btn.innerText = this.isMuted ? 'Звук: ВЫКЛ' : 'Звук: ВКЛ';
-                    btn.style.color = this.isMuted ? '#888' : '#fff';
-                }
-            },
             updateAudioButtons() {
-                const musicBtn = document.getElementById('music-toggle-btn');
-                const sfxBtn = document.getElementById('sfx-toggle-btn');
-                if (musicBtn) musicBtn.innerText = this.musicMuted ? 'Музыка: ВЫКЛ' : 'Музыка: ВКЛ';
-                if (sfxBtn) sfxBtn.innerText = this.sfxMuted ? 'Звук игры: ВЫКЛ' : 'Звук игры: ВКЛ';
+                for (const [id, label, muted] of [
+                    ['music-toggle-btn', 'Музыка', this.musicMuted],
+                    ['sfx-toggle-btn', 'Звук игры', this.sfxMuted]
+                ]) {
+                    const button = document.getElementById(id);
+                    if (!button) continue;
+                    button.setAttribute('aria-pressed', String(!muted));
+                    button.querySelector('.ui-icon').textContent = muted ? 'volume_off' : 'volume_up';
+                    button.querySelector('.ui-control-label').textContent = label + (muted ? ': выкл.' : ': вкл.');
+                }
             },
             updateBtnUI() {
                 this.updateAudioButtons();
@@ -777,7 +756,15 @@
             setTimeout(() => window.setupHousingPoints?.(), 100);
             setTimeout(() => window.loadOtherPlayerHomes?.(), 140);
             setTimeout(() => window.applyDevLayout?.(), 180);
-            setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
+            const url = new URL(window.location.href);
+            const newCard = url.searchParams.get('newCard');
+            if (newCard && window.gameData.eventCollection.some(card => String(card?.id) === newCard)) {
+                url.searchParams.delete('newCard');
+                window.history.replaceState(null, '', url);
+                setTimeout(() => window.openCollectionModal(newCard), 350);
+            } else {
+                setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
+            }
             if (window.gameData.lastCollectedCard) {
                 const card = window.gameData.lastCollectedCard;
                 void updateGameSave(userDocRef, data => data.lastCollectedCard === card ? { lastCollectedCard: null } : null)
@@ -812,6 +799,38 @@
             if (overlay) overlay.classList.remove('show');
         };
 
+        let dialogStarter;
+        function setCampDialog(id, open) {
+            const overlay = document.getElementById(id);
+            if (open) dialogStarter = document.activeElement;
+            overlay.classList.toggle('show', open);
+            if (open) overlay.querySelector('button').focus();
+            else if (dialogStarter?.isConnected) dialogStarter.focus();
+        }
+
+        document.addEventListener('keydown', event => {
+            if (document.querySelector('dialog[open]')) return;
+            const overlay = document.querySelector('.modal-overlay.show');
+            if (!overlay) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setCampDialog(overlay.id, false);
+            }
+            if (event.key === 'Tab') {
+                const controls = [...overlay.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled)')]
+                    .filter(element => element.getClientRects().length);
+                const first = controls[0];
+                const last = controls.at(-1);
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+        });
+
         function renderCollection(newCardId) {
             const grid = document.getElementById('collection-grid');
             const cards = Array.isArray(window.gameData.eventCollection) ? window.gameData.eventCollection : [];
@@ -820,14 +839,23 @@
                 grid.innerHTML = '<div class="collection-empty">Редкие события пока не собраны.</div>';
                 return;
             }
-            cards.slice().reverse().forEach(card => {
+            cards.filter(card => card && typeof card === 'object').reverse().forEach(card => {
                 const item = document.createElement('div');
                 item.className = 'collection-card' + (String(card.id) === String(newCardId) ? ' new-card' : '');
-                const image = document.createElement('img');
-                image.src = /^[a-z0-9_-]+\.png$/i.test(card.image || '') ? card.image : Math.abs(card.year) + '.png';
-                image.alt = String(card.title || card.year);
-                image.addEventListener('error', () => { image.hidden = true; }, { once: true });
-                item.append(image);
+                const symbol = document.createElement('span');
+                symbol.className = 'ui-icon ui-collection-card-icon';
+                symbol.setAttribute('aria-hidden', 'true');
+                symbol.textContent = 'diamond';
+                const art = card.image || Math.abs(card.year) + '.png';
+                if (/^[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(art) && art !== 'gear.png') {
+                    const image = document.createElement('img');
+                    image.src = art;
+                    image.alt = '';
+                    image.addEventListener('error', () => image.replaceWith(symbol), { once: true });
+                    item.append(image);
+                } else {
+                    item.append(symbol);
+                }
                 for (const [part, value] of [['year', card.year], ['title', card.title || 'Событие'], ['desc', card.description || '']]) {
                     const text = document.createElement('div');
                     text.className = 'collection-card-' + part;
@@ -842,13 +870,13 @@
             if (document.body.classList.contains('dev-mode')) return;
             window.SoundManager.playSFX('click');
             renderCollection(newCardId);
-            document.getElementById('collection-overlay').classList.add('show');
+            setCampDialog('collection-overlay', true);
         };
 
         window.closeCollectionModal = function(e) {
             if (e && e.target !== document.getElementById('collection-overlay')) return;
             window.SoundManager.playSFX('click');
-            document.getElementById('collection-overlay').classList.remove('show');
+            setCampDialog('collection-overlay', false);
         };
 
         async function updateOwnPresence() {
@@ -946,13 +974,16 @@
             tt.style.display = 'block'; 
             const rect = tt.getBoundingClientRect();
             
-            let x = e.clientX - rect.width / 2;
-            let y = e.clientY - rect.height - 15;
+            const anchor = e?.currentTarget?.getBoundingClientRect();
+            const pointX = e?.clientX || (anchor ? anchor.x + anchor.width / 2 : innerWidth / 2);
+            const pointY = e?.clientY || (anchor ? anchor.y + anchor.height / 2 : innerHeight / 2);
+            let x = pointX - rect.width / 2;
+            let y = pointY - rect.height - 15;
 
             // Контроль выхода за экран
             if (x < 10) x = 10;
             if (x + rect.width > window.innerWidth - 10) x = window.innerWidth - rect.width - 10;
-            if (y < 10) y = e.clientY + 25; 
+            if (y < 10) y = pointY + 25;
 
             tt.style.left = x + 'px';
             tt.style.top = y + 'px';
@@ -1348,6 +1379,8 @@
             posX = Math.max(-maxTx, Math.min(posX, maxTx)); posY = Math.max(-maxTy, Math.min(posY, maxTy));
             const mapTransform = `scale(${mapScale}) translate(${posX}px, ${posY}px)`;
             mapContainer.style.transform = mapTransform;
+            const labelScale = 1 / Math.max(mapScale, 0.42);
+            mapContainer.style.setProperty('--map-label-scale', labelScale.toFixed(3));
             extendedWorldContainer.style.transform = mapTransform;
             drawGroundDots();
             updateOwnHomeIndicator();
@@ -2037,26 +2070,22 @@
         window.openSettingsModal = function() {
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
             window.SoundManager.playSFX('click');
-            document.getElementById('settings-overlay').classList.add('show');
-            if (auth.currentUser && auth.currentUser.isAnonymous) {
-                document.getElementById('link-google-btn').style.display = 'block';
-            } else {
-                document.getElementById('link-google-btn').style.display = 'none';
-            }
+            setCampDialog('settings-overlay', true);
+            document.getElementById('link-google-btn').hidden = !auth.currentUser?.isAnonymous;
         };
         window.closeSettingsModal = function(e) {
             if (e && e.target !== document.getElementById('settings-overlay')) return;
             window.SoundManager.playSFX('click');
-            document.getElementById('settings-overlay').classList.remove('show');
+            setCampDialog('settings-overlay', false);
         };
 
         // РЕЙТИНГ (ФИРСТОР)
         window.openRatingModal = async function() {
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
             window.SoundManager.playSFX('click');
-            document.getElementById('rating-overlay').classList.add('show');
+            setCampDialog('rating-overlay', true);
             const listEl = document.getElementById('rating-list');
-            listEl.innerHTML = '<div style="color:#888; padding:20px; font-weight:bold; text-align:center;">Загрузка рейтингов...</div>';
+            listEl.innerHTML = '<p class="ui-empty" role="status">Загрузка рейтинга…</p>';
 
             try {
                 const q = query(collection(db, 'publicPlayers'), orderBy('epochLevel', 'desc'), limit(10));
@@ -2074,7 +2103,6 @@
 
                     const rankLabel = document.createElement('div');
                     rankLabel.className = 'rating-rank';
-                    rankLabel.style.color = ['#ffd700', '#c0c0c0', '#cd7f32'][rank - 1] || '#888';
                     rankLabel.textContent = rank;
 
                     const nameLabel = document.createElement('div');
@@ -2090,17 +2118,25 @@
                     listEl.appendChild(item);
                     rank++;
                 });
-                if (rank === 1) listEl.innerHTML = '<div style="color:#888; padding:20px; text-align:center;">Пока нет игроков</div>';
+                if (rank === 1) listEl.innerHTML = '<p class="ui-empty">Пока нет игроков</p>';
             } catch(e) {
                 console.error(e);
-                listEl.innerHTML = '<div style="color:#ff0055; padding:20px; text-align:center;">Ошибка загрузки</div>';
+                listEl.innerHTML = '<p class="ui-empty ui-error" role="alert">Рейтинг не загрузился</p>';
             }
         };
         window.closeRatingModal = function(e) {
             if (e && e.target !== document.getElementById('rating-overlay')) return;
             window.SoundManager.playSFX('click');
-            document.getElementById('rating-overlay').classList.remove('show');
+            setCampDialog('rating-overlay', false);
         };
+
+        document.querySelectorAll('.map-pin[role="button"]').forEach(pin => {
+            pin.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                pin.click();
+            });
+        });
 
         // КЛИКИ ПО ЗДАНИЯМ
         window.handleBuildingClick = function(e, buildingType) {
@@ -2161,6 +2197,7 @@
             document.querySelectorAll('.building-badge[data-unlock-level]').forEach(badge => {
                 const isLocked = level < Number(badge.dataset.unlockLevel);
                 badge.classList.toggle('is-locked', isLocked);
+                badge.querySelector('.ui-icon').textContent = isLocked ? 'lock' : badge.dataset.icon;
             });
         }
 
@@ -2192,7 +2229,11 @@
             document.getElementById('settings-level').innerText = window.gameData.epochLevel || 1;
             document.getElementById('level-display').innerText = window.gameData.epochLevel || 1;
             document.getElementById('sand-display').innerText = window.gameData.sandCount || 0;
-            document.getElementById('xp-text').innerText = `${Math.floor(window.gameData.currentXP)} / ${window.gameData.targetXP}`;
+            const { currentXP, targetXP } = window.gameData;
+            const progress = document.getElementById('progress-bar-container');
+            progress.setAttribute('aria-valuenow', currentXP);
+            progress.setAttribute('aria-valuemax', targetXP);
+            document.getElementById('xp-text').innerText = `${Math.floor(currentXP)} / ${targetXP} XP`;
             document.getElementById('progress-fill').style.width = ((window.gameData.currentXP / window.gameData.targetXP) * 100) + '%';
             updateBuildingBadges();
         }
@@ -2201,12 +2242,39 @@
             event?.preventDefault();
             event?.stopPropagation();
             if (document.getElementById('name-editor-panel')) return;
-            const panel = document.createElement('div');
+            const starter = document.activeElement;
+            const panel = document.createElement('dialog');
             panel.id = 'name-editor-panel';
-            panel.style.cssText = 'position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:13001; box-sizing:border-box; width:82%; max-width:340px; padding:20px; border:2px solid #dcb254; border-radius:16px; background:#252628; color:#fff; text-align:center; box-shadow:0 12px 36px rgba(0,0,0,.65);';
-            panel.innerHTML = '<div style="font-size:18px;font-weight:900;color:#ffe28a;margin-bottom:12px;">ПРОФИЛЬ ГОРОДА</div><label for="name-editor-input" style="display:block;text-align:left;margin:8px 0 4px;">Имя игрока</label><input id="name-editor-input" type="text" maxlength="15" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #dcb254;border-radius:10px;background:#1c1d1e;color:#fff;font-size:16px;outline:none;"><label for="city-editor-input" style="display:block;text-align:left;margin:12px 0 4px;">Название города</label><input id="city-editor-input" type="text" maxlength="24" placeholder="Например, Лесной край" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #dcb254;border-radius:10px;background:#1c1d1e;color:#fff;font-size:16px;outline:none;"><label for="avatar-editor-input" style="display:block;text-align:left;margin:12px 0 4px;">Аватар</label><select id="avatar-editor-input" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #dcb254;border-radius:10px;background:#1c1d1e;color:#fff;font-size:16px;outline:none;"><option value="boy1.png">Мальчик 1</option><option value="boy2.png">Мальчик 2</option><option value="boy3.png">Мальчик 3</option><option value="boy4.png">Мальчик 4</option><option value="girl1.png">Девочка 1</option><option value="girl2.png">Девочка 2</option><option value="girl3.png">Девочка 3</option><option value="girl4.png">Девочка 4</option></select><div id="profile-save-error" role="alert" style="display:none;color:#ff8a8a;font-size:12px;margin-top:8px;"></div><div style="display:flex;gap:8px;margin-top:12px;"><button id="name-editor-save" class="settings-btn" style="color:#2b210d;background:#dcb254;">Сохранить</button><button id="name-editor-cancel" class="settings-btn">Отмена</button></div>';
+            panel.className = 'ui-native-dialog';
+            panel.setAttribute('aria-labelledby', 'profile-editor-title');
+            panel.innerHTML = `
+                <header class="ui-dialog-heading">
+                    <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">edit</span></span>
+                    <h2 id="profile-editor-title">Профиль города</h2>
+                    <button class="ui-icon-btn" data-close-editor type="button" aria-label="Закрыть"><span class="ui-icon" aria-hidden="true">close</span></button>
+                </header>
+                <form class="ui-native-content">
+                    <label class="ui-field">Имя игрока<input id="name-editor-input" type="text" maxlength="15" required></label>
+                    <label class="ui-field">Название города<input id="city-editor-input" type="text" maxlength="24"></label>
+                    <label class="ui-field">Аватар
+                        <select id="avatar-editor-input">
+                            <option value="boy1.png">Мальчик 1</option><option value="boy2.png">Мальчик 2</option>
+                            <option value="boy3.png">Мальчик 3</option><option value="boy4.png">Мальчик 4</option>
+                            <option value="girl1.png">Девочка 1</option><option value="girl2.png">Девочка 2</option>
+                            <option value="girl3.png">Девочка 3</option><option value="girl4.png">Девочка 4</option>
+                        </select>
+                    </label>
+                    <p class="ui-error" id="profile-save-error" role="alert" hidden></p>
+                    <div class="ui-native-actions">
+                        <button class="ui-button" id="name-editor-cancel" data-close-editor type="button">Отмена</button>
+                        <button class="ui-button ui-button-primary" id="name-editor-save" type="submit">Сохранить</button>
+                    </div>
+                </form>`;
             panel.addEventListener('click', event => event.stopPropagation());
-            panel.addEventListener('keydown', event => event.stopPropagation());
+            panel.addEventListener('close', () => {
+                panel.remove();
+                if (starter?.isConnected) starter.focus();
+            }, { once: true });
             document.body.appendChild(panel);
             const input = panel.querySelector('#name-editor-input');
             const cityInput = panel.querySelector('#city-editor-input');
@@ -2214,8 +2282,10 @@
             input.value = window.gameData.userName || '';
             cityInput.value = window.gameData.cityName || '';
             avatarInput.value = window.gameData.avatar || 'boy1.png';
+            panel.showModal();
             (focusAvatar ? avatarInput : input).focus();
-            const saveName = async () => {
+            const saveName = async event => {
+                event.preventDefault();
                 const value = input.value.trim().substring(0, 15);
                 if (!value) {
                     input.focus();
@@ -2223,8 +2293,9 @@
                 }
                 const saveButton = panel.querySelector('#name-editor-save');
                 const errorMessage = panel.querySelector('#profile-save-error');
+                if (saveButton.disabled) return;
                 saveButton.disabled = true;
-                errorMessage.style.display = 'none';
+                errorMessage.hidden = true;
                 try {
                     const result = await updateGameSave(userDocRef, () => ({
                         userName: value,
@@ -2234,18 +2305,16 @@
                     window.gameData = result.data;
                     updateUI();
                     void syncPublicProfile(userDocRef);
-                    panel.remove();
+                    panel.close();
                 } catch (error) {
                     console.error('Profile save error:', error);
                     errorMessage.textContent = 'Не удалось сохранить профиль. Проверьте подключение и попробуйте ещё раз.';
-                    errorMessage.style.display = 'block';
+                    errorMessage.hidden = false;
                     saveButton.disabled = false;
                 }
             };
-            panel.querySelector('#name-editor-save').addEventListener('click', saveName);
-            panel.querySelector('#name-editor-cancel').addEventListener('click', () => panel.remove());
-            input.addEventListener('keydown', event => { if (event.key === 'Enter') saveName(); });
-            cityInput.addEventListener('keydown', event => { if (event.key === 'Enter') saveName(); });
+            panel.querySelector('form').addEventListener('submit', saveName);
+            panel.querySelectorAll('[data-close-editor]').forEach(button => button.addEventListener('click', () => panel.close()));
         };
 
         window.linkGoogleAccount = function() {
@@ -2253,10 +2322,10 @@
             window.SoundManager.playSFX('click');
             const provider = new GoogleAuthProvider();
             linkWithPopup(auth.currentUser, provider).then(() => {
-                alert("Аккаунт успешно привязан к Google!");
-                document.getElementById('link-google-btn').style.display = 'none';
+                void showNotice("Аккаунт успешно привязан к Google!");
+                document.getElementById('link-google-btn').hidden = true;
             }).catch((error) => {
-                alert("Ошибка привязки: " + error.message);
+                void showNotice("Ошибка привязки: " + error.message);
             });
         };
 
@@ -2268,12 +2337,12 @@
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return; 
             window.SoundManager.playSFX('click');
             renderDaysGrid(); 
-            document.getElementById('daily-overlay').classList.add('show'); 
+            setCampDialog('daily-overlay', true);
         };
         window.closeDailyModal = function(e) { 
             if (e && e.target !== document.getElementById('daily-overlay')) return; 
             window.SoundManager.playSFX('click');
-            document.getElementById('daily-overlay').classList.remove('show'); 
+            setCampDialog('daily-overlay', false);
         };
         
         function renderDaysGrid() {
@@ -2282,7 +2351,7 @@
             let cur = window.gameData.loginStreak % 7;
             for (let i = 0; i < 7; i++) {
                 let c = document.createElement('div'); c.className = 'day-card';
-                c.innerHTML = `<div class="day-title">День ${i + 1}</div><div class="day-reward"><img src="ty.png" style="width:16px;height:16px;object-fit:contain;">${dailyRewards[i]}</div>`;
+                c.innerHTML = `<div class="day-title">День ${i + 1}</div><div class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_empty</span>${dailyRewards[i]}</div>`;
                 if (i < cur) c.classList.add('claimed'); else if (i === cur) { if (can) c.classList.add('active'); else c.classList.add('claimed'); }
                 g.appendChild(c);
             }
@@ -2309,10 +2378,10 @@
                 updateUI();
                 checkDailyStatus();
                 renderDaysGrid();
-                document.getElementById('daily-overlay').classList.remove('show');
+                setCampDialog('daily-overlay', false);
             } catch (error) {
                 console.error('Ошибка сохранения ежедневной награды:', error);
-                alert('Не удалось сохранить ежедневную награду. Попробуйте ещё раз.');
+                void showNotice('Не удалось сохранить ежедневную награду. Попробуйте ещё раз.');
             } finally {
                 claimingDaily = false;
             }
@@ -2324,9 +2393,9 @@
             document.getElementById('clouds').classList.remove('open'); 
             setTimeout(() => { window.location.replace(url); }, 500); 
         };
-        window.logout = function() { 
+        window.logout = async function() {
             window.SoundManager.playSFX('click');
-            if(confirm("Выйти из аккаунта?")) { 
+            if (await showNotice('Выйти из аккаунта?', { title: 'Выход', confirmLabel: 'Выйти', cancelLabel: 'Остаться' })) {
                 signOut(auth).then(() => { localStorage.removeItem('userUid'); window.location.replace('login.html'); }); 
             } 
         };

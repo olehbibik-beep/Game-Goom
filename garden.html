@@ -96,28 +96,30 @@
         .tree-alert button { background: #a6ff4d; color: #000; border: none; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
 
     </style>
+    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/screens.css">
 </head>
-<body>
+<body class="ui-shell ui-frame ui-garden">
 
 <div id="game-frame">
     
     <div class="top-bar">
-        <button class="back-btn" onclick="window.location.replace('index.html')">◀ В Лагерь</button>
+        <button type="button" class="ui-button back-btn" onclick="window.location.replace('index.html')"><span class="ui-icon" aria-hidden="true">arrow_back</span><span>В лагерь</span></button>
         <div class="info-box">
-            <span>Выращено кустов</span>
+            <span class="ui-icon" aria-hidden="true">eco</span><span>Кусты</span>
             <strong id="trees-count">0</strong>
         </div>
     </div>
 
     <!-- 7 слоев -->
     <div class="layers-container">
-        <div class="layer layer-7">Поверхность ☀️</div>
-        <div class="layer layer-6">Песок ⏳</div>
-        <div class="layer layer-5">Глина 🧱</div>
-        <div class="layer layer-4">Грунт 🌱</div>
-        <div class="layer layer-3">Железо 🪙</div>
-        <div class="layer layer-2">Золото ✨</div>
-        <div class="layer layer-1">Порода 🪨</div>
+        <div class="layer layer-7"><span class="ui-icon" aria-hidden="true">sunny</span><span>Поверхность</span></div>
+        <div class="layer layer-6"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span>Песок</span></div>
+        <div class="layer layer-5"><span class="ui-icon" aria-hidden="true">stacks</span><span>Глина</span></div>
+        <div class="layer layer-4"><span class="ui-icon" aria-hidden="true">eco</span><span>Грунт</span></div>
+        <div class="layer layer-3"><span class="ui-icon" aria-hidden="true">diamond</span><span>Железо</span></div>
+        <div class="layer layer-2"><span class="ui-icon" aria-hidden="true">auto_awesome</span><span>Золото</span></div>
+        <div class="layer layer-1"><span class="ui-icon" aria-hidden="true">terrain</span><span>Порода</span></div>
     </div>
 
     <div class="sprout-container">
@@ -129,15 +131,16 @@
     </div>
 
     <div class="water-btn-wrapper">
-        <div class="drops-count">Доступно капель: <span id="drops-display">0</span></div>
-        <button class="water-btn" id="water-btn" onclick="waterPlant()" aria-label="Полить росток" disabled>💧</button>
-        <p id="garden-status" role="status" style="color:#fff;text-align:center"></p>
+        <div class="drops-count"><span class="ui-icon" aria-hidden="true">water_drop</span><span>Капли</span><strong id="drops-display">0</strong></div>
+        <button type="button" class="water-btn ui-button" id="water-btn" onclick="waterPlant()" disabled><span class="ui-icon" aria-hidden="true">water_drop</span><span>Полить росток</span></button>
+        <div id="garden-status" role="status"></div>
     </div>
 
-    <div class="tree-alert" id="tree-alert">
-        <h2>Росток пробился! 🎉</h2>
-        <p>Какое чудо! Прорвавшись сквозь камень, золото и песок, росток достиг солнечного света. На острове в деревне вырос прекрасный кустик!</p>
-        <button onclick="closeAlert()">Продолжить</button>
+    <div class="tree-alert" id="tree-alert" role="dialog" aria-modal="true" aria-labelledby="tree-title">
+        <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">eco</span></span>
+        <h2 id="tree-title">Росток пробился</h2>
+        <p>В лагере появился новый куст для добычи песчинок.</p>
+        <button type="button" class="ui-button ui-button-primary" onclick="closeAlert()">Продолжить</button>
     </div>
 
 </div>
@@ -199,7 +202,10 @@
                 const seed = document.getElementById('seed');
                 seed.classList.add('pulse');
                 setTimeout(() => seed.classList.remove('pulse'), 300);
-                if (gameData.gardenWaterUsed % 7 === 0) treeAlert.classList.add('show');
+                if (gameData.gardenWaterUsed % 7 === 0) {
+                    treeAlert.classList.add('show');
+                    treeAlert.querySelector('button').focus();
+                }
             }
         } catch (error) {
             console.error('Ошибка сохранения полива:', error);
@@ -214,7 +220,17 @@
     window.closeAlert = function() {
         treeAlert.classList.remove('show');
         updateUI();
+        (button.disabled ? document.querySelector('.back-btn') : button).focus();
     };
+
+    document.addEventListener('keydown', event => {
+        if (!treeAlert.classList.contains('show')) return;
+        if (event.key === 'Escape') window.closeAlert();
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            treeAlert.querySelector('button').focus();
+        }
+    });
 
     loadGarden();
 </script>

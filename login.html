@@ -83,7 +83,6 @@
             display: flex; justify-content: center; align-items: center; 
             cursor: pointer; color: #666;
         }
-        .gender-btn svg { width: 32px; height: 32px; fill: currentColor; }
         .gender-btn.selected { background-color: #1dc5b4; border-color: #1dc5b4; color: #fff; }
 
         .sub-avatars-container { display: none; gap: 8px; justify-content: center; margin-bottom: 20px; min-height: 65px; }
@@ -109,8 +108,10 @@
         .btn-danger { background-color: #1c1d1e; color: #ff0055; border: 1px solid #ff0055; margin-top: 10px; }
 
     </style>
+    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/screens.css">
 </head>
-<body>
+<body class="ui-shell ui-frame ui-login">
 
 <div id="game-frame">
     <!-- ФОН -->
@@ -129,25 +130,25 @@
     <!-- ЭКРАН 2: ВЫБОР АВТОРИЗАЦИИ -->
     <div class="screen" id="screen-auth">
         <div class="auth-panel">
-            <h1 class="auth-title" onclick="secretDevTap()">E'O'N</h1>
-            <button class="btn btn-guest" onclick="loginGuest()">Играть как Гость</button>
+            <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">hourglass_empty</span></span>
+            <h1 class="auth-title" onclick="secretDevTap()">E’O’N</h1>
+            <p class="auth-subtitle">Лагерь Времени</p>
+            <button class="btn btn-guest" onclick="loginGuest()"><span class="ui-icon" aria-hidden="true">person</span><span>Играть как гость</span></button>
             <button class="btn btn-google" onclick="loginGoogle()">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="G">
                 Продолжить с Google
             </button>
-            <button class="btn btn-email" onclick="switchScreen('screen-email')">Создать аккаунт / Почта</button>
-            <button type="button" class="btn btn-primary" id="btn-retry-profile" hidden>Повторить загрузку сохранения</button>
+            <button class="btn btn-email" onclick="switchScreen('screen-email')"><span class="ui-icon" aria-hidden="true">mail</span><span>Вход по почте</span></button>
+            <button type="button" class="btn btn-primary" id="btn-retry-profile" hidden><span class="ui-icon" aria-hidden="true">replay</span><span>Повторить загрузку сохранения</span></button>
         </div>
     </div>
 
     <!-- ЭКРАН 3: EMAIL / ПАРОЛЬ -->
     <div class="screen" id="screen-email">
         <div class="auth-panel">
-            <div class="back-btn" onclick="switchScreen('screen-auth')">
-                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            </div>
+            <button type="button" class="back-btn ui-icon-btn" onclick="switchScreen('screen-auth')" aria-label="К способам входа"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
             
-            <h1 class="auth-title">АККАУНТ</h1>
+            <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">mail</span></span><h1 class="auth-title">Аккаунт</h1>
             <div class="input-group">
                 <input type="email" id="email-input" class="auth-input" placeholder="Почта">
                 <input type="password" id="password-input" class="auth-input" placeholder="Пароль">
@@ -159,20 +160,14 @@
     <!-- ЭКРАН 4: СОЗДАНИЕ ПЕРСОНАЖА -->
     <div class="screen" id="screen-create">
         <div class="auth-panel">
-            <div class="back-btn" onclick="logoutFromCreate()">
-                <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            </div>
+            <button type="button" class="back-btn ui-icon-btn" onclick="logoutFromCreate()" aria-label="Ко входу"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
 
             <!-- Значки Марса и Венеры -->
-            <div class="gender-toggle">
-                <div class="gender-btn selected" id="gender-boy" onclick="selectGender('boy')">
-                    <svg viewBox="0 0 24 24"><path d="M15 3v2h4.59l-4.71 4.71C13.67 8.64 12.38 8 11 8c-3.86 0-7 3.14-7 7s3.14 7 7 7 7-3.14 7-7c0-1.38-.64-2.67-1.71-3.88L21 6.41V11h2V3h-8zm-4 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
-                </div>
-                <div class="gender-btn" id="gender-girl" onclick="selectGender('girl')">
-                    <svg viewBox="0 0 24 24"><path d="M12 3c-3.86 0-7 3.14-7 7 0 3.39 2.42 6.22 5.61 6.86V19H8v2h2.61v2h2.78v-2H16v-2h-2.61v-2.14C16.58 16.22 19 13.39 19 10c0-3.86-3.14-7-7-7zm0 12c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
-                </div>
+            <h1 class="auth-title">Выбери персонажа</h1>
+            <div class="gender-toggle" aria-label="Варианты персонажа">
+                <button type="button" class="gender-btn selected" id="gender-boy" aria-label="Мальчик" aria-pressed="true" onclick="selectGender('boy')"><span class="ui-icon" aria-hidden="true">male</span></button>
+                <button type="button" class="gender-btn" id="gender-girl" aria-label="Девочка" aria-pressed="false" onclick="selectGender('girl')"><span class="ui-icon" aria-hidden="true">female</span></button>
             </div>
-
             <div class="sub-avatars-container" id="avatar-row"></div>
             
             <button class="btn btn-primary" id="btn-start-game" onclick="finishCreation()">Начать приключение</button>
@@ -200,6 +195,7 @@
     import { doc, getDocFromServer, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
     import { signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
     import { auth, db, isMapAdmin } from './game-save.js';
+    import { showNotice } from './ui/notice.js';
 
     let finalAvatarFile = null;
     let currentUserUid = null;
@@ -281,12 +277,12 @@
     }
 
     window.loginGuest = function() {
-        signInAnonymously(auth).catch(error => alert("Ошибка: " + error.message));
+        signInAnonymously(auth).catch(error => showNotice("Ошибка: " + error.message));
     };
 
     window.loginGoogle = function() {
         const provider = new GoogleAuthProvider();
-        signInWithPopup(auth, provider).catch(error => alert("Ошибка: " + error.message));
+        signInWithPopup(auth, provider).catch(error => showNotice("Ошибка: " + error.message));
     };
 
     window.loginEmail = async function() {
@@ -301,10 +297,10 @@
                 try {
                     await createUserWithEmailAndPassword(auth, email, pwd);
                 } catch (regError) {
-                    alert("Ошибка: " + regError.message);
+                    showNotice("Ошибка: " + regError.message);
                 }
             } else {
-                alert("Ошибка: " + error.message);
+                showNotice("Ошибка: " + error.message);
             }
         }
     };
@@ -335,6 +331,8 @@
     window.selectGender = function(gender) {
         document.getElementById('gender-boy').classList.toggle('selected', gender === 'boy');
         document.getElementById('gender-girl').classList.toggle('selected', gender === 'girl');
+        document.getElementById('gender-boy').setAttribute('aria-pressed', String(gender === 'boy'));
+        document.getElementById('gender-girl').setAttribute('aria-pressed', String(gender === 'girl'));
 
         const row = document.getElementById('avatar-row');
         row.className = 'sub-avatars-container active';
@@ -342,10 +340,13 @@
         
         for(let i = 1; i <= 4; i++) {
             let fileName = `${gender}${i}.png`; 
-            let div = document.createElement('div');
+            const div = document.createElement('button');
+            div.type = 'button';
             div.className = 'sub-avatar';
+            div.setAttribute('aria-label', (gender === 'boy' ? 'Мальчик ' : 'Девочка ') + i);
+            div.setAttribute('aria-pressed', 'false');
             div.onclick = () => window.selectFinalAvatar(fileName, div);
-            div.innerHTML = `<img src="${fileName}" onerror="this.style.display='none'">`;
+            div.innerHTML = `<img src="${fileName}" alt="" onerror="this.style.display='none'">`;
             row.appendChild(div);
         }
         
@@ -361,8 +362,10 @@
 
     window.selectFinalAvatar = function(fileName, element) {
         finalAvatarFile = fileName;
-        document.querySelectorAll('.sub-avatar').forEach(el => el.classList.remove('selected'));
-        element.classList.add('selected');
+        document.querySelectorAll('.sub-avatar').forEach(avatar => {
+            avatar.classList.toggle('selected', avatar === element);
+            avatar.setAttribute('aria-pressed', String(avatar === element));
+        });
         document.getElementById('btn-start-game').classList.add('visible');
     };
 
@@ -393,7 +396,7 @@
             });
             window.location.replace('index.html');
         } catch (error) {
-            alert("Ошибка создания!");
+            showNotice("Ошибка создания!");
             btn.innerText = "Начать приключение";
             btn.disabled = false;
         }
@@ -406,7 +409,7 @@
 
     window.resetSave = async function() {
         if (!mapAdmin || !currentUserUid) return;
-        if(confirm("Удалить сохранение?")) {
+        if (await showNotice('Удалить сохранение этого аккаунта?', { title: 'Удаление сохранения', confirmLabel: 'Удалить', cancelLabel: 'Отмена' })) {
             try {
                 const batch = writeBatch(db);
                 batch.delete(doc(db, 'users', currentUserUid));
@@ -415,7 +418,7 @@
                 window.switchScreen('screen-create');
                 window.selectGender('boy'); 
             } catch (e) {
-                alert("Ошибка: " + e.message);
+                showNotice("Ошибка: " + e.message);
             }
         }
     };
