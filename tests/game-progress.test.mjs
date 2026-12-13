@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    claimEvent, collectHarvest, commitSpin, eventMinigame, normalizeSave, recordMinigameScore, waterGarden
+    claimEvent, collectHarvest, commitSpin, eventMinigame, markEventCardsSeen, normalizeSave, recordMinigameScore, waterGarden
 } from '../game-progress.js';
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
@@ -58,8 +58,28 @@ test('a rare event adds its card once across repeated visits', () => {
     });
     const reward = claimEvent(data, 'spin-1');
     assert.equal(reward.eventCollection[0].year, -1913);
-    assert.equal(reward.lastCollectedCard, '-1913');
+    assert.deepEqual(reward.unreadEventCardIds, ['-1913']);
     assert.equal(claimEvent({ ...data, eventCollection: reward.eventCollection }, 'spin-1').eventCollection, undefined);
+});
+
+test('new cards accumulate and opening the archive does not clear a later reward', () => {
+    const data = normalizeSave({
+        eventCollection: [{ id: '-1913' }],
+        lastCollectedCard: '-1913',
+        pendingEventObj: {
+            id: 'spin-2', cardId: '1942', title: '1942 год н.э.', desc: 'Событие',
+            img: 'gear.png', rarity: 'rare', minigame: null
+        },
+        pendingPoints: 30
+    });
+    assert.deepEqual(data.unreadEventCardIds, ['-1913']);
+    const reward = claimEvent(data, 'spin-2');
+    assert.deepEqual(reward.unreadEventCardIds, ['-1913', '1942']);
+    assert.equal(reward.lastCollectedCard, null);
+    const afterReward = normalizeSave({ ...data, ...reward });
+    const opened = markEventCardsSeen(afterReward, ['-1913']);
+    assert.deepEqual(opened, { unreadEventCardIds: ['1942'] });
+    assert.deepEqual(markEventCardsSeen(data, ['-1913']), { unreadEventCardIds: [], lastCollectedCard: null });
 });
 
 test('legacy saves infer the minigame and fill missing gameplay data', () => {

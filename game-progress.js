@@ -1,11 +1,11 @@
 export const DEFAULT_AVATAR = 'boy1.png';
-const avatars = new Set([
+export const AVATAR_IMAGES = Object.freeze([
     'boy1.png', 'boy2.png', 'boy3.png', 'boy4.png',
     'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png'
 ]);
 
 export function avatarImage(value) {
-    return avatars.has(value) ? value : DEFAULT_AVATAR;
+    return AVATAR_IMAGES.includes(value) ? value : DEFAULT_AVATAR;
 }
 
 export function nonNegativeInteger(value) {
@@ -15,6 +15,13 @@ export function nonNegativeInteger(value) {
 
 export function normalizeSave(data) {
     const epochLevel = Math.max(1, nonNegativeInteger(data.epochLevel));
+    const eventCollection = Array.isArray(data.eventCollection) ? data.eventCollection : [];
+    const cardIds = new Set(eventCollection.map(card => String(card?.id)));
+    const unread = Array.isArray(data.unreadEventCardIds) ? data.unreadEventCardIds : [];
+    const unreadEventCardIds = [...new Set([...unread, data.lastCollectedCard]
+        .filter(id => id != null)
+        .map(String)
+        .filter(id => cardIds.has(id)))];
     return {
         ...data,
         avatar: avatarImage(data.avatar),
@@ -25,7 +32,8 @@ export function normalizeSave(data) {
         gardenWaterUsed: nonNegativeInteger(data.gardenWaterUsed),
         loginStreak: nonNegativeInteger(data.loginStreak),
         pendingPoints: nonNegativeInteger(data.pendingPoints),
-        eventCollection: Array.isArray(data.eventCollection) ? data.eventCollection : []
+        eventCollection,
+        unreadEventCardIds
     };
 }
 
@@ -107,7 +115,17 @@ export function claimEvent(data, id) {
             image: event.img,
             rarity: 'rare'
         }];
-        patch.lastCollectedCard = event.cardId;
+        patch.unreadEventCardIds = [...new Set([...data.unreadEventCardIds, event.cardId])];
+        patch.lastCollectedCard = null;
     }
+    return patch;
+}
+
+export function markEventCardsSeen(data, ids) {
+    const seen = new Set(ids);
+    const unreadEventCardIds = data.unreadEventCardIds.filter(id => !seen.has(id));
+    if (unreadEventCardIds.length === data.unreadEventCardIds.length) return null;
+    const patch = { unreadEventCardIds };
+    if (seen.has(String(data.lastCollectedCard))) patch.lastCollectedCard = null;
     return patch;
 }

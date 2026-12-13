@@ -21,7 +21,6 @@
         .top-status-container { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 450px; display: flex; align-items: center; z-index: 30; pointer-events: none; }
         
         .level-badge { position: relative; width: 60px; height: 60px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; z-index: 3; cursor: pointer; pointer-events: auto; }
-        .level-badge:active { transform: scale(0.95); }
         .level-text { position: relative; z-index: 2; color: #ffffff; font-weight: 900; font-size: 26px; transform: translateY(-2px); line-height: 1; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 2px 4px rgba(0,0,0,0.8); }
 
         .top-progress-bar { 
@@ -97,7 +96,7 @@
 
         .boy-sand-counter { background: #252628; border: 1px solid #dcb254; border-radius: 8px; padding: 4px 12px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.9); z-index: 15; white-space: nowrap; }
         .boy-sand-counter img { width: 16px; height: 16px; object-fit: contain; }
-        .boy-sand-counter span { color: #fcebbb; font-size: 15px; font-weight: bold; }
+        .boy-sand-counter #sand-display { color: #fcebbb; font-size: 15px; font-weight: bold; }
 
         /* КВАДРАТНАЯ КНОПКА НАЗАД */
         .square-btn { 
@@ -110,7 +109,6 @@
         /* --- ВСПЛЫВАЮЩИЕ ОКНА (OVERLAY) --- */
         .event-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 13, 16, 0.7); backdrop-filter: blur(10px); z-index: 100; display: flex; justify-content: center; align-items: center; visibility: hidden; opacity: 0; transition: opacity 0.3s ease, visibility 0.3s ease; }
         .event-overlay.show { opacity: 1; pointer-events: auto; visibility: visible; cursor: pointer; }
-        .event-overlay.flying { background: transparent !important; backdrop-filter: none !important; }
 
         .event-modal { background: #252628; border: none; border-radius: 16px; padding: 20px; width: 90%; max-width: 400px; text-align: center; transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .event-overlay.show .event-modal { transform: scale(1); }
@@ -152,7 +150,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/game-ui.css?v=archive-2">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -169,9 +167,10 @@
 
     <div class="ui-hud" aria-label="Панель игрока">
         <div class="top-status-container">
-            <button type="button" class="level-badge" id="level-badge" aria-label="Уровень эпохи" onclick="showTooltip(event, 'Уровень эпохи', 'Копите опыт, чтобы повысить уровень.')">
-                <span class="ui-level-label">Эпоха</span><span class="level-text" id="level-text">1</span>
-            </button>
+            <div class="level-badge ui-hover-hint" id="level-badge" tabindex="0" aria-describedby="epoch-hint">
+                <span class="level-text" id="level-text">1</span>
+                <span class="ui-hover-tip" id="epoch-hint" role="tooltip">Эпоха</span>
+            </div>
             <div class="top-progress-bar" id="progress-bar-container" role="progressbar" aria-label="Опыт эпохи" aria-valuenow="0" aria-valuemax="50">
                 <span class="xp-text" id="xp-text">0 / 50 XP</span>
                 <div class="ui-xp-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
@@ -204,9 +203,10 @@
         
         <!-- Песчинки (ty.png) и счетчик -->
         <div class="center-sand-wrapper" id="boy-wrapper">
-            <button type="button" class="ui-button boy-sand-counter" id="sand-counter-ui" onclick="showTooltip(event, 'Песчинки времени', 'Вращение Врат стоит 15 песчинок.')" aria-label="Количество песчинок">
+            <div class="boy-sand-counter ui-hover-hint ui-hover-hint-up" id="sand-counter-ui" tabindex="0" aria-describedby="sand-hint">
                 <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span>
-            </button>
+                <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Вращение стоит 15 песчинок.</span>
+            </div>
         </div>
 
         <div class="menu-side-group" style="justify-content: flex-end;">
@@ -248,8 +248,8 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js';
-        import { claimEvent, commitSpin, eventMinigame } from './game-progress.js';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=archive-2';
+        import { claimEvent, commitSpin, eventMinigame } from './game-progress.js?v=archive-2';
 
         // ==========================================
         // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ)
@@ -360,7 +360,6 @@
         const eventModal = document.getElementById('event-modal');
         const eventAction = document.getElementById('event-action');
         const eventActionError = document.getElementById('event-action-error');
-        const textPanel = document.getElementById('text-panel');
         const clouds = document.getElementById('clouds');
         const gameFrame = document.getElementById('game-frame');
 
@@ -689,11 +688,6 @@
                 updateUI();
                 if (result.changed) flyXPToBar(points);
                 if (previousLevel !== result.data.epochLevel) void syncPublicProfile(userDocRef);
-                if (result.changed && event.rarity === 'rare') {
-                    btn.disabled = true;
-                    flyCollectionCard();
-                    setTimeout(() => window.goToLocation('index.html?newCard=' + encodeURIComponent(event.cardId)), 1000);
-                }
             } catch (error) {
                 console.error('Ошибка получения награды:', error);
                 eventActionError.textContent = 'Не удалось сохранить награду. Попробуйте ещё раз.';
@@ -702,25 +696,6 @@
                 isResolvingEvent = false;
             }
         };
-
-        function flyCollectionCard() {
-            eventOverlay.classList.add('flying');
-            eventOverlay.classList.add('show'); 
-            textPanel.style.opacity = '0'; 
-            
-            eventModal.style.transition = 'transform 0.6s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.6s ease';
-            eventModal.style.transform = `translate(0, -200px) scale(0.05)`;
-            eventModal.style.opacity = '0';
-            
-            setTimeout(() => {
-                eventOverlay.classList.remove('show');
-                eventOverlay.classList.remove('flying'); 
-                textPanel.style.opacity = '1'; 
-                setTimeout(() => {
-                    eventModal.style.transition = ''; eventModal.style.transform = ''; eventModal.style.opacity = '';
-                }, 300);
-            }, 600);
-        }
 
         function getRotation(el) {
             const st = window.getComputedStyle(el); const tr = st.getPropertyValue("transform");

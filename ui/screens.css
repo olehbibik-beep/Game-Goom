@@ -28,6 +28,7 @@
     line-height: 1.1;
     letter-spacing: -.06em;
 }
+.ui-login #screen-create .auth-title { padding-inline: 23px; }
 .ui-login .auth-subtitle { margin: 0 0 13px; color: var(--ui-muted); font-size: 13px; font-weight: 700; }
 .ui-login .btn {
     min-height: 46px;
@@ -63,8 +64,8 @@
     color: var(--ui-accent);
 }
 .ui-login .gender-btn { border: 0; color: var(--ui-muted); background: transparent; }
-.ui-login .gender-btn.selected, .ui-login .sub-avatar.selected { background: var(--ui-sage); color: var(--ui-accent); box-shadow: none; }
-.ui-login .sub-avatar { border: 0; background: var(--ui-paper); }
+.ui-login .gender-btn.selected { background: var(--ui-sage); color: var(--ui-accent); box-shadow: none; }
+.ui-login .ui-avatar-grid { margin-bottom: 7px; }
 .ui-login .loading-container { bottom: auto; width: min(88%, 330px); padding: 17px 19px; border-radius: 16px; background: var(--ui-glass); }
 .ui-login .loading-text { color: var(--ui-muted); font-size: 13px; letter-spacing: 0; text-transform: none; }
 .ui-login .loading-bar-bg { height: 5px; background: var(--ui-sage); }
@@ -166,6 +167,8 @@
     background: var(--ui-surface);
     text-align: left;
 }
+.ui-library .library-card.new-card { background: var(--ui-honey); }
+.ui-library .card-new-label { color: var(--ui-gold); font-size: 10px; font-weight: 800; }
 .ui-library .library-card.placeholder {
     display: grid;
     min-height: 76px;

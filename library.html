@@ -17,8 +17,8 @@
         .library-grid { flex: 1; min-height: 0; display: grid; align-content: start; align-items: start; overflow-y: auto; scrollbar-width: thin; }
         .library-card img { display: block; width: 100%; object-fit: contain; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css">
-    <link rel="stylesheet" href="ui/screens.css">
+    <link rel="stylesheet" href="ui/game-ui.css?v=archive-2">
+    <link rel="stylesheet" href="ui/screens.css?v=archive-2">
 </head>
 <body class="ui-shell ui-library">
     <main class="library">
@@ -41,10 +41,15 @@
     </main>
 
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError } from './game-save.js';
+        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=archive-2';
+        import { markEventCardsSeen } from './game-progress.js?v=archive-2';
 
         const eventYears = [-3791,-3566,-3404,-3339,-3152,-3039,-2970,-2490,-2470,-2468,-2368,-2269,-2018,-2008,-1943,-1933,-1932,-1919,-1918,-1913,-1878,-1858,-1818,-1781,-1774,-1767,-1761,-1739,-1737,-1728,-1600,-1597,-1593,-1560,-1553,-1552,-1513,-1512,-1500,-1474,-1473,-1467,-1450,-1424,-1180,-1173,-1117,-1107,-1100,-1090,-1077,-1070,-1040,-1027,-1026,-1020,-1000,-997,-993,-980,-978,-967,-952,-947,-940,-936,-905,-898,-844,-829,-777,-762,-740,-732,-632,-539,-537,-515,-332,-63,-2,-1,7,12,15,26,30,32,33,34,36,41,46,47,49,50,52,55,56,61,64,66,70,73,96,130,325,1455,1492,1516,1525,1618,1804,1870,1879,1881,1884,1886,1914,1919,1922,1931,1935,1942,1943,1945,1961,1971,1985,1992,1997,2000,2001,2020,2022,2025];
         const grid = document.getElementById('library-grid');
+        const archive = document.getElementById('library-archive');
+        let playerSave;
+        let unreadInView = [];
+        let markingCards = false;
 
         function yearLabel(year) {
             if (year < 0) return `${Math.abs(year)} год до н.э.`;
@@ -52,10 +57,15 @@
         }
 
         function renderLibrary(gameData) {
-            const collected = new Map((Array.isArray(gameData.eventCollection) ? gameData.eventCollection : []).map(card => [String(card.id), card]));
-            let unlocked = 0;
-            grid.innerHTML = '';
-            eventYears.forEach(year => {
+            const collected = new Map(gameData.eventCollection
+                .filter(card => card?.id != null && Number.isSafeInteger(Number(card.id)))
+                .map(card => [String(Number(card.id)), card]));
+            const unreadByYear = new Map(gameData.unreadEventCardIds.map(id => [Number(id), id]));
+            const years = [...new Set([...eventYears, ...[...collected.keys()].map(Number)])];
+            years.sort((a, b) => Number(unreadByYear.has(b)) - Number(unreadByYear.has(a)) || a - b);
+            unreadInView = years.filter(year => unreadByYear.has(year)).map(year => unreadByYear.get(year));
+            grid.replaceChildren();
+            years.forEach(year => {
                 const card = collected.get(String(year));
                 const item = document.createElement('article');
                 item.className = card ? 'library-card' : 'library-card placeholder';
@@ -70,7 +80,13 @@
                     yearText.textContent = yearLabel(year);
                     item.appendChild(yearText);
                 } else {
-                    unlocked++;
+                    if (unreadByYear.has(year)) {
+                        item.classList.add('new-card');
+                        const label = document.createElement('span');
+                        label.className = 'card-new-label';
+                        label.textContent = 'Новая';
+                        item.append(label);
+                    }
                     const symbol = document.createElement('span');
                     symbol.className = 'ui-icon ui-library-card-icon';
                     symbol.setAttribute('aria-hidden', 'true');
@@ -104,18 +120,32 @@
                 }
                 grid.appendChild(item);
             });
-            document.getElementById('library-count').textContent = `${unlocked}/${eventYears.length}`;
+            document.getElementById('library-count').textContent = `${collected.size}/${years.length}`;
+        }
+
+        async function acknowledgeNewCards() {
+            if (!playerSave || !unreadInView.length || markingCards) return;
+            markingCards = true;
+            const visibleIds = unreadInView;
+            try {
+                await updateGameSave(playerSave, save => markEventCardsSeen(save, visibleIds));
+                if (unreadInView === visibleIds) unreadInView = [];
+            } catch (error) {
+                console.error('Ошибка отметки новых карточек:', error);
+            } finally {
+                markingCards = false;
+            }
         }
 
         window.goBack = function() { window.location.replace('index.html'); };
         window.openArchive = function() {
             document.getElementById('library-home').classList.add('hidden');
-            const archive = document.getElementById('library-archive');
             archive.classList.remove('hidden');
             archive.querySelector('button').focus();
+            void acknowledgeNewCards();
         };
         window.showHome = function() {
-            document.getElementById('library-archive').classList.add('hidden');
+            archive.classList.add('hidden');
             const home = document.getElementById('library-home');
             home.classList.remove('hidden');
             home.querySelector('.ui-button-primary').focus();
@@ -125,7 +155,10 @@
                 const player = await activePlayer();
                 if (!player) return;
                 const data = await readGameSave(player.reference);
-                if (data) renderLibrary(data);
+                if (!data) return;
+                playerSave = player.reference;
+                renderLibrary(data);
+                if (!archive.classList.contains('hidden')) void acknowledgeNewCards();
             } catch (error) {
                 console.error('Ошибка загрузки библиотеки:', error);
                 showLoadError(grid, loadLibrary);

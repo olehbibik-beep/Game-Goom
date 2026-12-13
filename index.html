@@ -25,7 +25,6 @@
         .top-status-container { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 450px; display: flex; align-items: center; z-index: 30; pointer-events: none; }
         
         .level-badge { position: relative; width: 60px; height: 60px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; z-index: 3; cursor: pointer; pointer-events: auto; }
-        .level-badge:active { transform: scale(0.95); }
         .level-text { position: relative; z-index: 2; color: #ffffff; font-weight: 900; font-size: 26px; transform: translateY(-2px); line-height: 1; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0px 2px 4px rgba(0,0,0,0.8); }
 
         .top-progress-bar { 
@@ -62,8 +61,8 @@
         .map-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; overflow: hidden; touch-action: none; cursor: grab; background: #789a3f url('tree3.png') repeat; background-size: auto; }
         .map-wrapper:active { cursor: grabbing; }
         #ground-dots-layer { position: absolute; top: 0; left: 0; z-index: 0; width: 2048px; height: 2048px; pointer-events: none; }
-        .map-container { position: absolute; width: 2048px; height: 2048px; top: 50%; left: 50%; margin-top: -1024px; margin-left: -1024px; background-color: transparent; background-image: none; background-repeat: no-repeat; background-size: auto; background-position: center; transform-origin: center center; will-change: transform; transition: background-image 0s; }
-        #extended-world-container { position: absolute; width: 4096px; height: 4096px; top: 50%; left: 50%; margin-top: -2048px; margin-left: -2048px; transform-origin: center center; will-change: transform; pointer-events: none; z-index: 0; }
+        .map-container { position: absolute; width: 2048px; height: 2048px; top: 50%; left: 50%; margin-top: -1024px; margin-left: -1024px; background-color: transparent; background-image: none; background-repeat: no-repeat; background-size: auto; background-position: center; transform-origin: center center; transition: background-image 0s; }
+        #extended-world-container { position: absolute; width: 4096px; height: 4096px; top: 50%; left: 50%; margin-top: -2048px; margin-left: -2048px; transform-origin: center center; pointer-events: none; z-index: 0; }
         #extended-landscape-layer { position: absolute; inset: 0; overflow: visible; }
         #map-container { z-index: 1; }
         .map-target-indicator { display: none; position: absolute; z-index: 45; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 9px; border: 0; border-radius: 9px; background: #292b2d; color: #fff; cursor: pointer; pointer-events: auto; transform: translate(-50%, -50%); }
@@ -190,17 +189,6 @@
         body.dev-mode .level-illustration-overlay.show { opacity: 0; visibility: hidden; pointer-events: none; }
         .level-illustration-overlay img { display: block; width: min(86%, 430px); max-height: 82%; object-fit: contain; border-radius: 14px; animation: level-illustration-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 
-        .daily-modal.collection-modal { width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; background: #111416; overflow: hidden; }
-        .daily-modal.collection-modal .modal-body-padding { min-height: 0; flex: 1; padding: 10px 8px 14px; gap: 10px; }
-        .collection-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; align-items: start; gap: 14px 7px; min-height: 0; flex: 1; overflow-y: auto; padding: 2px 1px 8px; }
-        .collection-empty { grid-column: 1 / -1; color: #aaa; padding: 28px 10px; text-align: center; }
-        .collection-card { min-width: 0; background: transparent; border: 0; border-radius: 0; padding: 0; text-align: center; overflow: visible; }
-        .collection-card.new-card { animation: collection-card-arrive 1s ease-in-out 2; }
-        .collection-card img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; border-radius: 0; background: transparent; }
-        .collection-card-year { color: #20b2aa; font-size: clamp(10px, 2.8vw, 15px); font-weight: 900; margin-top: 5px; }
-        .collection-card-title { color: #fcebbb; font-size: clamp(9px, 2.4vw, 12px); font-weight: 800; line-height: 1.15; margin-top: 2px; }
-        .collection-card-desc { color: #aaa; font-size: clamp(8px, 2.1vw, 11px); line-height: 1.15; margin-top: 3px; }
-        @keyframes collection-card-arrive { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05) rotate(-1deg); } }
         @keyframes level-illustration-pop { from { transform: scale(0.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
         /* МОДАЛЬНЫЕ ОКНА */
@@ -310,7 +298,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/game-ui.css?v=archive-2">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -387,7 +375,7 @@
             <div class="map-pin" id="pin-lib" role="button" tabindex="0" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span></span></div>
             <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
             <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-                <img src="time-tower-web.png" alt="Башня часов времени" draggable="false">
+                <img src="time-tower-web.png" srcset="time-tower-web.png 573w, Time.png 1537w" sizes="220px" alt="Башня часов времени" draggable="false">
                 <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
                     <span id="time-tower-menu-title">Часы времени</span>
                     <button id="time-tower-enter" type="button" class="ui-button ui-button-primary" onclick="window.enterClockTower(event)"><span class="ui-icon" aria-hidden="true">arrow_outward</span><span>Войти</span></button>
@@ -411,8 +399,7 @@
             <span class="player-home-panel-city" id="player-home-panel-city"></span>
             <span class="player-home-panel-divider" aria-hidden="true">|</span>
             <span class="player-home-panel-status" id="player-home-panel-status"></span>
-            <button type="button" class="player-home-panel-action" id="player-home-edit" aria-label="Изменить имя и город" title="Изменить имя и город" onclick="window.editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
-            <button type="button" class="player-home-panel-action" id="player-home-avatar" aria-label="Изменить аватар" title="Изменить аватар" onclick="window.editUserName(event, true)"><span class="ui-icon" aria-hidden="true">face</span></button>
+            <button type="button" class="player-home-panel-action" id="player-home-edit" aria-label="Редактировать профиль города" title="Имя, город и аватар" onclick="window.editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
         </div>
     </div>
 
@@ -424,21 +411,23 @@
 
     <div class="ui-hud" aria-label="Панель игрока">
         <div class="top-status-container">
-            <button type="button" class="level-badge" id="level-badge" aria-label="Уровень эпохи" onclick="showTooltip(event, 'Уровень эпохи', 'Копите опыт, чтобы повысить уровень.')">
-                <span class="ui-level-label">Эпоха</span><span class="level-text" id="level-display">1</span>
-            </button>
+            <div class="level-badge ui-hover-hint" id="level-badge" tabindex="0" aria-describedby="epoch-hint">
+                <span class="level-text" id="level-display">1</span>
+                <span class="ui-hover-tip" id="epoch-hint" role="tooltip">Эпоха</span>
+            </div>
             <div class="top-progress-bar" id="progress-bar-container" role="progressbar" aria-label="Опыт эпохи" aria-valuenow="0" aria-valuemax="50">
                 <span class="xp-text" id="xp-text">0 / 50 XP</span>
                 <div class="ui-xp-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
             </div>
         </div>
         <div class="top-secondary-menu">
-            <button type="button" class="top-avatar-action" onclick="openSettingsModal()" aria-label="Открыть профиль" title="Профиль">
+            <button type="button" class="top-avatar-action" onclick="editUserName(event)" aria-label="Открыть профиль" title="Профиль">
                 <img src="boy1.png" class="boy-avatar" id="player-avatar-main" alt="" onerror="this.style.display='none'">
             </button>
-            <button type="button" class="ui-button epoch-sand-counter" onclick="showTooltip(event, 'Песчинки времени', 'Их можно тратить во Вратах времени.')" aria-label="Количество песчинок" title="Песчинки времени">
+            <div class="epoch-sand-counter ui-hover-hint" tabindex="0" aria-describedby="sand-hint">
                 <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span><span class="ui-count-label">Песчинки</span>
-            </button>
+                <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Их можно тратить во Вратах.</span>
+            </div>
             <button type="button" class="ui-icon-btn" onclick="openRatingModal()" aria-label="Рейтинг эпох" title="Рейтинг эпох"><span class="ui-icon" aria-hidden="true">emoji_events</span></button>
             <button type="button" class="ui-icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"><span class="ui-icon" aria-hidden="true">settings</span></button>
         </div>
@@ -498,20 +487,6 @@
     </div>
     <div id="housing-select-hint">Выберите свободное место для своего дома</div>
 
-    <div class="modal-overlay" id="collection-overlay" onclick="closeCollectionModal(event)">
-        <div class="daily-modal collection-modal" role="dialog" aria-modal="true" aria-labelledby="collection-title">
-            <header class="ui-dialog-heading">
-                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">menu_book</span></span>
-                <h2 id="collection-title">Библиотека событий</h2>
-                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeCollectionModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
-            </header>
-            <div class="modal-body-padding">
-                <div class="collection-grid" id="collection-grid"></div>
-                <button type="button" class="ui-button" onclick="window.location.replace('library.html')"><span class="ui-icon" aria-hidden="true">arrow_outward</span><span>Открыть библиотеку</span></button>
-            </div>
-        </div>
-    </div>
-
     <!-- УМНАЯ ВСПЛЫВАЮЩАЯ ПОДСКАЗКА (TOOLTIP) -->
     <div id="floating-tooltip" class="floating-tooltip">
         <div id="ft-title" class="floating-tooltip-title"></div>
@@ -528,9 +503,10 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js';
-        import { avatarImage, collectHarvest, harvestRate } from './game-progress.js';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=archive-2';
+        import { avatarImage, collectHarvest, harvestRate } from './game-progress.js?v=archive-2';
         import { showNotice } from './ui/notice.js';
+        import { renderAvatarPicker } from './ui/avatar-picker.js';
 
         // ==========================================
         // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ И ЭМБИЕНТОМ)
@@ -756,20 +732,7 @@
             setTimeout(() => window.setupHousingPoints?.(), 100);
             setTimeout(() => window.loadOtherPlayerHomes?.(), 140);
             setTimeout(() => window.applyDevLayout?.(), 180);
-            const url = new URL(window.location.href);
-            const newCard = url.searchParams.get('newCard');
-            if (newCard && window.gameData.eventCollection.some(card => String(card?.id) === newCard)) {
-                url.searchParams.delete('newCard');
-                window.history.replaceState(null, '', url);
-                setTimeout(() => window.openCollectionModal(newCard), 350);
-            } else {
-                setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
-            }
-            if (window.gameData.lastCollectedCard) {
-                const card = window.gameData.lastCollectedCard;
-                void updateGameSave(userDocRef, data => data.lastCollectedCard === card ? { lastCollectedCard: null } : null)
-                    .catch(error => console.error('Ошибка обновления коллекции:', error));
-            }
+            setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
             setInterval(checkHarvest, 60000);
             setTimeout(() => document.getElementById('clouds').classList.add('open'), 200);
         }
@@ -830,54 +793,6 @@
                 }
             }
         });
-
-        function renderCollection(newCardId) {
-            const grid = document.getElementById('collection-grid');
-            const cards = Array.isArray(window.gameData.eventCollection) ? window.gameData.eventCollection : [];
-            grid.innerHTML = '';
-            if (!cards.length) {
-                grid.innerHTML = '<div class="collection-empty">Редкие события пока не собраны.</div>';
-                return;
-            }
-            cards.filter(card => card && typeof card === 'object').reverse().forEach(card => {
-                const item = document.createElement('div');
-                item.className = 'collection-card' + (String(card.id) === String(newCardId) ? ' new-card' : '');
-                const symbol = document.createElement('span');
-                symbol.className = 'ui-icon ui-collection-card-icon';
-                symbol.setAttribute('aria-hidden', 'true');
-                symbol.textContent = 'diamond';
-                const art = card.image || Math.abs(card.year) + '.png';
-                if (/^[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(art) && art !== 'gear.png') {
-                    const image = document.createElement('img');
-                    image.src = art;
-                    image.alt = '';
-                    image.addEventListener('error', () => image.replaceWith(symbol), { once: true });
-                    item.append(image);
-                } else {
-                    item.append(symbol);
-                }
-                for (const [part, value] of [['year', card.year], ['title', card.title || 'Событие'], ['desc', card.description || '']]) {
-                    const text = document.createElement('div');
-                    text.className = 'collection-card-' + part;
-                    text.textContent = String(value);
-                    item.append(text);
-                }
-                grid.appendChild(item);
-            });
-        }
-
-        window.openCollectionModal = function(newCardId = null) {
-            if (document.body.classList.contains('dev-mode')) return;
-            window.SoundManager.playSFX('click');
-            renderCollection(newCardId);
-            setCampDialog('collection-overlay', true);
-        };
-
-        window.closeCollectionModal = function(e) {
-            if (e && e.target !== document.getElementById('collection-overlay')) return;
-            window.SoundManager.playSFX('click');
-            setCampDialog('collection-overlay', false);
-        };
 
         async function updateOwnPresence() {
             if (!userDocRef || document.visibilityState !== 'visible') return;
@@ -1248,7 +1163,7 @@
         const MAP_SIZE = 2048;
         const WORLD_SIZE = 4096;
         const MAP_METERS_PER_PIXEL = 1;
-        const MAX_MAP_ZOOM = 2.5;
+        const MAX_MAP_ZOOM = 1.65;
         let mapScale = null;
         let posX = 0, posY = 0, startX = 0, startY = 0, startPosX = 0, startPosY = 0, startDistance = 0, initialScale = 1;
         let isDraggingMap = false, hasMovedMap = false, isFirstLoad = true;
@@ -2238,7 +2153,7 @@
             updateBuildingBadges();
         }
 
-        window.editUserName = async function(event, focusAvatar = false) {
+        window.editUserName = function(event) {
             event?.preventDefault();
             event?.stopPropagation();
             if (document.getElementById('name-editor-panel')) return;
@@ -2256,14 +2171,10 @@
                 <form class="ui-native-content">
                     <label class="ui-field">Имя игрока<input id="name-editor-input" type="text" maxlength="15" required></label>
                     <label class="ui-field">Название города<input id="city-editor-input" type="text" maxlength="24"></label>
-                    <label class="ui-field">Аватар
-                        <select id="avatar-editor-input">
-                            <option value="boy1.png">Мальчик 1</option><option value="boy2.png">Мальчик 2</option>
-                            <option value="boy3.png">Мальчик 3</option><option value="boy4.png">Мальчик 4</option>
-                            <option value="girl1.png">Девочка 1</option><option value="girl2.png">Девочка 2</option>
-                            <option value="girl3.png">Девочка 3</option><option value="girl4.png">Девочка 4</option>
-                        </select>
-                    </label>
+                    <fieldset class="ui-avatar-field">
+                        <legend>Аватар</legend>
+                        <div class="ui-avatar-grid" id="avatar-editor-options"></div>
+                    </fieldset>
                     <p class="ui-error" id="profile-save-error" role="alert" hidden></p>
                     <div class="ui-native-actions">
                         <button class="ui-button" id="name-editor-cancel" data-close-editor type="button">Отмена</button>
@@ -2278,12 +2189,14 @@
             document.body.appendChild(panel);
             const input = panel.querySelector('#name-editor-input');
             const cityInput = panel.querySelector('#city-editor-input');
-            const avatarInput = panel.querySelector('#avatar-editor-input');
             input.value = window.gameData.userName || '';
             cityInput.value = window.gameData.cityName || '';
-            avatarInput.value = window.gameData.avatar || 'boy1.png';
+            let selectedAvatar = avatarImage(window.gameData.avatar);
+            renderAvatarPicker(panel.querySelector('#avatar-editor-options'), {
+                selected: selectedAvatar,
+                onSelect: file => { selectedAvatar = file; }
+            });
             panel.showModal();
-            (focusAvatar ? avatarInput : input).focus();
             const saveName = async event => {
                 event.preventDefault();
                 const value = input.value.trim().substring(0, 15);
@@ -2300,7 +2213,7 @@
                     const result = await updateGameSave(userDocRef, () => ({
                         userName: value,
                         cityName: cityInput.value.trim().substring(0, 24),
-                        avatar: avatarImage(avatarInput.value)
+                        avatar: selectedAvatar
                     }));
                     window.gameData = result.data;
                     updateUI();
