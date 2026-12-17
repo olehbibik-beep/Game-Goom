@@ -1026,6 +1026,8 @@
             }
         }
 
+        const lakeSprite = { src: 'ezero.png', width: 240, height: 155 };
+
         // Автоматический декоративный лес
         window.createLandscapeTrees = function createLandscapeTrees(force = false) {
             const layer = document.getElementById('landscape-layer');
@@ -1047,10 +1049,7 @@
                 tree.style.left = `${left}%`;
                 tree.style.top = `${top}%`;
 
-                let scale = 1;
-                if (src === 'tree2.png') scale = 0.4;
-                if (src === 'tree1.png') scale = 1.5;
-
+                const scale = src === 'tree2.png' ? 0.4 : 1;
                 tree.style.transform = `translate(-50%, -85%) rotate(${rotation}deg) scale(${scale})`;
 
                 if (src === 'tree.png') {
@@ -1139,7 +1138,7 @@
             };
 
             addScenery('mount.png', 'mountain', 2, 260, 280, 2, 2);
-            addScenery('ezero.png', 'lake', 5, 160, 110);
+            addScenery(lakeSprite.src, 'lake', 5, lakeSprite.width, lakeSprite.height);
 
             for (let i = 0; i < 3000; i++) {
                 const left = 2 + random() * 96;
@@ -1203,7 +1202,7 @@
                 console.warn(`Could not place extended map feature: ${src}.`);
             };
 
-            addFeature('ezero.png', 180, 125);
+            addFeature(lakeSprite.src, 270, 174);
             addFeature('mount.png', 480, 517);
 
             for (let attempt = 0, placed = 0; attempt < 5000 && placed < 240; attempt++) {
@@ -1221,7 +1220,7 @@
                 tree.draggable = false;
                 tree.style.left = `${left}%`;
                 tree.style.top = `${top}%`;
-                tree.style.transform = `translate(-50%, -85%) rotate(${(random() * 10 - 5).toFixed(2)}deg) scale(${src === 'tree2.png' ? 0.4 : src === 'tree1.png' ? 1.5 : 1})`;
+                tree.style.transform = `translate(-50%, -85%) rotate(${(random() * 10 - 5).toFixed(2)}deg) scale(${src === 'tree2.png' ? 0.4 : 1})`;
                 tree.style.zIndex = '1';
                 tree.onerror = () => tree.remove();
                 layer.appendChild(tree);
@@ -1596,7 +1595,16 @@
                 el.appendChild(image);
             }
             if (cName.includes('map-pin')) { el.style.width = '80px'; el.style.height = '80px'; }
-            if (cName.includes('map-building')) { el.style.width = '140px'; el.style.height = '140px'; }
+            if (cName.includes('map-building')) {
+                const defaultSize = 140;
+                const width = imgSrc === lakeSprite.src ? lakeSprite.width : defaultSize;
+                const height = imgSrc === lakeSprite.src ? lakeSprite.height : defaultSize;
+                el.style.width = `${width}px`;
+                el.style.height = `${height}px`;
+                if (imgSrc === lakeSprite.src) {
+                    el.style.translate = `${(defaultSize - width) / 2}px ${(defaultSize - height) / 2}px`;
+                }
+            }
 
             if (cName.includes('flat-ground')) {
                 el.style.zIndex = '2';
