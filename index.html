@@ -128,6 +128,8 @@
         .notification-dot { position: absolute; top: 0px; right: 0px; width: 28px; height: 28px; background: #ff0055; border: 2px solid #fff; border-radius: 50%; display: none; justify-content: center; align-items: center; color: #fff; font-weight: 900; font-size: 16px; z-index: 20001; }
         .notification-dot::after { content: '!'; }
         .notification-dot.active { display: flex; }
+        #daily-rewards-button { position: relative; }
+        #daily-rewards-button .notification-dot { position: absolute; top: 8px; right: 8px; pointer-events: none; }
 
         /* ОГОРОД, ЛОДКА И ПРОЧЕЕ */
         .grown-bush-container { position: absolute; top: 50.6%; left: 52.9%; width: 110px; height: 110px; transform: translate(-50%, -50%); z-index: 506; cursor: pointer; pointer-events: auto; display: none; }
@@ -426,7 +428,7 @@
                 </div>
             </div>
             <div class="map-pin" id="pin-tent" role="button" tabindex="0" onclick="handleBuildingClick(event, 'tent')">
-                <span class="building-badge"><span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span><span class="notification-dot" id="daily-dot" aria-hidden="true"></span></span>
+                <span class="building-badge"><span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span><span class="notification-dot" data-daily-indicator aria-hidden="true"></span></span>
             </div>
             <div class="map-pin" id="pin-garden" role="button" tabindex="0" onclick="handleBuildingClick(event, 'garden')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span></span></div>
         </div>
@@ -472,6 +474,10 @@
                 <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span><span class="ui-count-label">Песчинки</span>
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Их можно тратить во Вратах.</span>
             </div>
+            <button type="button" class="ui-icon-btn" id="daily-rewards-button" onclick="openDailyModal()" aria-label="Ежедневные награды" aria-haspopup="dialog" aria-controls="daily-overlay" title="Ежедневные награды">
+                <span class="ui-icon" aria-hidden="true">redeem</span>
+                <span class="notification-dot" data-daily-indicator aria-hidden="true"></span>
+            </button>
             <button type="button" class="ui-icon-btn" onclick="openRatingModal()" aria-label="Рейтинг эпох" title="Рейтинг эпох"><span class="ui-icon" aria-hidden="true">emoji_events</span></button>
             <button type="button" class="ui-icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"><span class="ui-icon" aria-hidden="true">settings</span></button>
         </div>
@@ -520,7 +526,7 @@
         <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="daily-title">
             <header class="ui-dialog-heading">
                 <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">redeem</span></span>
-                <h2 id="daily-title">Ежедневный бонус</h2>
+                <h2 id="daily-title">Ежедневные награды</h2>
                 <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeDailyModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
             </header>
             <div class="modal-body-padding">
@@ -807,7 +813,10 @@
             setTimeout(() => window.loadOtherPlayerHomes?.(), 140);
             setTimeout(() => window.applyDevLayout?.(), 180);
             setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
-            setInterval(checkHarvest, 60000);
+            setInterval(() => {
+                checkHarvest();
+                checkDailyStatus();
+            }, 60000);
             setInterval(syncHomeTreeIncome, 60000);
             document.addEventListener('visibilitychange', syncHomeTreeIncome);
             setTimeout(() => document.getElementById('clouds').classList.add('open'), 200);
@@ -2448,12 +2457,15 @@
         };
 
         function checkDailyStatus() {
-            let can = (window.gameData.lastClaimDate !== new Date().toDateString());
-            if (can) document.getElementById('daily-dot').classList.add('active'); else document.getElementById('daily-dot').classList.remove('active');
+            const available = window.gameData.lastClaimDate !== new Date().toDateString();
+            document.querySelectorAll('[data-daily-indicator]').forEach(dot => dot.classList.toggle('active', available));
+            const label = available ? 'Ежедневные награды, бонус доступен' : 'Ежедневные награды';
+            document.getElementById('daily-rewards-button').setAttribute('aria-label', label);
         }
         window.openDailyModal = function() { 
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return; 
             window.SoundManager.playSFX('click');
+            checkDailyStatus();
             renderDaysGrid(); 
             setCampDialog('daily-overlay', true);
         };
