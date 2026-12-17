@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=gate-results-7">
+    <link rel="stylesheet" href="ui/game-ui.css?v=gate-palette-8">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -198,14 +198,12 @@
         <div id="ft-text"></div>
     </div>
 
-    <div class="event-overlay" id="event-overlay" role="dialog" aria-modal="true" aria-labelledby="event-batch-title" hidden>
+    <div class="event-overlay" id="event-overlay" role="dialog" aria-modal="true" aria-label="Результаты вращений" hidden>
         <div class="gate-event-content">
-            <section class="gate-event-board" id="event-board">
-                <h2 class="gate-board-title" id="event-batch-title"></h2>
-                <p class="gate-board-range" id="event-page-range" aria-live="polite" hidden></p>
+            <div class="gate-event-board" id="event-board">
                 <ol class="gate-result-grid" id="event-results" role="list"></ol>
-            </section>
-            <article class="gate-event-preview" id="event-preview" hidden>
+            </div>
+            <article class="gate-card gate-event-preview" id="event-preview" hidden>
                 <header class="gate-preview-header">
                     <span class="ui-event-rarity" id="event-rarity"></span>
                     <button class="ui-icon-btn" id="event-preview-close" type="button" aria-label="Свернуть карточку">
@@ -362,8 +360,6 @@
         const eventBoard = document.getElementById('event-board');
         const eventPreview = document.getElementById('event-preview');
         const previewClose = document.getElementById('event-preview-close');
-        const batchTitle = document.getElementById('event-batch-title');
-        const pageRange = document.getElementById('event-page-range');
         const eventResults = document.getElementById('event-results');
         const eventActionError = document.getElementById('event-action-error');
         const eventSandAmount = document.getElementById('event-sand-amount');
@@ -626,12 +622,12 @@
             common: ['Обычное событие', 'schedule'],
             rare: ['Редкое событие', 'diamond'],
             epic: ['Эпическое событие', 'stars'],
-            legendary: ['Легендарное событие', 'auto_awesome']
+            legendary: ['Чудесное событие', 'auto_awesome']
         };
         function updateEventArtwork(event) {
             const [label, symbol] = rarityLabels[event.rarity] || rarityLabels.common;
             const badge = document.getElementById('event-rarity');
-            badge.dataset.rarity = event.rarity;
+            eventPreview.dataset.rarity = event.rarity || 'common';
             badge.textContent = label;
             const fallback = document.getElementById('event-symbol');
             fallback.querySelector('.ui-icon').textContent = symbol;
@@ -673,14 +669,16 @@
         function showResultsPage() {
             const page = resultCards.slice(resultsOffset, resultsOffset + cardsPerPage);
             const dense = page.length > 6;
-            pageRange.hidden = resultCards.length <= cardsPerPage;
-            pageRange.textContent = `${resultsOffset + 1}–${resultsOffset + page.length} из ${resultCards.length}`;
+            const label = resultCards.length > cardsPerPage
+                ? `Результаты вращений, карточки с ${resultsOffset + 1} по ${resultsOffset + page.length} из ${resultCards.length}`
+                : 'Результаты вращений';
+            eventOverlay.setAttribute('aria-label', label);
             eventResults.classList.toggle('is-dense', dense);
             eventResults.replaceChildren(...page.map(({ event: result, points }) => {
                 const item = document.createElement('li');
                 const card = document.createElement('button');
                 card.type = 'button';
-                card.className = 'gate-result-card';
+                card.className = 'gate-card gate-result-card';
                 card.dataset.rarity = result.rarity || 'common';
                 card.setAttribute('aria-controls', 'event-preview');
                 const [rarity, symbol] = rarityLabels[result.rarity] || rarityLabels.common;
@@ -699,15 +697,8 @@
                 const title = document.createElement('strong');
                 const eventName = String(result.title || 'Событие Врат');
                 title.textContent = dense ? eventName.replace(' год ', ' ') : eventName;
-                const detail = document.createElement('span');
-                detail.className = 'gate-result-detail';
-                detail.textContent = dense ? rarity.replace(' событие', '') : rarity;
-                if (result.minigame) {
-                    const minigame = document.createElement('span');
-                    minigame.className = 'gate-result-minigame';
-                    minigame.textContent = result.minigameCompleted ? 'Мини-игра пройдена' : 'Мини-игра';
-                    detail.append(minigame);
-                }
+                const accessibleLabel = [eventName, rarity, `+${points} XP`];
+                if (result.minigame) accessibleLabel.push(result.minigameCompleted ? 'Мини-игра пройдена' : 'Мини-игра');
 
                 const reward = document.createElement('span');
                 reward.className = 'gate-result-reward';
@@ -720,8 +711,10 @@
                     sand.className = 'gate-result-sand';
                     sand.textContent = '+' + bonus + ' песчинок';
                     reward.append(sand);
+                    accessibleLabel.push(sand.textContent);
                 }
-                card.append(cover, title, detail, reward);
+                card.setAttribute('aria-label', accessibleLabel.join(', '));
+                card.append(cover, title, reward);
                 card.addEventListener('click', () => showEventPreview(result, points, card));
                 item.append(card);
                 return item;
@@ -729,7 +722,7 @@
             eventBoard.hidden = false;
             eventPreview.hidden = true;
             previewTrigger = null;
-            eventOverlay.setAttribute('aria-labelledby', 'event-batch-title');
+            eventOverlay.removeAttribute('aria-labelledby');
             eventAction.focus({ preventScroll: true });
         }
 
@@ -737,9 +730,6 @@
             const { pendingEventObj: event, pendingPoints: points, pendingGateBatch: batch } = window.gameData;
             resultCards = [{ event, points }, ...(batch?.remaining || [])];
             resultsOffset = 0;
-            batchTitle.textContent = !batch ? 'Результат'
-                : resultCards.length === batch.total ? `Результаты ×${batch.total}`
-                : `Осталось ${resultCards.length} из ${batch.total}`;
             eventActionError.textContent = '';
             eventAction.disabled = false;
             eventOverlay.hidden = false;
@@ -768,7 +758,7 @@
         function closeEventPreview() {
             eventPreview.hidden = true;
             eventBoard.hidden = false;
-            eventOverlay.setAttribute('aria-labelledby', 'event-batch-title');
+            eventOverlay.removeAttribute('aria-labelledby');
             (previewTrigger || eventAction).focus({ preventScroll: true });
             previewTrigger = null;
         }

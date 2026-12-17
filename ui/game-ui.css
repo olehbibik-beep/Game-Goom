@@ -730,15 +730,34 @@
     padding: 14px 12px;
 }
 .gate-event-content > * { flex: 0 0 auto; margin-block: auto; }
-.gate-event-board { display: grid; width: min(100%, 410px); gap: 9px; }
-.gate-board-title, .gate-board-range {
-    margin: 0;
-    color: #fffef9;
-    text-align: center;
-    text-shadow: 0 1px 5px rgb(0 0 0 / 80%);
+.gate-event-board { width: min(100%, 410px); }
+
+.gate-card {
+    --card-face: #30343b;
+    --card-cover: #24282e;
+    --card-accent: #e2e7ec;
+    --card-muted: #c3cbd5;
+    background: var(--card-face);
+    color: #fcfafb;
 }
-.gate-board-title { font-size: clamp(20px, 5vw, 27px); font-weight: 800; letter-spacing: -.035em; }
-.gate-board-range { font-size: 13px; font-weight: 750; }
+.gate-card[data-rarity="rare"] {
+    --card-face: #194879;
+    --card-cover: #20588d;
+    --card-accent: #d6ecff;
+    --card-muted: #c6dff5;
+}
+.gate-card[data-rarity="epic"] {
+    --card-face: linear-gradient(145deg, #163961, #30294c 50%, #712b3b);
+    --card-cover: linear-gradient(110deg, #76521d, #773344 55%, #29477a);
+    --card-accent: #ffe4a3;
+    --card-muted: #f2dcce;
+}
+.gate-card[data-rarity="legendary"] {
+    --card-face: linear-gradient(145deg, #16121c 12%, #321b50 62%, #512549);
+    --card-cover: linear-gradient(115deg, #29203c, #542b75 62%, #783867);
+    --card-accent: #ffd1ed;
+    --card-muted: #e8d5eb;
+}
 
 .gate-event-preview {
     display: grid;
@@ -747,14 +766,13 @@
     width: min(100%, 360px);
     padding: 10px clamp(14px, 4vw, 20px) 18px;
     border-radius: var(--ui-radius);
-    background: var(--ui-surface);
-    color: var(--ui-ink);
     text-align: center;
-    box-shadow: var(--ui-panel-shadow);
+    box-shadow: 0 14px 40px rgb(12 17 21 / 47%);
     animation: ui-dialog-rise var(--ui-fade) both;
 }
 .gate-preview-header { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; }
-.gate-preview-header .ui-icon-btn { color: var(--ui-accent); }
+.gate-preview-header .ui-icon-btn { color: var(--card-accent); }
+.gate-preview-header .ui-icon-btn:focus-visible { outline-color: var(--card-accent); }
 .gate-event-preview .event-img {
     display: block;
     width: 100%;
@@ -769,23 +787,22 @@
     flex-shrink: 0;
     place-items: center;
     border-radius: 23px;
-    background: var(--ui-sage);
-    color: var(--ui-accent);
+    background: var(--card-cover);
+    color: var(--card-accent);
     --ui-icon-size: 38px;
 }
 .gate-event-preview .event-title {
     margin: 0;
-    color: var(--ui-ink);
     font-size: clamp(20px, 5vw, 28px);
     font-weight: 800;
     letter-spacing: -.045em;
 }
-.gate-event-preview .event-desc { margin: 0; color: var(--ui-muted); font-size: 14px; line-height: 1.55; }
+.gate-event-preview .event-desc { margin: 0; color: var(--card-muted); font-size: 14px; line-height: 1.55; }
 .gate-event-preview .timeline-container { width: 83%; margin: 0 auto 5px; }
-.ui-gate .timeline-line { background: var(--ui-sage); }
-.ui-gate .timeline-marker { background: var(--ui-sage-strong); }
-.ui-gate .timeline-marker span { color: var(--ui-muted); }
-.ui-gate .marker-current { background: var(--ui-accent); box-shadow: none; }
+.gate-event-preview .timeline-line { background: rgb(255 255 255 / 26%); }
+.gate-event-preview .timeline-marker { background: rgb(255 255 255 / 55%); }
+.gate-event-preview .timeline-marker span { color: var(--card-muted); }
+.gate-event-preview .marker-current { background: var(--card-accent); box-shadow: none; }
 .gate-event-footer {
     display: grid;
     justify-items: center;
@@ -795,8 +812,12 @@
     text-shadow: 0 1px 5px rgb(0 0 0 / 90%);
 }
 .ui-gate .event-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3.5vw, 17px);
     min-height: 48px;
-    padding: 8px 26px;
+    padding: 8px 12px;
     border: 0;
     border-radius: 10px;
     background: transparent;
@@ -807,6 +828,15 @@
     text-shadow: inherit;
     cursor: pointer;
 }
+.ui-gate .event-action::before,
+.ui-gate .event-action::after {
+    content: '';
+    width: clamp(22px, 14vw, 68px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #eac994);
+    opacity: .8;
+}
+.ui-gate .event-action::after { rotate: 180deg; }
 .ui-gate .event-action:focus-visible { outline-color: #fffef9; }
 .ui-gate .event-action:disabled { opacity: .6; cursor: wait; }
 .ui-gate .event-action-error { margin: 0; color: #ffd1c2; font-size: 13px; font-weight: 750; }
@@ -829,33 +859,26 @@
     width: min(100%, 200px);
 }
 .gate-result-card {
-    --card-tint: var(--ui-sage);
-    --card-accent: var(--ui-accent);
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto 1fr auto;
     gap: 4px;
     min-width: 0;
     width: 100%;
     padding: 8px;
     border: 0;
     border-radius: 14px;
-    background: color-mix(in srgb, var(--card-tint) 28%, var(--ui-surface));
-    color: var(--ui-ink);
     font-size: clamp(13px, 3.6vw, 15px);
     line-height: 1.25;
     text-align: left;
-    box-shadow: 0 5px 15px rgb(13 23 24 / 32%);
+    box-shadow: 0 5px 15px rgb(13 23 24 / 47%);
     cursor: zoom-in;
     transition: transform var(--ui-fade);
 }
 .gate-result-card:focus-visible { outline-color: #fffef9; }
 @media (hover: hover) {
     .gate-result-card:hover { transform: translateY(-2px); }
-    .ui-gate .event-action:not(:disabled):hover { text-decoration: underline; text-underline-offset: 4px; }
+    .gate-preview-header .ui-icon-btn:hover { background: rgb(255 255 255 / 12%); }
 }
-.gate-result-card[data-rarity="rare"] { --card-tint: #e5eef7; --card-accent: #2b5575; }
-.gate-result-card[data-rarity="epic"] { --card-tint: #efe7f4; --card-accent: #624276; }
-.gate-result-card[data-rarity="legendary"] { --card-tint: var(--ui-honey); --card-accent: var(--ui-gold); }
 .gate-result-cover {
     display: grid;
     place-items: center;
@@ -863,39 +886,33 @@
     margin-bottom: 3px;
     overflow: hidden;
     border-radius: 8px;
-    background: var(--card-tint);
+    background: var(--card-cover);
     color: var(--card-accent);
     --ui-icon-size: 25px;
 }
 .gate-result-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 22%; }
-.gate-result-detail { color: var(--card-accent); font-size: 11px; font-weight: 700; }
-.gate-result-minigame { display: block; margin-top: 2px; color: var(--ui-muted); font-weight: 500; }
 .gate-result-reward {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 3px 7px;
     margin-top: 2px;
-    color: var(--ui-accent);
     font-size: 12px;
     font-weight: 800;
 }
-.gate-result-sand { color: var(--ui-gold); }
+.gate-result-sand { color: #ffe1a1; }
 .gate-preview-reward { justify-content: center; gap: 6px 12px; font-size: 14px; }
 .is-dense .gate-result-card { gap: 3px; padding: 6px; font-size: clamp(11px, 3.3vw, 13px); }
 .is-dense .gate-result-cover { height: clamp(25px, 5dvh, 36px); margin-bottom: 1px; --ui-icon-size: 19px; }
-.is-dense :is(.gate-result-detail, .gate-result-reward) { font-size: 10px; }
+.is-dense .gate-result-reward { font-size: 10px; }
 .ui-event-rarity {
     padding: 4px 9px;
     border-radius: 999px;
-    background: var(--ui-sage);
-    color: var(--ui-accent);
+    background: var(--card-cover);
+    color: var(--card-accent);
     font-size: 11px;
     font-weight: 800;
 }
-.ui-event-rarity[data-rarity="rare"] { background: #e5eef7; color: #2b5575; }
-.ui-event-rarity[data-rarity="epic"] { background: #efe7f4; color: #624276; }
-.ui-event-rarity[data-rarity="legendary"] { background: var(--ui-honey); color: var(--ui-gold); }
 
 @media (max-width: 355px) {
     .ui-hud { width: calc(100% - 20px); }
