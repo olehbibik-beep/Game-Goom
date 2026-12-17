@@ -3,7 +3,7 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, nonNegativeInteger, normalizeSave } from './game-progress.js?v=milestones-3';
+import { avatarImage, nonNegativeInteger, normalizeSave } from './game-progress.js?v=gate-batch-4';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",

@@ -139,7 +139,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
+    <link rel="stylesheet" href="ui/game-ui.css?v=gate-batch-4">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -187,6 +187,8 @@
         </div>
     </div>
 
+    <div class="gate-spin-options" id="gate-spin-options" role="group" aria-label="Количество вращений" hidden></div>
+
     <div class="bottom-menu">
         <div class="menu-side-group" style="justify-content: flex-start; padding-left: 10px;">
             <!-- Левая часть пустая -->
@@ -214,7 +216,10 @@
     <!-- ОКНО СОБЫТИЯ С ОЖИДАНИЕМ КЛИКА -->
     <div class="event-overlay" id="event-overlay" onclick="handleOverlayClick(event)">
         <div class="event-modal" id="event-modal" role="dialog" aria-modal="true" aria-labelledby="event-title" onclick="event.stopPropagation()">
-            <span class="ui-event-rarity" id="event-rarity"></span>
+            <div class="gate-event-heading">
+                <span class="ui-event-rarity" id="event-rarity"></span>
+                <span class="gate-event-step" id="event-step" aria-live="polite" hidden></span>
+            </div>
             <img id="event-img" class="event-img" alt="" hidden>
             <span class="ui-event-symbol" id="event-symbol" aria-hidden="true"><span class="ui-icon" aria-hidden="true">schedule</span></span>
             <div class="text-panel" id="text-panel">
@@ -242,8 +247,11 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=milestones-3';
-        import { claimEvent, commitSpin, eventMinigame, nonNegativeInteger } from './game-progress.js?v=milestones-3';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=gate-batch-4';
+        import {
+            advanceGateBatch, claimEvent, commitGateSpins, eventMinigame, gateSpinRarity,
+            GATE_SPIN_COST, MAX_GATE_SPINS, nonNegativeInteger
+        } from './game-progress.js?v=gate-batch-4';
         import { renderXpProgress } from './ui/xp-progress.js';
 
         // ==========================================
@@ -332,7 +340,7 @@
         };
         window.SoundManager.init();
 
-        const SPIN_COST = 15;
+        let spinCount = 1;
         let userDocRef;
         let isResolvingEvent = false;
 
@@ -347,12 +355,29 @@
         const ringOuter = document.getElementById('ring-outer');
         const wrapper = document.getElementById('wrapper'); const btn = document.getElementById('spinButton'); 
         const sandDisplay = document.getElementById('sand-display');
+        const spinOptions = document.getElementById('gate-spin-options');
+        const spinCostText = btn.querySelector('.cost-text');
+        const spinChoices = Array.from({ length: MAX_GATE_SPINS }, (_, index) => {
+            const count = index + 1;
+            const choice = document.createElement('button');
+            choice.className = 'gate-spin-choice';
+            choice.type = 'button';
+            choice.textContent = '×' + count;
+            choice.setAttribute('aria-label', '×' + count + ' · ' + count * GATE_SPIN_COST + ' песчинок');
+            choice.addEventListener('click', () => {
+                spinCount = count;
+                updateSpinControls();
+            });
+            return choice;
+        });
+        spinOptions.append(...spinChoices);
         const levelText = document.getElementById('level-text');
         
         const eventOverlay = document.getElementById('event-overlay'); const eventImg = document.getElementById('event-img');
         const eventTitle = document.getElementById('event-title'); const eventDesc = document.getElementById('event-desc');
         const eventModal = document.getElementById('event-modal');
         const eventAction = document.getElementById('event-action');
+        const eventStep = document.getElementById('event-step');
         const eventActionError = document.getElementById('event-action-error');
         const eventSandBonus = document.getElementById('event-sand-bonus');
         const eventSandAmount = document.getElementById('event-sand-amount');
@@ -450,7 +475,13 @@
                 if (!data) return;
                 userDocRef = player.reference;
                 window.gameData = data;
-                if (data.pendingPoints > 0 && !data.pendingEventObj?.id) {
+                if (!data.pendingPoints && data.pendingGateBatch) {
+                    const result = await updateGameSave(userDocRef, saved =>
+                        !saved.pendingPoints && saved.pendingGateBatch ? advanceGateBatch(saved.pendingGateBatch) : null
+                    );
+                    window.gameData = result.data;
+                }
+                if (window.gameData.pendingPoints > 0 && !window.gameData.pendingEventObj?.id) {
                     const id = crypto.randomUUID();
                     const result = await updateGameSave(userDocRef, saved => {
                         if (saved.pendingPoints <= 0 || saved.pendingEventObj?.id) return null;
@@ -476,7 +507,10 @@
                 setTimeout(() => {
                     clouds.classList.add('open');
                     if (window.gameData.pendingPoints > 0) showEventModal(window.gameData.pendingEventObj);
-                    else btn.disabled = false;
+                    else {
+                        btn.disabled = false;
+                        updateSpinControls();
+                    }
                 }, 200);
             } catch (error) {
                 console.error('Ошибка загрузки:', error);
@@ -488,6 +522,21 @@
             sandDisplay.innerText = window.gameData.sandCount || 0;
             levelText.innerText = window.gameData.epochLevel || 1;
             renderXpProgress(window.gameData);
+            updateSpinControls();
+        }
+
+        function updateSpinControls() {
+            const affordable = Math.min(MAX_GATE_SPINS, Math.floor(window.gameData.sandCount / GATE_SPIN_COST));
+            if (!btn.disabled && spinCount > affordable) spinCount = 1;
+            spinOptions.hidden = btn.disabled || affordable < 2;
+            spinChoices.forEach((choice, index) => {
+                const count = index + 1;
+                choice.hidden = count > affordable;
+                choice.setAttribute('aria-pressed', String(count === spinCount));
+            });
+            const cost = GATE_SPIN_COST * spinCount;
+            spinCostText.textContent = cost;
+            btn.setAttribute('aria-label', 'Запустить Врата ×' + spinCount + ' за ' + cost + ' песчинок');
         }
 
         // --- УМНЫЕ ПОДСКАЗКИ (TOOLTIPS) ---
@@ -627,6 +676,9 @@
         function showEventModal(event) {
             const canPlay = event.minigame && !event.minigameCompleted;
             const isRare = event.rarity === 'rare';
+            const batch = window.gameData.pendingGateBatch;
+            eventStep.hidden = !batch;
+            eventStep.textContent = batch ? (batch.total - batch.remaining.length) + ' из ' + batch.total : '';
             updateEventArtwork(event);
             eventTitle.innerText = event.title;
             eventDesc.style.display = event.desc ? 'block' : 'none';
@@ -672,16 +724,16 @@
                 const previousLevel = window.gameData.epochLevel;
                 const result = await updateGameSave(userDocRef, data => claimEvent(data, event.id));
                 window.gameData = result.data;
-                if (result.data.pendingPoints > 0) {
+                btn.disabled = result.data.pendingPoints > 0;
+                updateUI();
+                if (previousLevel !== result.data.epochLevel) void syncPublicProfile(userDocRef);
+                if (btn.disabled) {
                     showEventModal(result.data.pendingEventObj);
                     return;
                 }
                 eventOverlay.classList.remove('show');
-                btn.disabled = false;
                 btn.focus({ preventScroll: true });
-                updateUI();
                 if (result.changed) flyXPToBar(points);
-                if (previousLevel !== result.data.epochLevel) void syncPublicProfile(userDocRef);
             } catch (error) {
                 console.error('Ошибка получения награды:', error);
                 eventActionError.textContent = 'Не удалось сохранить награду. Попробуйте ещё раз.';
@@ -702,16 +754,16 @@
             if (isSpinning || isResolvingEvent || !window.gameData || btn.disabled) return;
             isSpinning = true;
             btn.disabled = true;
-            const outcome = rollEvent();
+            updateSpinControls();
+            const outcomes = Array.from({ length: spinCount }, rollEvent);
             try {
-                const result = await updateGameSave(userDocRef, data =>
-                    commitSpin(data, outcome.event, outcome.points, outcome.bonus, SPIN_COST)
-                );
+                const result = await updateGameSave(userDocRef, data => commitGateSpins(data, outcomes));
                 window.gameData = result.data;
                 updateUI();
             } catch (error) {
                 isSpinning = false;
                 btn.disabled = false;
+                updateSpinControls();
                 if (error.code) console.error('Ошибка запуска Врат:', error);
                 const message = error.code ? 'Врата не удалось запустить. Попробуйте ещё раз.' : error.message;
                 window.showTooltip(event, 'ВНИМАНИЕ', message);
@@ -746,7 +798,7 @@
                 }, i * 40); 
             }
             const pendingEvent = window.gameData.pendingEventObj;
-            setTimeout(() => spinClock({ event: pendingEvent, rings: outcome.rings }), 800);
+            setTimeout(() => spinClock({ event: pendingEvent, rings: outcomes[0].rings }), 800);
         }
 
         function spawnSparksForHand(hand, prevAngle, radius, centerX, centerY, colorMain, colorGlow) {
@@ -794,16 +846,16 @@
         }
 
         function rollEvent() {
-            const roll = Math.random();
-            if (roll < 0.70) {
+            const rarity = gateSpinRarity(Math.random());
+            if (rarity === 'common') {
                 const year = Math.floor(Math.random() * 6052) - 4026 || 1;
                 return { event: createEvent(year, '', 'common'), points: 10, bonus: 0, rings: 1 };
             }
-            if (roll >= 0.99) {
+            if (rarity === 'legendary') {
                 const event = createEvent(7777, 'Тайное послание Хранителя Времени найдено!', 'legendary');
                 return { event, points: 500, bonus: 100, rings: 3 };
             }
-            const rare = roll < 0.90;
+            const rare = rarity === 'rare';
             const events = rare ? eventsDatabase : specialEventsDatabase;
             const years = Object.keys(events);
             const year = Number(years[Math.floor(Math.random() * years.length)]);

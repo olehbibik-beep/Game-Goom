@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    claimEvent, collectHarvest, commitSpin, eventMinigame, markEventCardsSeen, normalizeSave, recordMinigameScore, waterGarden
+    advanceGateBatch, claimEvent, collectHarvest, commitGateSpins, eventMinigame, gateSpinRarity,
+    markEventCardsSeen, normalizeSave, recordMinigameScore, waterGarden
 } from '../game-progress.js';
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
@@ -22,12 +23,48 @@ test('harvesting advances the timer and the same sand cannot be collected again'
 test('a Gate spin charges the full price before any event bonus is awarded', () => {
     const data = normalizeSave({ sandCount: 20 });
     const event = { id: 'spin-1', minigame: 'tower' };
-    const patch = commitSpin(data, event, 100, 30, 15);
+    const outcomes = [{ event, points: 100, bonus: 30 }];
+    const patch = commitGateSpins(data, outcomes);
     assert.deepEqual(patch, { sandCount: 5, pendingEventObj: { ...event, sandBonus: 30 }, pendingPoints: 100 });
-    assert.throws(() => commitSpin({ ...data, ...patch }, event, 100, 30, 15), /текущее событие/);
-    assert.throws(() => commitSpin({ ...data, sandCount: 14 }, event, 100, 30, 15), /Недостаточно/);
+    assert.throws(() => commitGateSpins({ ...data, ...patch }, outcomes), /текущие события/);
+    assert.throws(() => commitGateSpins({ ...data, sandCount: 14 }, outcomes), /Недостаточно/);
     const earned = claimEvent({ ...data, ...patch, pendingEventObj: { ...patch.pendingEventObj, minigameCompleted: true } }, 'spin-1');
     assert.equal(earned.sandCount, 160);
+});
+
+test('Gate thresholds allocate 85%, 10%, 4.5% and 0.5% to the four rarities', () => {
+    const counts = { common: 0, rare: 0, epic: 0, legendary: 0 };
+    for (let index = 0; index < 200; index++) counts[gateSpinRarity(index / 200)]++;
+    assert.deepEqual(counts, { common: 170, rare: 20, epic: 9, legendary: 1 });
+});
+
+test('five spins are paid together and each saved result is claimed once in order', () => {
+    const outcomes = [
+        { event: { id: 'first' }, points: 10, bonus: 0 },
+        { event: { id: 'second', minigame: 'tower' }, points: 100, bonus: 30 },
+        ...['third', 'fourth', 'fifth'].map(id => ({ event: { id }, points: 10, bonus: 0 }))
+    ];
+    const initial = normalizeSave({ sandCount: 75, epochLevel: 10 });
+    assert.throws(() => commitGateSpins({ ...initial, sandCount: 74 }, outcomes), /Недостаточно/);
+    assert.throws(() => commitGateSpins(initial, [...outcomes, outcomes[0]]), /одного до пяти/);
+    let data = normalizeSave({ ...initial, ...commitGateSpins(initial, outcomes) });
+    assert.equal(data.sandCount, 0);
+    assert.equal(data.pendingGateBatch.total, 5);
+    assert.equal(data.pendingGateBatch.remaining.length, 4);
+    assert.equal(advanceGateBatch(data.pendingGateBatch).pendingEventObj.id, 'second');
+    data = normalizeSave({ ...data, ...claimEvent(data, 'first') });
+    assert.equal(claimEvent(data, 'first'), null);
+    assert.equal(data.pendingEventObj.id, 'second');
+    assert.equal(claimEvent(data, 'second'), null);
+    data = normalizeSave({ ...data, ...recordMinigameScore(data, 'second', 'tower', 5) });
+    for (const id of ['second', 'third', 'fourth', 'fifth']) {
+        assert.equal(data.pendingEventObj.id, id);
+        data = normalizeSave({ ...data, ...claimEvent(data, id) });
+    }
+    assert.equal(data.pendingGateBatch, null);
+    assert.equal(data.pendingEventObj, null);
+    assert.equal(data.currentXP, 145);
+    assert.equal(data.sandCount, 30);
 });
 
 test('a minigame submits and grants experience once for the matching event', () => {

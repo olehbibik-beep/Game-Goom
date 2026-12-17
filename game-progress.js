@@ -1,4 +1,6 @@
 export const DEFAULT_AVATAR = 'boy1.png';
+export const GATE_SPIN_COST = 15;
+export const MAX_GATE_SPINS = 5;
 export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
 export const XP_MILESTONE_SAND = 25;
 export const AVATAR_IMAGES = Object.freeze([
@@ -71,14 +73,39 @@ export function eventMinigame({ rarity, desc, minigame }) {
     return description.includes('воцарени') || description.includes('цар') ? 'crown' : null;
 }
 
-export function commitSpin(data, event, points, bonus, cost) {
-    if (data.pendingPoints > 0) throw new Error('Сначала завершите текущее событие.');
+export function gateSpinRarity(roll) {
+    if (roll < 0.85) return 'common';
+    if (roll < 0.95) return 'rare';
+    if (roll < 0.995) return 'epic';
+    return 'legendary';
+}
+
+export function commitGateSpins(data, outcomes) {
+    if (data.pendingPoints > 0 || data.pendingGateBatch?.remaining?.length) {
+        throw new Error('Сначала завершите текущие события.');
+    }
+    const count = outcomes.length;
+    if (count < 1 || count > MAX_GATE_SPINS) throw new Error('Выберите от одного до пяти вращений.');
+    const cost = GATE_SPIN_COST * count;
     if (data.sandCount < cost) throw new Error('Недостаточно песчинок времени.');
-    return {
+    const [first, ...remaining] = outcomes.map(({ event, points, bonus }) => ({
+        event: { ...event, sandBonus: bonus },
+        points
+    }));
+    const patch = {
         sandCount: data.sandCount - cost,
-        pendingEventObj: { ...event, sandBonus: bonus },
-        pendingPoints: points
+        pendingEventObj: first.event,
+        pendingPoints: first.points
     };
+    if (remaining.length) patch.pendingGateBatch = { total: count, remaining };
+    return patch;
+}
+
+export function advanceGateBatch(batch) {
+    const [next, ...remaining] = batch?.remaining || [];
+    const patch = { pendingEventObj: next?.event ?? null, pendingPoints: next?.points ?? 0 };
+    if (batch) patch.pendingGateBatch = next ? { total: batch.total, remaining } : null;
+    return patch;
 }
 
 export function recordMinigameScore(data, id, kind, score) {
@@ -122,7 +149,7 @@ export function claimEvent(data, id) {
     sandCount += milestoneSandBetween(previousXP, currentXP, targetXP);
 
     const patch = {
-        currentXP, epochLevel, targetXP, sandCount, pendingPoints: 0, pendingEventObj: null
+        currentXP, epochLevel, targetXP, sandCount, ...advanceGateBatch(data.pendingGateBatch)
     };
     if (event.rarity === 'rare' && !data.eventCollection.some(card => String(card?.id) === event.cardId)) {
         patch.eventCollection = [...data.eventCollection, {
