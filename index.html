@@ -262,26 +262,33 @@
         .territory-home.home-level-5:hover + .territory-home-open { opacity: 1; }
         .home-tree-plot {
             position: absolute;
-            left: 72px;
-            top: 62px;
+            left: 50px;
+            top: 53px;
             width: 144px;
             height: 70px;
             padding: 0;
             border: 0;
             border-radius: 50%;
-            background: url('ui/home-tree/plot.png') center / 100% 100% no-repeat;
+            background: transparent;
+        }
+        button.home-tree-plot {
             cursor: pointer;
             pointer-events: auto;
         }
-        .home-tree-plot:hover { filter: brightness(1.05); }
+        button.home-tree-plot:hover { filter: brightness(1.05); }
         .home-tree-plot:focus-visible { outline: 2px solid #fffdf6; outline-offset: 3px; }
         .home-tree-plot img {
             position: absolute;
-            left: 49%;
-            bottom: 52%;
-            height: var(--tree-height);
-            width: auto;
-            transform: translateX(-50%);
+            left: 50%;
+            top: 50%;
+            width: 320px;
+            height: auto;
+            transform: translate(-48.65%, -81.15%);
+        }
+        .other-player-home-card .home-tree-plot {
+            left: calc(50% + 50px);
+            top: 151px;
+            pointer-events: none;
         }
         #home-tree-dialog { padding: 0; }
         .home-tree-summary {
@@ -563,8 +570,8 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=home-tree-1';
-        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=home-tree-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=home-tree-2';
+        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, nonNegativeInteger, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=home-tree-1';
         import { showNotice } from './ui/notice.js';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
@@ -1061,19 +1068,19 @@
                 .filter(home => Number.isFinite(home.left) && Number.isFinite(home.top));
 
             const occupiedTrees = [];
-            const occupiedFeatures = [];
-            if (homeTreePlot) {
-                const territory = homeTreePlot.parentElement;
-                const toPercent = 100 / MAP_SIZE;
-                const halfWidth = homeTreePlot.offsetWidth / 2;
-                const halfHeight = homeTreePlot.offsetHeight / 2;
-                occupiedFeatures.push({
-                    left: parseFloat(territory.style.left) + (homeTreePlot.offsetLeft + halfWidth) * toPercent,
-                    top: parseFloat(territory.style.top) + (homeTreePlot.offsetTop + halfHeight) * toPercent,
-                    radiusX: (halfWidth + 42) * toPercent,
+            const toPercent = 100 / MAP_SIZE;
+            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot')].map(plot => {
+                const territory = plot.parentElement;
+                const halfWidth = plot.offsetWidth / 2;
+                const halfHeight = plot.offsetHeight / 2;
+                const parentOffsetY = territory.classList.contains('other-player-home-card') ? 0.58 : 0.5;
+                return {
+                    left: parseFloat(territory.style.left) + (plot.offsetLeft + halfWidth - territory.offsetWidth / 2) * toPercent,
+                    top: parseFloat(territory.style.top) + (plot.offsetTop + halfHeight - territory.offsetHeight * parentOffsetY) * toPercent,
+                    radiusX: (halfWidth + 68) * toPercent,
                     radiusY: (halfHeight + 77) * toPercent
-                });
-            }
+                };
+            });
             const tower = document.getElementById('time-tower');
             if (tower) {
                 occupiedFeatures.push({
@@ -1660,14 +1667,8 @@
             home.addEventListener('keydown', event => {
                 if (event.key === 'Enter' || event.key === ' ') openOwnHomeProfile(event);
             });
-            homeTreePlot = document.createElement('button');
-            homeTreePlot.type = 'button';
-            homeTreePlot.className = 'home-tree-plot';
+            homeTreePlot = createHomeTreePlot(true);
             homeTreePlot.setAttribute('aria-haspopup', 'dialog');
-            const tree = document.createElement('img');
-            tree.alt = '';
-            tree.draggable = false;
-            homeTreePlot.appendChild(tree);
             home.before(homeTreePlot);
             homeTreePlot.addEventListener('click', event => {
                 if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
@@ -1896,6 +1897,8 @@
                     card.tabIndex = 0;
                     const playerName = String(player.userName || player.username || player.name || `Игрок ${userSnap.id.slice(0, 6)}`);
                     const playerLevel = Number(player.epochLevel) || 1;
+                    const treePlot = createHomeTreePlot(false);
+                    renderHomeTreeSprite(treePlot, player.homeTreeLevel);
                     const showPlayerHome = async event => {
                         event.stopPropagation();
                         if (hasMovedMap) return;
@@ -1907,6 +1910,7 @@
                             console.error(`Could not refresh presence for player ${userSnap.id}.`, error);
                         }
                         if (hasMovedMap) return;
+                        renderHomeTreeSprite(treePlot, latestPlayer.homeTreeLevel);
                         const activeAt = getLastActiveTime(latestPlayer.lastActiveAt);
                         const age = Date.now() - activeAt;
                         const isOnline = Number.isFinite(activeAt) && age >= -30000 && age < 120000;
@@ -1930,7 +1934,7 @@
                     home.src = getHomeImageForLevel(playerLevel);
                     home.alt = '';
                     home.draggable = false;
-                    card.appendChild(home);
+                    card.append(treePlot, home);
                     layer.appendChild(card);
 
                     const name = document.createElement('div');
@@ -2182,11 +2186,38 @@
             if (crop) bubble.textContent = '+' + (crop.sandCount - data.sandCount);
         }
 
-        const treeArt = [
-            null, ['sprout', 24], ['seedling', 30], ['seedling', 36], ['seedling', 43],
-            ['sapling', 54], ['sapling', 62], ['sapling', 71],
-            ['mature', 84], ['mature', 93], ['mature', 103]
+        // All strom sprites share a 1034 × 727 canvas. Keep their ground anchors and
+        // clip the transparent margins so they do not capture map clicks.
+        const treeSpriteWidth = 1034;
+        const treeSpriteHeight = 727;
+        const treeSpriteBounds = [
+            [328, 465, 676, 679], [328, 381, 677, 679], [329, 291, 677, 679],
+            [329, 212, 677, 680], [330, 186, 676, 680], [330, 198, 678, 680],
+            [323, 150, 678, 681], [305, 128, 728, 690], [288, 106, 762, 695],
+            [189, 6, 823, 725]
         ];
+
+        function createHomeTreePlot(interactive) {
+            const plot = document.createElement(interactive ? 'button' : 'span');
+            plot.className = 'home-tree-plot';
+            if (interactive) plot.type = 'button';
+            else plot.setAttribute('aria-hidden', 'true');
+            const sprite = document.createElement('img');
+            sprite.alt = '';
+            sprite.draggable = false;
+            plot.appendChild(sprite);
+            return plot;
+        }
+
+        function renderHomeTreeSprite(plot, savedLevel) {
+            const level = Math.min(HOME_TREE_MAX_LEVEL, nonNegativeInteger(savedLevel) || 1);
+            const sprite = plot.firstElementChild;
+            const source = `strom${level}.png`;
+            if (sprite.getAttribute('src') === source) return;
+            const [left, top, right, bottom] = treeSpriteBounds[level - 1];
+            sprite.style.clipPath = `inset(${100 * top / treeSpriteHeight}% ${100 * (treeSpriteWidth - right) / treeSpriteWidth}% ${100 * (treeSpriteHeight - bottom) / treeSpriteHeight}% ${100 * left / treeSpriteWidth}%)`;
+            sprite.src = source;
+        }
 
         function renderHomeTree() {
             const { level, income, upgradeCost } = homeTreeStatus(window.gameData);
@@ -2195,11 +2226,7 @@
                 const label = `Дерево времени, уровень ${level}`;
                 homeTreePlot.title = label;
                 homeTreePlot.setAttribute('aria-label', label);
-                const sprite = homeTreePlot.firstElementChild;
-                const [name, height] = treeArt[level];
-                const source = `ui/home-tree/${name}.png`;
-                if (sprite.getAttribute('src') !== source) sprite.src = source;
-                homeTreePlot.style.setProperty('--tree-height', `${height}px`);
+                renderHomeTreeSprite(homeTreePlot, level);
             }
             document.getElementById('home-tree-level').textContent = `Уровень ${level} из ${HOME_TREE_MAX_LEVEL}`;
             document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
@@ -2242,6 +2269,7 @@
                 updateUI();
                 if (result.changed) {
                     window.SoundManager.playSFX('coin');
+                    void syncPublicProfile(userDocRef);
                 } else if (homeTreeStatus(result.data).level !== expectedLevel) {
                     homeTreeNote.textContent = 'Уровень дерева обновился.';
                     homeTreeNote.hidden = false;

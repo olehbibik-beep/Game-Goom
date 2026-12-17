@@ -3,7 +3,7 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=home-tree-1';
+import { avatarImage, homeTreeStatus, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=home-tree-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -83,13 +83,15 @@ export async function syncPublicProfile(reference) {
             const snapshot = await transaction.get(reference);
             if (!snapshot.exists()) return;
             const data = normalizeSave(snapshot.data());
+            const { level: homeTreeLevel } = homeTreeStatus(data);
             transaction.set(profile, {
                 userName: String(data.userName || 'Игрок').slice(0, 15),
                 cityName: String(data.cityName || '').slice(0, 24),
                 avatar: avatarImage(data.avatar),
                 epochLevel: data.epochLevel,
                 homeSlotId: nonNegativeInteger(data.homeSlotId),
-                lastActiveAt: nonNegativeInteger(data.lastActiveAt)
+                lastActiveAt: nonNegativeInteger(data.lastActiveAt),
+                ...(homeTreeLevel ? { homeTreeLevel } : {})
             });
         });
     } catch (error) {
