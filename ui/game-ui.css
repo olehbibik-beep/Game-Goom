@@ -682,38 +682,27 @@
 .ui-gate .cost-text { color: inherit; font-size: 12px; text-shadow: none; }
 .ui-gate .cost-overlay > .ui-icon { --ui-icon-size: 23px; }
 .ui-gate .cost-caption { display: flex; align-items: center; gap: 2px; --ui-icon-size: 13px; }
-.gate-spin-options {
-    position: absolute;
-    bottom: 86px;
-    left: 50%;
-    z-index: 31;
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 15px;
-    background: var(--ui-glass);
-    box-shadow: var(--ui-shadow);
-    transform: translateX(-50%);
-}
-.gate-spin-choice {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 8px;
+.gate-spin-cycle {
+    min-width: 31px;
+    height: 25px;
+    padding: 0 5px;
     border: 0;
-    border-radius: 12px;
-    background: transparent;
+    border-radius: 999px;
+    background: var(--ui-glass);
     color: var(--ui-accent);
-    font-size: 13px;
+    box-shadow: var(--ui-shadow);
+    font-size: 11px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition: background-color var(--ui-fade), color var(--ui-fade);
 }
-.gate-spin-choice[aria-pressed="true"] { background: var(--ui-accent); color: #fffef8; }
+.gate-spin-cycle:disabled { color: var(--ui-muted); cursor: default; }
 @media (hover: hover) {
-    .gate-spin-choice[aria-pressed="false"]:hover { background: var(--ui-sage); }
+    .gate-spin-cycle:not(:disabled):hover { background: var(--ui-sage); }
 }
-.ui-gate .boy-sand-counter { border: 0; border-radius: 999px; background: var(--ui-glass); color: var(--ui-gold); box-shadow: var(--ui-shadow); }
-.ui-gate .center-sand-wrapper { cursor: default; }
+.ui-gate .boy-sand-counter { min-height: 30px; border: 0; border-radius: 999px; background: var(--ui-glass); color: var(--ui-gold); box-shadow: var(--ui-shadow); }
+.ui-gate .center-sand-wrapper { flex-direction: row; gap: 4px; cursor: default; }
 .ui-gate .center-sand-wrapper:active { transform: none; }
 .ui-gate .boy-sand-counter :is(.ui-icon, #sand-display) { color: var(--ui-gold); }
 .ui-gate .boy-sand-counter .ui-icon { font-size: 18px; font-weight: normal; }
@@ -808,8 +797,29 @@
 .ui-gate .event-action-error { color: var(--ui-danger); font-size: 13px; }
 .ui-gate .event-action-error:empty { display: none; }
 .ui-gate .event-sand-bonus { display: flex; align-items: center; gap: 5px; color: var(--ui-gold); font-size: 13px; font-weight: 800; --ui-icon-size: 16px; }
-.gate-event-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
-.gate-event-step { color: var(--ui-muted); font-size: 11px; font-weight: 800; }
+.gate-event-single { display: contents; }
+.gate-event-batch { display: grid; gap: 12px; width: 100%; }
+.gate-result-list {
+    display: grid;
+    gap: 7px;
+    max-height: min(53dvh, 390px);
+    overflow-y: auto;
+    padding: 0 3px 0 0;
+    list-style: none;
+    overscroll-behavior: contain;
+    text-align: left;
+}
+.gate-result {
+    display: grid;
+    gap: 3px;
+    padding: 8px 11px;
+    border-radius: 11px;
+    background: #e9eee5;
+    color: var(--ui-ink);
+    font-size: 13px;
+}
+.gate-result-detail { color: var(--ui-muted); font-size: 11px; }
+.gate-result-reward { color: var(--ui-accent); font-size: 12px; font-weight: 800; }
 .ui-event-rarity {
     order: -1;
     align-self: flex-start;
@@ -835,6 +845,6 @@
     .ui-icon-btn, .ui-button, .ui-shell .floating-tooltip, .ui-hover-tip, .ui-avatar-option, .ui-avatar-mark,
     .ui-hud :is(.top-avatar-action, .level-badge, .ui-xp-track .progress-fill),
     .ui-camp :is(.modal-overlay, .daily-modal),
-    .ui-gate :is(.event-overlay, .event-modal, .gate-spin-choice) { transition: none; }
+    .ui-gate :is(.event-overlay, .event-modal, .gate-spin-cycle) { transition: none; }
     .ui-native-dialog[open], .ui-camp .level-illustration-overlay img { animation: none; }
 }

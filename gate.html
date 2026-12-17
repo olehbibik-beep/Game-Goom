@@ -139,7 +139,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=gate-batch-4">
+    <link rel="stylesheet" href="ui/game-ui.css?v=gate-cycle-5">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -187,8 +187,6 @@
         </div>
     </div>
 
-    <div class="gate-spin-options" id="gate-spin-options" role="group" aria-label="Количество вращений" hidden></div>
-
     <div class="bottom-menu">
         <div class="menu-side-group" style="justify-content: flex-start; padding-left: 10px;">
             <!-- Левая часть пустая -->
@@ -200,6 +198,7 @@
                 <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display" aria-live="polite" aria-atomic="true">0</span>
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Вращение стоит 15 песчинок.</span>
             </div>
+            <button type="button" class="gate-spin-cycle" id="gate-spin-cycle" aria-label="Количество вращений" hidden>×1</button>
         </div>
 
         <div class="menu-side-group" style="justify-content: flex-end;">
@@ -216,28 +215,31 @@
     <!-- ОКНО СОБЫТИЯ С ОЖИДАНИЕМ КЛИКА -->
     <div class="event-overlay" id="event-overlay" onclick="handleOverlayClick(event)">
         <div class="event-modal" id="event-modal" role="dialog" aria-modal="true" aria-labelledby="event-title" onclick="event.stopPropagation()">
-            <div class="gate-event-heading">
+            <div class="gate-event-single" id="event-single">
                 <span class="ui-event-rarity" id="event-rarity"></span>
-                <span class="gate-event-step" id="event-step" aria-live="polite" hidden></span>
-            </div>
-            <img id="event-img" class="event-img" alt="" hidden>
-            <span class="ui-event-symbol" id="event-symbol" aria-hidden="true"><span class="ui-icon" aria-hidden="true">schedule</span></span>
-            <div class="text-panel" id="text-panel">
-                <h2 class="event-title" id="event-title">Год</h2>
-                
-                <div class="timeline-container" id="timeline-container">
-                    <div class="timeline-line"></div>
-                    <div class="timeline-marker marker-start"><span>4026 до н.э.</span></div>
-                    <div class="timeline-marker marker-zero"><span>0</span></div>
-                    <div class="timeline-marker marker-end"><span>2026 н.э.</span></div>
-                    <div class="marker-current" id="timeline-current"></div>
-                </div>
+                <img id="event-img" class="event-img" alt="" hidden>
+                <span class="ui-event-symbol" id="event-symbol" aria-hidden="true"><span class="ui-icon" aria-hidden="true">schedule</span></span>
+                <div class="text-panel" id="text-panel">
+                    <h2 class="event-title" id="event-title">Год</h2>
 
-                <p class="event-desc" id="event-desc">Описание события...</p>
+                    <div class="timeline-container" id="timeline-container">
+                        <div class="timeline-line"></div>
+                        <div class="timeline-marker marker-start"><span>4026 до н.э.</span></div>
+                        <div class="timeline-marker marker-zero"><span>0</span></div>
+                        <div class="timeline-marker marker-end"><span>2026 н.э.</span></div>
+                        <div class="marker-current" id="timeline-current"></div>
+                    </div>
+
+                    <p class="event-desc" id="event-desc">Описание события...</p>
+                </div>
+                <p class="event-sand-bonus" id="event-sand-bonus" hidden>
+                    <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="event-sand-amount"></span>
+                </p>
             </div>
-            <p class="event-sand-bonus" id="event-sand-bonus" hidden>
-                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="event-sand-amount"></span>
-            </p>
+            <div class="gate-event-batch" id="event-batch" hidden>
+                <h2 class="event-title" id="event-batch-title"></h2>
+                <ol class="gate-result-list" id="event-results"></ol>
+            </div>
             <button type="button" class="event-action" id="event-action" onclick="resolveEvent()">Продолжить</button>
             <p class="event-action-error" id="event-action-error" role="alert"></p>
         </div>
@@ -247,11 +249,11 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=gate-batch-4';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=gate-cycle-5';
         import {
-            advanceGateBatch, claimEvent, commitGateSpins, eventMinigame, gateSpinRarity,
-            GATE_SPIN_COST, MAX_GATE_SPINS, nonNegativeInteger
-        } from './game-progress.js?v=gate-batch-4';
+            advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
+            eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger
+        } from './game-progress.js?v=gate-cycle-5';
         import { renderXpProgress } from './ui/xp-progress.js';
 
         // ==========================================
@@ -355,29 +357,23 @@
         const ringOuter = document.getElementById('ring-outer');
         const wrapper = document.getElementById('wrapper'); const btn = document.getElementById('spinButton'); 
         const sandDisplay = document.getElementById('sand-display');
-        const spinOptions = document.getElementById('gate-spin-options');
+        const spinCycle = document.getElementById('gate-spin-cycle');
         const spinCostText = btn.querySelector('.cost-text');
-        const spinChoices = Array.from({ length: MAX_GATE_SPINS }, (_, index) => {
-            const count = index + 1;
-            const choice = document.createElement('button');
-            choice.className = 'gate-spin-choice';
-            choice.type = 'button';
-            choice.textContent = '×' + count;
-            choice.setAttribute('aria-label', '×' + count + ' · ' + count * GATE_SPIN_COST + ' песчинок');
-            choice.addEventListener('click', () => {
-                spinCount = count;
-                updateSpinControls();
-            });
-            return choice;
+        spinCycle.addEventListener('click', () => {
+            const choices = availableGateSpinCounts(window.gameData.sandCount);
+            spinCount = choices.find(count => count > spinCount) ?? choices[0] ?? 1;
+            updateSpinControls();
         });
-        spinOptions.append(...spinChoices);
         const levelText = document.getElementById('level-text');
         
         const eventOverlay = document.getElementById('event-overlay'); const eventImg = document.getElementById('event-img');
         const eventTitle = document.getElementById('event-title'); const eventDesc = document.getElementById('event-desc');
         const eventModal = document.getElementById('event-modal');
         const eventAction = document.getElementById('event-action');
-        const eventStep = document.getElementById('event-step');
+        const eventSingle = document.getElementById('event-single');
+        const eventBatch = document.getElementById('event-batch');
+        const batchTitle = document.getElementById('event-batch-title');
+        const eventResults = document.getElementById('event-results');
         const eventActionError = document.getElementById('event-action-error');
         const eventSandBonus = document.getElementById('event-sand-bonus');
         const eventSandAmount = document.getElementById('event-sand-amount');
@@ -526,15 +522,13 @@
         }
 
         function updateSpinControls() {
-            const affordable = Math.min(MAX_GATE_SPINS, Math.floor(window.gameData.sandCount / GATE_SPIN_COST));
-            if (!btn.disabled && spinCount > affordable) spinCount = 1;
-            spinOptions.hidden = btn.disabled || affordable < 2;
-            spinChoices.forEach((choice, index) => {
-                const count = index + 1;
-                choice.hidden = count > affordable;
-                choice.setAttribute('aria-pressed', String(count === spinCount));
-            });
+            const choices = availableGateSpinCounts(window.gameData.sandCount);
+            if (!btn.disabled && !choices.includes(spinCount)) spinCount = 1;
+            spinCycle.hidden = btn.disabled || choices.length === 0;
+            spinCycle.disabled = choices.length < 2;
+            spinCycle.textContent = '×' + spinCount;
             const cost = GATE_SPIN_COST * spinCount;
+            spinCycle.setAttribute('aria-label', '×' + spinCount + ' за ' + cost + ' песчинок. Переключить число вращений.');
             spinCostText.textContent = cost;
             btn.setAttribute('aria-label', 'Запустить Врата ×' + spinCount + ' за ' + cost + ' песчинок');
         }
@@ -673,24 +667,56 @@
             };
         }
 
+        function showBatchResults(event, batch) {
+            const outcomes = [{ event, points: window.gameData.pendingPoints }, ...batch.remaining];
+            batchTitle.textContent = outcomes.length === batch.total
+                ? 'Результаты ×' + batch.total
+                : 'Осталось ' + outcomes.length + ' из ' + batch.total;
+            eventResults.replaceChildren(...outcomes.map(({ event: result, points }) => {
+                const row = document.createElement('li');
+                row.className = 'gate-result';
+                const title = document.createElement('strong');
+                title.textContent = result.title;
+                const detail = document.createElement('span');
+                const [rarity] = rarityLabels[result.rarity] || rarityLabels.common;
+                detail.className = 'gate-result-detail';
+                detail.textContent = result.minigame && !result.minigameCompleted
+                    ? rarity + ' · Мини-игра' : rarity;
+                const reward = document.createElement('span');
+                reward.className = 'gate-result-reward';
+                const bonus = nonNegativeInteger(result.sandBonus);
+                reward.textContent = '+' + points + ' XP' + (bonus ? ' · +' + bonus + ' песчинок' : '');
+                row.append(title, detail, reward);
+                return row;
+            }));
+            eventResults.scrollTop = 0;
+            eventResults.tabIndex = eventResults.scrollHeight > eventResults.clientHeight ? 0 : -1;
+        }
+
         function showEventModal(event) {
             const canPlay = event.minigame && !event.minigameCompleted;
             const isRare = event.rarity === 'rare';
             const batch = window.gameData.pendingGateBatch;
-            eventStep.hidden = !batch;
-            eventStep.textContent = batch ? (batch.total - batch.remaining.length) + ' из ' + batch.total : '';
-            updateEventArtwork(event);
-            eventTitle.innerText = event.title;
-            eventDesc.style.display = event.desc ? 'block' : 'none';
-            eventDesc.innerText = event.desc;
-            document.getElementById('timeline-current').style.left = event.timelinePercent + '%';
-            document.getElementById('timeline-container').style.display = canPlay ? 'none' : 'block';
-            eventModal.classList.toggle('splash-mode', Boolean(canPlay));
-            eventModal.classList.toggle('rare-card-mode', isRare);
-            eventAction.textContent = canPlay ? 'Начать мини-игру' : isRare ? 'Взять карточку' : 'Получить опыт';
-            const bonus = nonNegativeInteger(event.sandBonus);
-            eventSandAmount.textContent = bonus ? '+' + bonus + ' песчинок' : '';
-            eventSandBonus.hidden = !bonus;
+            eventSingle.hidden = Boolean(batch);
+            eventBatch.hidden = !batch;
+            eventModal.setAttribute('aria-labelledby', batch ? 'event-batch-title' : 'event-title');
+            eventModal.classList.toggle('splash-mode', !batch && Boolean(canPlay));
+            eventModal.classList.toggle('rare-card-mode', !batch && isRare);
+            if (batch) {
+                showBatchResults(event, batch);
+            } else {
+                updateEventArtwork(event);
+                eventTitle.innerText = event.title;
+                eventDesc.style.display = event.desc ? 'block' : 'none';
+                eventDesc.innerText = event.desc;
+                document.getElementById('timeline-current').style.left = event.timelinePercent + '%';
+                document.getElementById('timeline-container').style.display = canPlay ? 'none' : 'block';
+                const bonus = nonNegativeInteger(event.sandBonus);
+                eventSandAmount.textContent = bonus ? '+' + bonus + ' песчинок' : '';
+                eventSandBonus.hidden = !bonus;
+            }
+            eventAction.textContent = canPlay ? 'Начать мини-игру'
+                : batch ? 'Забрать награды' : isRare ? 'Взять карточку' : 'Получить опыт';
             eventActionError.textContent = '';
             eventAction.disabled = false;
             eventOverlay.classList.add('show');
@@ -700,12 +726,16 @@
         document.addEventListener('keydown', event => {
             if (event.key === 'Tab' && eventOverlay.classList.contains('show')) {
                 event.preventDefault();
-                eventAction.focus({ preventScroll: true });
+                const canFocusList = !eventBatch.hidden && eventResults.tabIndex === 0;
+                const target = canFocusList && document.activeElement === eventAction ? eventResults : eventAction;
+                target.focus({ preventScroll: true });
             }
         });
 
         window.handleOverlayClick = function() {
-            if (window.gameData?.pendingEventObj?.rarity !== 'rare') window.resolveEvent();
+            if (!window.gameData?.pendingGateBatch && window.gameData?.pendingEventObj?.rarity !== 'rare') {
+                window.resolveEvent();
+            }
         };
 
         window.resolveEvent = async function() {
@@ -720,9 +750,10 @@
             eventAction.disabled = true;
             eventActionError.textContent = '';
             try {
-                const points = window.gameData.pendingPoints;
+                const queuedPoints = window.gameData.pendingGateBatch?.remaining.reduce((total, item) => total + item.points, 0) || 0;
+                const points = window.gameData.pendingPoints + queuedPoints;
                 const previousLevel = window.gameData.epochLevel;
-                const result = await updateGameSave(userDocRef, data => claimEvent(data, event.id));
+                const result = await updateGameSave(userDocRef, data => claimGateBatch(data, event.id));
                 window.gameData = result.data;
                 btn.disabled = result.data.pendingPoints > 0;
                 updateUI();
@@ -772,8 +803,8 @@
             
             window.SoundManager.playSFX('click');
             window.SoundManager.startClock();
-            const boy = document.getElementById('boy-wrapper'); const target = btn;
-            const startRect = boy.getBoundingClientRect(); const endRect = target.getBoundingClientRect();
+            const startRect = document.getElementById('sand-counter-ui').getBoundingClientRect();
+            const endRect = btn.getBoundingClientRect();
             const frameRect = gameFrame.getBoundingClientRect();
 
             let startX = startRect.left - frameRect.left + startRect.width/2;

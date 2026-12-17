@@ -1,6 +1,6 @@
 export const DEFAULT_AVATAR = 'boy1.png';
 export const GATE_SPIN_COST = 15;
-export const MAX_GATE_SPINS = 5;
+const GATE_SPIN_COUNTS = Object.freeze([1, 2, 3, 4, 5, 10, 20]);
 export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
 export const XP_MILESTONE_SAND = 25;
 export const AVATAR_IMAGES = Object.freeze([
@@ -80,12 +80,16 @@ export function gateSpinRarity(roll) {
     return 'legendary';
 }
 
+export function availableGateSpinCounts(sandCount) {
+    return GATE_SPIN_COUNTS.filter(count => count * GATE_SPIN_COST <= sandCount);
+}
+
 export function commitGateSpins(data, outcomes) {
     if (data.pendingPoints > 0 || data.pendingGateBatch?.remaining?.length) {
         throw new Error('Сначала завершите текущие события.');
     }
     const count = outcomes.length;
-    if (count < 1 || count > MAX_GATE_SPINS) throw new Error('Выберите от одного до пяти вращений.');
+    if (!GATE_SPIN_COUNTS.includes(count)) throw new Error('Такое количество вращений недоступно.');
     const cost = GATE_SPIN_COST * count;
     if (data.sandCount < cost) throw new Error('Недостаточно песчинок времени.');
     const [first, ...remaining] = outcomes.map(({ event, points, bonus }) => ({
@@ -164,6 +168,17 @@ export function claimEvent(data, id) {
         patch.lastCollectedCard = null;
     }
     return patch;
+}
+
+export function claimGateBatch(data, id) {
+    const changes = claimEvent(data, id);
+    if (!changes || !data.pendingGateBatch) return changes;
+    while (changes.pendingPoints > 0) {
+        const next = claimEvent({ ...data, ...changes }, changes.pendingEventObj.id);
+        if (!next) break;
+        Object.assign(changes, next);
+    }
+    return changes;
 }
 
 export function markEventCardsSeen(data, ids) {

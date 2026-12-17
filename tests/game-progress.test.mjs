@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    advanceGateBatch, claimEvent, collectHarvest, commitGateSpins, eventMinigame, gateSpinRarity,
-    markEventCardsSeen, normalizeSave, recordMinigameScore, waterGarden
+    advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
+    commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
+    recordMinigameScore, waterGarden
 } from '../game-progress.js';
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
@@ -46,7 +47,7 @@ test('five spins are paid together and each saved result is claimed once in orde
     ];
     const initial = normalizeSave({ sandCount: 75, epochLevel: 10 });
     assert.throws(() => commitGateSpins({ ...initial, sandCount: 74 }, outcomes), /Недостаточно/);
-    assert.throws(() => commitGateSpins(initial, [...outcomes, outcomes[0]]), /одного до пяти/);
+    assert.throws(() => commitGateSpins(initial, [...outcomes, outcomes[0]]), /количество вращений недоступно/);
     let data = normalizeSave({ ...initial, ...commitGateSpins(initial, outcomes) });
     assert.equal(data.sandCount, 0);
     assert.equal(data.pendingGateBatch.total, 5);
@@ -65,6 +66,54 @@ test('five spins are paid together and each saved result is claimed once in orde
     assert.equal(data.pendingEventObj, null);
     assert.equal(data.currentXP, 145);
     assert.equal(data.sandCount, 30);
+});
+
+test('the selector offers ×10 at 150 sand and ×20 at 300, skipping unavailable counts', () => {
+    assert.deepEqual(availableGateSpinCounts(14), []);
+    assert.deepEqual(availableGateSpinCounts(149), [1, 2, 3, 4, 5]);
+    assert.deepEqual(availableGateSpinCounts(150), [1, 2, 3, 4, 5, 10]);
+    assert.deepEqual(availableGateSpinCounts(299), [1, 2, 3, 4, 5, 10]);
+    assert.deepEqual(availableGateSpinCounts(300), [1, 2, 3, 4, 5, 10, 20]);
+
+    const outcomes = Array.from({ length: 20 }, (_, index) => ({
+        event: { id: String(index) }, points: 10, bonus: 0
+    }));
+    const data = normalizeSave({ epochLevel: 20, sandCount: 300 });
+    assert.throws(() => commitGateSpins({ ...data, sandCount: 299 }, outcomes), /Недостаточно/);
+    const paid = commitGateSpins(data, outcomes);
+    assert.equal(paid.sandCount, 0);
+    const reward = claimGateBatch({ ...data, ...paid }, '0');
+    assert.equal(reward.currentXP, 200);
+    assert.equal(reward.pendingGateBatch, null);
+    assert.equal(reward.pendingPoints, 0);
+});
+
+test('one claim processes three prizes and pauses only for unfinished minigames', () => {
+    const outcomes = [
+        { event: { id: 'a', rarity: 'rare', cardId: '1942' }, points: 30, bonus: 0 },
+        { event: { id: 'b' }, points: 100, bonus: 30 },
+        { event: { id: 'c' }, points: 10, bonus: 0 }
+    ];
+    const initial = normalizeSave({ epochLevel: 20, sandCount: 45 });
+    const prepaid = { ...initial, ...commitGateSpins(initial, outcomes) };
+    const claimed = claimGateBatch(prepaid, 'a');
+    assert.equal(claimed.currentXP, 140);
+    assert.equal(claimed.sandCount, 30);
+    assert.deepEqual(claimed.unreadEventCardIds, ['1942']);
+    assert.equal(claimed.pendingGateBatch, null);
+    assert.equal(claimGateBatch({ ...prepaid, ...claimed }, 'a'), null);
+
+    outcomes[1] = { ...outcomes[1], event: { id: 'b', minigame: 'tower' } };
+    const withMinigame = { ...initial, ...commitGateSpins(initial, outcomes) };
+    const partial = { ...withMinigame, ...claimGateBatch(withMinigame, 'a') };
+    assert.equal(partial.pendingEventObj.id, 'b');
+    assert.equal(partial.currentXP, 30);
+    assert.equal(claimGateBatch(partial, 'b'), null);
+    const completed = { ...partial, ...recordMinigameScore(partial, 'b', 'tower', 5) };
+    const rest = claimGateBatch(completed, 'b');
+    assert.equal(rest.currentXP, 145);
+    assert.equal(rest.sandCount, 30);
+    assert.equal(rest.pendingGateBatch, null);
 });
 
 test('a minigame submits and grants experience once for the matching event', () => {
