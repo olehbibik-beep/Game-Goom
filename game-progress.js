@@ -154,13 +154,29 @@ export function advanceGateBatch(batch) {
     return patch;
 }
 
+export function pendingGateMinigame(data) {
+    if (data.pendingPoints <= 0) return null;
+    const needsPlay = event => (event?.minigame === 'tower' || event?.minigame === 'crown') && !event.minigameCompleted;
+    if (needsPlay(data.pendingEventObj)) return data.pendingEventObj;
+    return data.pendingGateBatch?.remaining.find(({ event }) => needsPlay(event))?.event ?? null;
+}
+
 export function recordMinigameScore(data, id, kind, score) {
-    const event = data.pendingEventObj;
-    if (event?.id !== id || event.minigame !== kind || data.pendingPoints <= 0) return null;
-    if (event.minigameCompleted) return null;
+    const event = pendingGateMinigame(data);
+    if (!event || event.id !== id || event.minigame !== kind) return null;
+    const completed = { ...event, minigameCompleted: true };
+    const points = nonNegativeInteger(score);
+    if (data.pendingEventObj === event) {
+        return { pendingEventObj: completed, pendingPoints: data.pendingPoints + points };
+    }
+    const batch = data.pendingGateBatch;
     return {
-        pendingEventObj: { ...event, minigameCompleted: true },
-        pendingPoints: data.pendingPoints + nonNegativeInteger(score)
+        pendingGateBatch: {
+            ...batch,
+            remaining: batch.remaining.map(item =>
+                item.event === event ? { ...item, event: completed, points: item.points + points } : item
+            )
+        }
     };
 }
 
@@ -213,6 +229,7 @@ export function claimEvent(data, id) {
 }
 
 export function claimGateBatch(data, id) {
+    if (pendingGateMinigame(data)) return null;
     const changes = claimEvent(data, id);
     if (!changes || !data.pendingGateBatch) return changes;
     while (changes.pendingPoints > 0) {

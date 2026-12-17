@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
-    homeTreeStatus, recordMinigameScore, settleHomeTree, upgradeHomeTree, waterGarden
+    homeTreeStatus, pendingGateMinigame, recordMinigameScore, settleHomeTree, upgradeHomeTree, waterGarden
 } from '../game-progress.js';
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
@@ -132,7 +132,7 @@ test('the selector offers ×10 at 150 sand and ×20 at 300, skipping unavailable
     assert.equal(reward.pendingPoints, 0);
 });
 
-test('one claim processes three prizes and pauses only for unfinished minigames', () => {
+test('one claim processes the entire batch after the minigames finish', () => {
     const outcomes = [
         { event: { id: 'a', rarity: 'rare', cardId: '1942' }, points: 30, bonus: 0 },
         { event: { id: 'b' }, points: 100, bonus: 30 },
@@ -148,16 +148,25 @@ test('one claim processes three prizes and pauses only for unfinished minigames'
     assert.equal(claimGateBatch({ ...prepaid, ...claimed }, 'a'), null);
 
     outcomes[1] = { ...outcomes[1], event: { id: 'b', minigame: 'tower' } };
+    outcomes[2] = { ...outcomes[2], event: { id: 'c', minigame: 'crown' } };
     const withMinigame = { ...initial, ...commitGateSpins(initial, outcomes) };
-    const partial = { ...withMinigame, ...claimGateBatch(withMinigame, 'a') };
-    assert.equal(partial.pendingEventObj.id, 'b');
-    assert.equal(partial.currentXP, 30);
-    assert.equal(claimGateBatch(partial, 'b'), null);
-    const completed = { ...partial, ...recordMinigameScore(partial, 'b', 'tower', 5) };
-    const rest = claimGateBatch(completed, 'b');
-    assert.equal(rest.currentXP, 145);
-    assert.equal(rest.sandCount, 30);
-    assert.equal(rest.pendingGateBatch, null);
+    assert.equal(pendingGateMinigame(withMinigame).id, 'b');
+    assert.equal(claimGateBatch(withMinigame, 'a'), null);
+    assert.equal(recordMinigameScore(withMinigame, 'c', 'crown', 10), null);
+    const firstCompleted = { ...withMinigame, ...recordMinigameScore(withMinigame, 'b', 'tower', 5) };
+    assert.equal(firstCompleted.currentXP, 0);
+    assert.equal(firstCompleted.pendingEventObj.id, 'a');
+    assert.equal(firstCompleted.pendingGateBatch.remaining[0].points, 105);
+    assert.equal(recordMinigameScore(firstCompleted, 'b', 'tower', 5), null);
+    assert.equal(pendingGateMinigame(firstCompleted).id, 'c');
+    assert.equal(claimGateBatch(firstCompleted, 'a'), null);
+    const completed = { ...firstCompleted, ...recordMinigameScore(firstCompleted, 'c', 'crown', 10) };
+    assert.equal(pendingGateMinigame(completed), null);
+    const combined = claimGateBatch(completed, 'a');
+    assert.equal(combined.currentXP, 155);
+    assert.equal(combined.sandCount, 30);
+    assert.equal(combined.pendingGateBatch, null);
+    assert.deepEqual(combined.unreadEventCardIds, ['1942']);
 });
 
 test('a minigame submits and grants experience once for the matching event', () => {

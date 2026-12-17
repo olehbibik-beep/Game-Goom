@@ -1,12 +1,12 @@
 import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=home-tree-2';
-import { recordMinigameScore } from './game-progress.js';
+import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=gate-cards-6';
 
 export async function connectMinigame(kind, start) {
     const result = document.getElementById('mg-result');
     const message = document.getElementById('mg-save-message');
     const retry = document.getElementById('mg-save-retry');
     const loading = document.getElementById('mg-loading');
-    const returnToGate = () => window.location.replace('gate.html');
+    const returnToGate = (completed = false) => window.location.replace(completed ? 'gate.html#minigame-complete' : 'gate.html');
     const eventId = new URLSearchParams(window.location.search).get('event');
     if (!eventId) {
         returnToGate();
@@ -18,8 +18,8 @@ export async function connectMinigame(kind, start) {
         if (!player) return;
         const data = await readGameSave(player.reference);
         if (!data) return;
-        const event = data.pendingEventObj;
-        if (event?.id !== eventId || event.minigame !== kind || event.minigameCompleted || !data.pendingPoints) {
+        const event = pendingGateMinigame(data);
+        if (event?.id !== eventId || event.minigame !== kind) {
             returnToGate();
             return;
         }
@@ -34,7 +34,7 @@ export async function connectMinigame(kind, start) {
                 await updateGameSave(player.reference, current => recordMinigameScore(current, eventId, kind, score));
                 sessionStorage.removeItem(scoreKey);
                 document.getElementById('clouds').classList.remove('open');
-                returnToGate();
+                returnToGate(true);
             } catch (error) {
                 console.error('Ошибка сохранения мини-игры:', error);
                 message.textContent = 'Результат не сохранился. Попробуйте ещё раз.';

@@ -139,7 +139,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=gate-cycle-5">
+    <link rel="stylesheet" href="ui/game-ui.css?v=gate-cards-6">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -238,7 +238,7 @@
             </div>
             <div class="gate-event-batch" id="event-batch" hidden>
                 <h2 class="event-title" id="event-batch-title"></h2>
-                <ol class="gate-result-list" id="event-results"></ol>
+                <ol class="gate-result-grid" id="event-results" role="list"></ol>
             </div>
             <button type="button" class="event-action" id="event-action" onclick="resolveEvent()">Продолжить</button>
             <p class="event-action-error" id="event-action-error" role="alert"></p>
@@ -252,8 +252,8 @@
         import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=home-tree-2';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
-            eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger
-        } from './game-progress.js?v=gate-cycle-5';
+            eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
+        } from './game-progress.js?v=gate-cards-6';
         import { renderXpProgress } from './ui/xp-progress.js';
 
         // ==========================================
@@ -502,6 +502,10 @@
                 loading.style.display = 'none';
                 setTimeout(() => {
                     clouds.classList.add('open');
+                    if (window.location.hash === '#minigame-complete') {
+                        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+                        if (startPendingMinigame()) return;
+                    }
                     if (window.gameData.pendingPoints > 0) showEventModal(window.gameData.pendingEventObj);
                     else {
                         btn.disabled = false;
@@ -578,8 +582,10 @@
             }
         });
 
+        let isLeavingGate = false;
         window.goToLocation = function(url) {
-            if (isSpinning || isResolvingEvent) return;
+            if (isSpinning || isResolvingEvent || isLeavingGate) return;
+            isLeavingGate = true;
             window.SoundManager.playSFX('click');
             clouds.classList.remove('open');
             setTimeout(() => window.location.replace(url), 600);
@@ -636,15 +642,19 @@
             badge.textContent = label;
             const fallback = document.getElementById('event-symbol');
             fallback.querySelector('.ui-icon').textContent = symbol;
+            renderEventArtwork(event, eventImg, fallback);
+        }
+
+        function renderEventArtwork(event, image, fallback) {
             const hasImage = Boolean(event.img && event.img !== 'gear.png');
-            eventImg.hidden = !hasImage;
+            image.hidden = !hasImage;
             fallback.hidden = hasImage;
             if (hasImage) {
-                eventImg.onerror = () => {
-                    eventImg.hidden = true;
+                image.onerror = () => {
+                    image.hidden = true;
                     fallback.hidden = false;
                 };
-                eventImg.src = event.img;
+                image.src = event.img;
             }
         }
 
@@ -673,28 +683,55 @@
                 ? 'Результаты ×' + batch.total
                 : 'Осталось ' + outcomes.length + ' из ' + batch.total;
             eventResults.replaceChildren(...outcomes.map(({ event: result, points }) => {
-                const row = document.createElement('li');
-                row.className = 'gate-result';
+                const card = document.createElement('li');
+                card.className = 'gate-result-card';
+                card.dataset.rarity = result.rarity || 'common';
+                const [rarity, symbol] = rarityLabels[result.rarity] || rarityLabels.common;
+                const cover = document.createElement('div');
+                cover.className = 'gate-result-cover';
+                cover.setAttribute('aria-hidden', 'true');
+                const image = document.createElement('img');
+                image.alt = '';
+                image.decoding = 'async';
+                const icon = document.createElement('span');
+                icon.className = 'ui-icon';
+                icon.textContent = symbol;
+                cover.append(image, icon);
+                renderEventArtwork(result, image, icon);
+
                 const title = document.createElement('strong');
                 title.textContent = result.title;
                 const detail = document.createElement('span');
-                const [rarity] = rarityLabels[result.rarity] || rarityLabels.common;
                 detail.className = 'gate-result-detail';
-                detail.textContent = result.minigame && !result.minigameCompleted
-                    ? rarity + ' · Мини-игра' : rarity;
-                const reward = document.createElement('span');
+                detail.textContent = rarity;
+                if (result.minigame) {
+                    const minigame = document.createElement('span');
+                    minigame.className = 'gate-result-minigame';
+                    minigame.textContent = result.minigameCompleted ? 'Мини-игра пройдена' : 'Мини-игра';
+                    detail.append(minigame);
+                }
+
+                const reward = document.createElement('div');
                 reward.className = 'gate-result-reward';
+                const xp = document.createElement('span');
+                xp.textContent = '+' + points + ' XP';
+                reward.append(xp);
                 const bonus = nonNegativeInteger(result.sandBonus);
-                reward.textContent = '+' + points + ' XP' + (bonus ? ' · +' + bonus + ' песчинок' : '');
-                row.append(title, detail, reward);
-                return row;
+                if (bonus) {
+                    const sand = document.createElement('span');
+                    sand.className = 'gate-result-sand';
+                    sand.textContent = '+' + bonus + ' песчинок';
+                    reward.append(sand);
+                }
+                card.append(cover, title, detail, reward);
+                return card;
             }));
             eventResults.scrollTop = 0;
             eventResults.tabIndex = eventResults.scrollHeight > eventResults.clientHeight ? 0 : -1;
         }
 
         function showEventModal(event) {
-            const canPlay = event.minigame && !event.minigameCompleted;
+            const canPlay = Boolean(pendingGateMinigame(window.gameData));
             const isRare = event.rarity === 'rare';
             const batch = window.gameData.pendingGateBatch;
             eventSingle.hidden = Boolean(batch);
@@ -738,14 +775,18 @@
             }
         };
 
+        function startPendingMinigame() {
+            const event = pendingGateMinigame(window.gameData);
+            if (!event) return false;
+            eventAction.disabled = true;
+            window.goToLocation(event.minigame + '.html?event=' + encodeURIComponent(event.id));
+            return true;
+        }
+
         window.resolveEvent = async function() {
             const event = window.gameData?.pendingEventObj;
-            if (!event || isResolvingEvent || isSpinning) return;
-            if (event.minigame && !event.minigameCompleted) {
-                eventAction.disabled = true;
-                window.goToLocation(event.minigame + '.html?event=' + encodeURIComponent(event.id));
-                return;
-            }
+            if (!event || isResolvingEvent || isSpinning || isLeavingGate) return;
+            if (startPendingMinigame()) return;
             isResolvingEvent = true;
             eventAction.disabled = true;
             eventActionError.textContent = '';
@@ -782,7 +823,7 @@
         }
 
         window.payAndSpin = async function(event) {
-            if (isSpinning || isResolvingEvent || !window.gameData || btn.disabled) return;
+            if (isSpinning || isResolvingEvent || isLeavingGate || !window.gameData || btn.disabled) return;
             isSpinning = true;
             btn.disabled = true;
             updateSpinControls();
@@ -921,7 +962,7 @@
                 setTimeout(() => window.SoundManager.stopSFX('gong'), 1400);
                 wrapper.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary');
                 isSpinning = false;
-                showEventModal(event);
+                if (!startPendingMinigame()) showEventModal(event);
             }, 10500);
         }
 

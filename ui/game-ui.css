@@ -799,27 +799,69 @@
 .ui-gate .event-sand-bonus { display: flex; align-items: center; gap: 5px; color: var(--ui-gold); font-size: 13px; font-weight: 800; --ui-icon-size: 16px; }
 .gate-event-single { display: contents; }
 .gate-event-batch { display: grid; gap: 12px; width: 100%; }
-.gate-result-list {
+.gate-result-grid {
     display: grid;
-    gap: 7px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    gap: 8px;
     max-height: min(53dvh, 390px);
     overflow-y: auto;
-    padding: 0 3px 0 0;
+    margin: 0;
+    padding: 0;
     list-style: none;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-sage-strong) transparent;
     text-align: left;
 }
-.gate-result {
+.gate-result-card {
+    --card-tint: var(--ui-sage);
+    --card-accent: var(--ui-accent);
     display: grid;
-    gap: 3px;
-    padding: 8px 11px;
-    border-radius: 11px;
-    background: #e9eee5;
+    grid-template-rows: auto auto 1fr auto;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--card-tint) 48%, var(--ui-surface));
     color: var(--ui-ink);
-    font-size: 13px;
+    font-size: clamp(13px, 3.6vw, 15px);
+    line-height: 1.25;
 }
-.gate-result-detail { color: var(--ui-muted); font-size: 11px; }
-.gate-result-reward { color: var(--ui-accent); font-size: 12px; font-weight: 800; }
+.gate-result-card[data-rarity="rare"] { --card-tint: #e5eef7; --card-accent: #2b5575; }
+.gate-result-card[data-rarity="epic"] { --card-tint: #efe7f4; --card-accent: #624276; }
+.gate-result-card[data-rarity="legendary"] { --card-tint: var(--ui-honey); --card-accent: var(--ui-gold); }
+.gate-result-card:only-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 210px);
+}
+.gate-result-cover {
+    display: grid;
+    place-items: center;
+    height: clamp(38px, 7dvh, 56px);
+    margin-bottom: 3px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--card-tint);
+    color: var(--card-accent);
+    --ui-icon-size: 25px;
+}
+.gate-result-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 22%; }
+.gate-result-detail { color: var(--card-accent); font-size: 11px; font-weight: 700; }
+.gate-result-minigame { display: block; margin-top: 2px; color: var(--ui-muted); font-weight: 500; }
+.gate-result-reward {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 7px;
+    margin-top: 2px;
+    color: var(--ui-accent);
+    font-size: 12px;
+    font-weight: 800;
+}
+.gate-result-reward span { white-space: nowrap; }
+.gate-result-sand { color: var(--ui-gold); }
 .ui-event-rarity {
     order: -1;
     align-self: flex-start;
