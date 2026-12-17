@@ -260,8 +260,6 @@
         .territory-home-open { position: absolute; left: 50%; top: 50%; width: 220px; height: 260px; transform: translate(-50%, -58%); object-fit: contain; object-position: center bottom; opacity: 0; pointer-events: none; }
         .housing-point.selected.own-home-open .territory-home { opacity: 0 !important; }
         .housing-point.selected.own-home-open .territory-home-open { opacity: 1; }
-        .territory-home.home-level-5:hover { opacity: 0 !important; }
-        .territory-home.home-level-5:hover + .territory-home-open { opacity: 1; }
         .home-tree-plot {
             position: absolute;
             left: 50px;
@@ -1653,7 +1651,6 @@
             home.setAttribute('aria-label', 'Открыть профиль вашего города');
             home.tabIndex = 0;
             home.draggable = false;
-            home.classList.toggle('home-level-5', Number(window.gameData.epochLevel) >= 5);
             const openHome = document.createElement('img');
             openHome.className = 'territory-home-open';
             openHome.src = getOpenHomeImageForLevel(window.gameData.epochLevel);
@@ -2346,7 +2343,6 @@
             const ownHomeImage = document.querySelector('.housing-point.selected .territory-home');
             if (ownHomeImage) {
                 ownHomeImage.src = getHomeImageForLevel(window.gameData.epochLevel);
-                ownHomeImage.classList.toggle('home-level-5', Number(window.gameData.epochLevel) >= 5);
                 const openHomeImage = ownHomeImage.nextElementSibling;
                 if (openHomeImage?.classList.contains('territory-home-open')) {
                     openHomeImage.src = getOpenHomeImageForLevel(window.gameData.epochLevel);

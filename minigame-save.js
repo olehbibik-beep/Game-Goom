@@ -6,7 +6,7 @@ export async function connectMinigame(kind, start) {
     const message = document.getElementById('mg-save-message');
     const retry = document.getElementById('mg-save-retry');
     const loading = document.getElementById('mg-loading');
-    const returnToGate = (completed = false) => window.location.replace(completed ? 'gate.html#minigame-complete' : 'gate.html');
+    const returnToGate = () => window.location.replace('gate.html');
     const eventId = new URLSearchParams(window.location.search).get('event');
     if (!eventId) {
         returnToGate();
@@ -34,7 +34,7 @@ export async function connectMinigame(kind, start) {
                 await updateGameSave(player.reference, current => recordMinigameScore(current, eventId, kind, score));
                 sessionStorage.removeItem(scoreKey);
                 document.getElementById('clouds').classList.remove('open');
-                returnToGate(true);
+                returnToGate();
             } catch (error) {
                 console.error('Ошибка сохранения мини-игры:', error);
                 message.textContent = 'Результат не сохранился. Попробуйте ещё раз.';
