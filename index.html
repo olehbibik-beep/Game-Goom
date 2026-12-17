@@ -260,6 +260,43 @@
         .housing-point.selected.own-home-open .territory-home-open { opacity: 1; }
         .territory-home.home-level-5:hover { opacity: 0 !important; }
         .territory-home.home-level-5:hover + .territory-home-open { opacity: 1; }
+        .home-tree-plot {
+            position: absolute;
+            left: 72px;
+            top: 62px;
+            width: 144px;
+            height: 70px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: url('ui/home-tree/plot.png') center / 100% 100% no-repeat;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .home-tree-plot:hover { filter: brightness(1.05); }
+        .home-tree-plot:focus-visible { outline: 2px solid #fffdf6; outline-offset: 3px; }
+        .home-tree-plot img {
+            position: absolute;
+            left: 49%;
+            bottom: 52%;
+            height: var(--tree-height);
+            width: auto;
+            transform: translateX(-50%);
+        }
+        #home-tree-dialog { padding: 0; }
+        .home-tree-summary {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px 16px;
+            color: var(--ui-muted);
+            font-size: 13px;
+        }
+        .home-tree-summary strong { color: var(--ui-ink); font-size: 17px; }
+        #home-tree-note, #home-tree-funds { margin: 12px 0 0; }
+        #home-tree-upgrade { width: 100%; justify-content: space-between; }
+        #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 16px; }
         .other-player-home-card { position: absolute; width: 220px; height: 280px; transform: translate(-50%, -58%); pointer-events: auto; cursor: pointer; }
         .other-player-home { display: block; width: 220px; height: 260px; object-fit: contain; opacity: 1; pointer-events: auto; }
         #player-home-panel { position: absolute; left: 0; top: 0; z-index: 11001; display: none; align-items: center; gap: 0; max-width: min(88vw, 280px); box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: 6px; background: rgba(28,29,30,0.94); color: #eee; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.2; font-weight: 400; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transform: translate(-50%, 0); pointer-events: none; }
@@ -485,6 +522,29 @@
             </div>
         </div>
     </div>
+    <dialog id="home-tree-dialog" class="ui-native-dialog" aria-labelledby="home-tree-title">
+        <header class="ui-dialog-heading">
+            <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">eco</span></span>
+            <h2 id="home-tree-title">Дерево времени</h2>
+            <form method="dialog">
+                <button class="ui-icon-btn" type="submit" aria-label="Закрыть" autofocus><span class="ui-icon" aria-hidden="true">close</span></button>
+            </form>
+        </header>
+        <div class="ui-native-content">
+            <div class="home-tree-summary" aria-live="polite">
+                <strong id="home-tree-level"></strong>
+                <span id="home-tree-income"></span>
+            </div>
+            <p id="home-tree-note" aria-live="polite" hidden></p>
+            <p id="home-tree-funds" hidden>Недостаточно песчинок для улучшения.</p>
+            <div class="ui-native-actions" id="home-tree-actions">
+                <button class="ui-button ui-button-primary" id="home-tree-upgrade" type="button">
+                    <span id="home-tree-upgrade-label"></span>
+                    <span id="home-tree-price" aria-hidden="true"><span class="ui-icon">hourglass_empty</span><span id="home-tree-price-value"></span></span>
+                </button>
+            </div>
+        </div>
+    </dialog>
     <div id="housing-select-hint">Выберите свободное место для своего дома</div>
 
     <!-- УМНАЯ ВСПЛЫВАЮЩАЯ ПОДСКАЗКА (TOOLTIP) -->
@@ -503,8 +563,8 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=milestones-3';
-        import { avatarImage, collectHarvest, harvestRate } from './game-progress.js?v=milestones-3';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=home-tree-1';
+        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=home-tree-1';
         import { showNotice } from './ui/notice.js';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
@@ -658,6 +718,12 @@
         window.gameData = {};
         const dailyRewards = [10, 15, 20, 25, 30, 50, 100];
         const TOTAL_HOUSING_SLOTS = 1000;
+        const homeTreeDialog = document.getElementById('home-tree-dialog');
+        const homeTreeUpgrade = document.getElementById('home-tree-upgrade');
+        const homeTreeNote = document.getElementById('home-tree-note');
+        let homeTreePlot;
+        let upgradingHomeTree = false;
+        let syncingHomeTree = false;
 
         async function initializeProfile(data) {
             if (data.userName && data.homeSlotId &&
@@ -735,6 +801,8 @@
             setTimeout(() => window.applyDevLayout?.(), 180);
             setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
             setInterval(checkHarvest, 60000);
+            setInterval(syncHomeTreeIncome, 60000);
+            document.addEventListener('visibilitychange', syncHomeTreeIncome);
             setTimeout(() => document.getElementById('clouds').classList.add('open'), 200);
         }
 
@@ -994,6 +1062,18 @@
 
             const occupiedTrees = [];
             const occupiedFeatures = [];
+            if (homeTreePlot) {
+                const territory = homeTreePlot.parentElement;
+                const toPercent = 100 / MAP_SIZE;
+                const halfWidth = homeTreePlot.offsetWidth / 2;
+                const halfHeight = homeTreePlot.offsetHeight / 2;
+                occupiedFeatures.push({
+                    left: parseFloat(territory.style.left) + (homeTreePlot.offsetLeft + halfWidth) * toPercent,
+                    top: parseFloat(territory.style.top) + (homeTreePlot.offsetTop + halfHeight) * toPercent,
+                    radiusX: (halfWidth + 42) * toPercent,
+                    radiusY: (halfHeight + 77) * toPercent
+                });
+            }
             const tower = document.getElementById('time-tower');
             if (tower) {
                 occupiedFeatures.push({
@@ -1580,6 +1660,24 @@
             home.addEventListener('keydown', event => {
                 if (event.key === 'Enter' || event.key === ' ') openOwnHomeProfile(event);
             });
+            homeTreePlot = document.createElement('button');
+            homeTreePlot.type = 'button';
+            homeTreePlot.className = 'home-tree-plot';
+            homeTreePlot.setAttribute('aria-haspopup', 'dialog');
+            const tree = document.createElement('img');
+            tree.alt = '';
+            tree.draggable = false;
+            homeTreePlot.appendChild(tree);
+            home.before(homeTreePlot);
+            homeTreePlot.addEventListener('click', event => {
+                if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
+                event.stopPropagation();
+                homeTreeNote.hidden = true;
+                renderHomeTree();
+                homeTreeDialog.showModal();
+                void syncHomeTreeIncome();
+            });
+            renderHomeTree();
         }
 
         window.positionClockTower = function positionClockTower() {
@@ -1698,20 +1796,15 @@
                 slotsToRender.push({ id: currentHomeId, ...getHousingPosition(currentHomeId) });
             }
             slotsToRender.forEach(slot => {
-                const point = document.createElement('button');
-                point.type = 'button';
                 const isMine = Number(window.gameData.homeSlotId) === slot.id;
+                const point = document.createElement(isMine ? 'div' : 'button');
                 point.className = `housing-point territory-shape-${(slot.id - 1) % 6}` + (occupied.has(slot.id) && !isMine ? ' occupied' : '') + (isMine ? ' selected' : '');
                 point.dataset.slotId = slot.id;
                 point.style.left = `${slot.left}%`;
                 point.style.top = `${slot.top}%`;
                 point.style.zIndex = Math.floor(slot.top * 10);
 
-                point.setAttribute('aria-label', `Свободная территория ${slot.id}`);
-                point.title = 'Свободная территория';
                 if (isMine) {
-                    point.removeAttribute('aria-label');
-                    point.removeAttribute('title');
                     const home = document.createElement('img');
                     home.className = 'territory-home';
                     home.src = getHomeImageForLevel(window.gameData.epochLevel);
@@ -1728,6 +1821,10 @@
                     name.style.left = `${slot.left}%`;
                     name.style.top = `${slot.top}%`;
                     document.getElementById('badges-layer').appendChild(name);
+                } else {
+                    point.type = 'button';
+                    point.setAttribute('aria-label', `Свободная территория ${slot.id}`);
+                    point.title = 'Свободная территория';
                 }
                 layer.appendChild(point);
             });
@@ -1951,14 +2048,19 @@
                 window.showTooltip(event, 'УЧАСТОК', 'Не удалось сохранить участок. Попробуйте ещё раз.');
                 return;
             }
-            point.classList.add('selected');
+            const territory = document.createElement('div');
+            territory.className = point.className + ' selected';
+            territory.dataset.slotId = point.dataset.slotId;
+            territory.style.cssText = point.style.cssText;
+            point.replaceWith(territory);
             document.body.classList.remove('housing-select-mode');
             const home = document.createElement('img');
             home.className = 'territory-home';
             home.src = getHomeImageForLevel(window.gameData.epochLevel);
             home.alt = 'Ваш дом';
-            point.appendChild(home);
+            territory.appendChild(home);
             makeOwnHomeInteractive(home);
+            window.createLandscapeTrees(true);
 
             const slotPos = housingSlots.find(s => s.id === slotId) || getHousingPosition(slotId);
             const existingBadge = document.getElementById('my-home-badge');
@@ -2079,6 +2181,84 @@
             bubble.hidden = !crop;
             if (crop) bubble.textContent = '+' + (crop.sandCount - data.sandCount);
         }
+
+        const treeArt = [
+            null, ['sprout', 24], ['seedling', 30], ['seedling', 36], ['seedling', 43],
+            ['sapling', 54], ['sapling', 62], ['sapling', 71],
+            ['mature', 84], ['mature', 93], ['mature', 103]
+        ];
+
+        function renderHomeTree() {
+            const { level, income, upgradeCost } = homeTreeStatus(window.gameData);
+            if (!level) return;
+            if (homeTreePlot) {
+                const label = `Дерево времени, уровень ${level}`;
+                homeTreePlot.title = label;
+                homeTreePlot.setAttribute('aria-label', label);
+                const sprite = homeTreePlot.firstElementChild;
+                const [name, height] = treeArt[level];
+                const source = `ui/home-tree/${name}.png`;
+                if (sprite.getAttribute('src') !== source) sprite.src = source;
+                homeTreePlot.style.setProperty('--tree-height', `${height}px`);
+            }
+            document.getElementById('home-tree-level').textContent = `Уровень ${level} из ${HOME_TREE_MAX_LEVEL}`;
+            document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
+            document.getElementById('home-tree-actions').hidden = !upgradeCost;
+            const insufficient = window.gameData.sandCount < upgradeCost;
+            const label = upgradingHomeTree ? 'Сохраняем…' : `Улучшить до ${level + 1}-го уровня`;
+            document.getElementById('home-tree-funds').hidden = !insufficient;
+            document.getElementById('home-tree-upgrade-label').textContent = label;
+            document.getElementById('home-tree-price-value').textContent = upgradeCost;
+            homeTreeUpgrade.setAttribute('aria-label', upgradingHomeTree ? label : `${label} за ${upgradeCost} песчинок`);
+            homeTreeUpgrade.disabled = upgradingHomeTree || syncingHomeTree || insufficient;
+        }
+
+        async function syncHomeTreeIncome() {
+            if (document.visibilityState !== 'visible' || !userDocRef || syncingHomeTree ||
+                upgradingHomeTree || !settleHomeTree(window.gameData, Date.now())) return;
+            syncingHomeTree = true;
+            renderHomeTree();
+            try {
+                const result = await updateGameSave(userDocRef, () => null);
+                window.gameData = result.data;
+                updateUI();
+            } catch (error) {
+                console.error('Ошибка начисления песчинок от дерева:', error);
+            } finally {
+                syncingHomeTree = false;
+                renderHomeTree();
+            }
+        }
+
+        homeTreeUpgrade.addEventListener('click', async () => {
+            if (upgradingHomeTree || syncingHomeTree) return;
+            const expectedLevel = homeTreeStatus(window.gameData).level;
+            upgradingHomeTree = true;
+            homeTreeNote.hidden = true;
+            renderHomeTree();
+            try {
+                const result = await updateGameSave(userDocRef, (data, now) => upgradeHomeTree(data, expectedLevel, now));
+                window.gameData = result.data;
+                updateUI();
+                if (result.changed) {
+                    window.SoundManager.playSFX('coin');
+                } else if (homeTreeStatus(result.data).level !== expectedLevel) {
+                    homeTreeNote.textContent = 'Уровень дерева обновился.';
+                    homeTreeNote.hidden = false;
+                }
+            } catch (error) {
+                console.error('Ошибка улучшения дерева:', error);
+                homeTreeNote.textContent = 'Не удалось сохранить улучшение. Попробуйте ещё раз.';
+                homeTreeNote.hidden = false;
+            } finally {
+                upgradingHomeTree = false;
+                renderHomeTree();
+                if (homeTreeDialog.open && (homeTreeUpgrade.disabled || homeTreeUpgrade.parentElement.hidden)) {
+                    homeTreeDialog.querySelector('button').focus();
+                }
+            }
+        });
+
         let harvesting = false;
         window.harvestSand = async function(event) {
             if (document.body.classList.contains('dev-mode') || hasMovedMap) {
@@ -2092,10 +2272,10 @@
             try {
                 const result = await updateGameSave(userDocRef, data => collectHarvest(data, now));
                 window.gameData = result.data;
+                updateUI();
                 if (result.changed) {
                     window.SoundManager.playSFX('pebbles');
                     window.SoundManager.playSFX('coin');
-                    updateUI();
                     checkHarvest();
                 } else {
                     window.showTooltip(event, 'ОЖИДАНИЕ', 'Ваши кусты дают ' + rate + ' шт. в сутки.');
@@ -2145,6 +2325,7 @@
             document.getElementById('settings-level').innerText = window.gameData.epochLevel || 1;
             document.getElementById('level-display').innerText = window.gameData.epochLevel || 1;
             document.getElementById('sand-display').innerText = window.gameData.sandCount || 0;
+            renderHomeTree();
             renderXpProgress(window.gameData);
             updateBuildingBadges();
         }

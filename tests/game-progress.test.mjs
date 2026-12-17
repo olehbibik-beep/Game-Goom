@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
-    recordMinigameScore, waterGarden
+    homeTreeStatus, recordMinigameScore, settleHomeTree, upgradeHomeTree, waterGarden
 } from '../game-progress.js';
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
@@ -19,6 +19,50 @@ test('harvesting advances the timer and the same sand cannot be collected again'
     const patch = collectHarvest(data, now);
     assert.deepEqual(patch, { sandCount: 152, lastHarvestTime: now - 1 });
     assert.equal(collectHarvest({ ...data, ...patch }, now), null);
+});
+
+const hour = 3600000;
+
+test('a tree starts with the home and earns only once per completed hour', () => {
+    const now = 1000;
+    const data = normalizeSave({ homeSlotId: 7, sandCount: 150 });
+    assert.equal(settleHomeTree({ ...data, homeSlotId: 0 }, now), null);
+    const planted = { ...data, ...settleHomeTree(data, now) };
+    assert.deepEqual(planted.homeTree, { level: 1, paidThrough: now, payoutLevel: 1 });
+    assert.equal(planted.sandCount, 150);
+    assert.equal(settleHomeTree(planted, now + hour - 1), null);
+    const returned = now + 4 * hour + 60_000;
+    const payout = settleHomeTree(planted, returned);
+    assert.equal(payout.sandCount, 190);
+    assert.equal(payout.homeTree.paidThrough, now + 4 * hour);
+    assert.equal(settleHomeTree({ ...planted, ...payout }, returned), null);
+});
+
+test('manual upgrades preserve the current hour and reject stale levels or an insufficient balance', () => {
+    const now = 1000;
+    const data = normalizeSave({
+        homeSlotId: 7, sandCount: 400, homeTree: { level: 1, paidThrough: now, payoutLevel: 1 }
+    });
+    const upgraded = { ...data, ...upgradeHomeTree(data, 1, now + 500) };
+    assert.equal(upgraded.sandCount, 300);
+    assert.deepEqual(homeTreeStatus(upgraded), { level: 2, income: 20, upgradeCost: 200 });
+    assert.equal(upgradeHomeTree(upgraded, 1, now + 600), null);
+    assert.equal(upgradeHomeTree({ ...upgraded, sandCount: 199 }, 2, now + 600), null);
+    const next = { ...upgraded, ...upgradeHomeTree(upgraded, 2, now + 700) };
+    const payout = settleHomeTree(next, now + 3 * hour);
+    assert.equal(payout.sandCount, 170);
+    assert.equal(payout.homeTree.payoutLevel, 3);
+});
+
+test('the tree stops at level ten and still earns 100 sand for a full hour', () => {
+    const now = 1000;
+    const data = normalizeSave({
+        homeSlotId: 7, sandCount: 1000, homeTree: { level: 9, paidThrough: now, payoutLevel: 9 }
+    });
+    const upgraded = { ...data, ...upgradeHomeTree(data, 9, now) };
+    assert.deepEqual(homeTreeStatus(upgraded), { level: 10, income: 100, upgradeCost: 0 });
+    assert.equal(upgradeHomeTree(upgraded, 10, now), null);
+    assert.equal(settleHomeTree(upgraded, now + hour).sandCount, 200);
 });
 
 test('a Gate spin charges the full price before any event bonus is awarded', () => {

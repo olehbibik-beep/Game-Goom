@@ -1,4 +1,4 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=home-tree-1';
 import { recordMinigameScore } from './game-progress.js';
 
 export async function connectMinigame(kind, start) {

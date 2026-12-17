@@ -3,7 +3,7 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, nonNegativeInteger, normalizeSave } from './game-progress.js?v=gate-cycle-5';
+import { avatarImage, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=home-tree-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -45,17 +45,24 @@ export async function readGameSave(reference) {
         window.location.replace('login.html');
         return null;
     }
-    return normalizeSave(snapshot.data());
+    const data = normalizeSave(snapshot.data());
+    if (!settleHomeTree(data, Date.now())) return data;
+    return (await updateGameSave(reference, () => null)).data;
 }
 
 export async function updateGameSave(reference, edit) {
+    const now = Date.now();
     return runTransaction(db, async transaction => {
         const snapshot = await transaction.get(reference);
         if (!snapshot.exists()) throw new Error('Сохранение не найдено.');
         const data = normalizeSave(snapshot.data());
-        const patch = edit(data);
-        if (patch) transaction.update(reference, patch);
-        return { data: patch ? { ...data, ...patch } : data, changed: Boolean(patch) };
+        const payout = settleHomeTree(data, now);
+        const current = payout ? { ...data, ...payout } : data;
+        const patch = edit(current, now);
+        const updated = patch ? { ...current, ...patch } : current;
+        const planting = !current.homeSlotId && patch?.homeSlotId ? settleHomeTree(updated, now) : null;
+        if (payout || patch) transaction.update(reference, { ...payout, ...patch, ...planting });
+        return { data: planting ? { ...updated, ...planting } : updated, changed: Boolean(patch) };
     });
 }
 

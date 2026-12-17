@@ -3,6 +3,10 @@ export const GATE_SPIN_COST = 15;
 const GATE_SPIN_COUNTS = Object.freeze([1, 2, 3, 4, 5, 10, 20]);
 export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
 export const XP_MILESTONE_SAND = 25;
+export const HOME_TREE_MAX_LEVEL = 10;
+const HOME_TREE_SAND_PER_LEVEL = 10;
+const HOME_TREE_UPGRADE_PER_LEVEL = 100;
+const HOUR_MS = 60 * 60 * 1000;
 export const AVATAR_IMAGES = Object.freeze([
     'boy1.png', 'boy2.png', 'boy3.png', 'boy4.png',
     'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png'
@@ -62,6 +66,44 @@ export function collectHarvest(data, now) {
     return {
         sandCount: data.sandCount + accumulated,
         lastHarvestTime: data.lastHarvestTime + accumulated * period
+    };
+}
+
+export function homeTreeStatus(data) {
+    if (!nonNegativeInteger(data.homeSlotId)) return { level: 0, income: 0, upgradeCost: 0 };
+    const level = Math.min(HOME_TREE_MAX_LEVEL, nonNegativeInteger(data.homeTree?.level) || 1);
+    return {
+        level,
+        income: level * HOME_TREE_SAND_PER_LEVEL,
+        upgradeCost: level < HOME_TREE_MAX_LEVEL ? level * HOME_TREE_UPGRADE_PER_LEVEL : 0
+    };
+}
+
+export function settleHomeTree(data, now) {
+    const { level, income } = homeTreeStatus(data);
+    if (!level) return null;
+    const paidThrough = nonNegativeInteger(data.homeTree?.paidThrough);
+    if (!paidThrough) return { homeTree: { level, paidThrough: now, payoutLevel: level } };
+
+    const hours = Math.floor((now - paidThrough) / HOUR_MS);
+    if (hours < 1) return null;
+    const payoutLevel = Math.min(level, nonNegativeInteger(data.homeTree.payoutLevel) || level);
+    return {
+        sandCount: data.sandCount + payoutLevel * HOME_TREE_SAND_PER_LEVEL + (hours - 1) * income,
+        homeTree: { level, paidThrough: paidThrough + hours * HOUR_MS, payoutLevel: level }
+    };
+}
+
+export function upgradeHomeTree(data, expectedLevel, now) {
+    const { level, upgradeCost } = homeTreeStatus(data);
+    if (level !== expectedLevel || !upgradeCost || data.sandCount < upgradeCost) return null;
+    const paidThrough = nonNegativeInteger(data.homeTree?.paidThrough) || now;
+    const payoutLevel = paidThrough < now
+        ? Math.min(level, nonNegativeInteger(data.homeTree?.payoutLevel) || level)
+        : level + 1;
+    return {
+        sandCount: data.sandCount - upgradeCost,
+        homeTree: { level: level + 1, paidThrough, payoutLevel }
     };
 }
 
