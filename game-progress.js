@@ -73,18 +73,26 @@ export function normalizeSave(data) {
         pendingPoints: nonNegativeInteger(data.pendingPoints),
         eventCollection,
         discoveredPlayerIds,
+        peopleSearchUnlocked: data.peopleSearchUnlocked === true || discoveredPlayerIds.length > 0,
         commonEventYears,
         unreadEventCardIds
     };
 }
 
-export function discoverMapPlayer(data, id, { free = false } = {}) {
-    if (!data.homeSlotId || !mapExploration(data.epochLevel).level || !isPlayerId(id) ||
-        data.discoveredPlayerIds.includes(id) || (!free && data.sandCount < BALLOON_SEARCH_COST)) return null;
+export function unlockPeopleSearch(data, { free = false } = {}) {
+    if (!data.homeSlotId || !mapExploration(data.epochLevel).level || data.peopleSearchUnlocked ||
+        (!free && data.sandCount < BALLOON_SEARCH_COST)) return null;
     return {
-        discoveredPlayerIds: [...data.discoveredPlayerIds, id],
+        peopleSearchUnlocked: true,
         ...(free ? {} : { sandCount: data.sandCount - BALLOON_SEARCH_COST })
     };
+}
+
+// Let the previous map version show its selected house during the rollout.
+export function discoverMapPlayer(data, id, options) {
+    if (!isPlayerId(id)) return null;
+    const patch = unlockPeopleSearch(data, options);
+    return patch ? { ...patch, discoveredPlayerIds: [id] } : null;
 }
 
 export const commonCardId = year => `common:${year}`;

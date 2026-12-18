@@ -1,8 +1,8 @@
 import {
     collection, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { auth, db, isMapAdmin, publicPlayerProfile } from './game-save.js?v=veyra-discovery-1';
-import { awardProgress, normalizeSave } from './game-progress.js?v=veyra-discovery-1';
+import { auth, db, isMapAdmin, publicPlayerProfile } from './game-save.js?v=veyra-people-1';
+import { awardProgress, normalizeSave } from './game-progress.js?v=veyra-people-1';
 import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
 
 const byId = id => document.getElementById(id);

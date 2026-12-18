@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
-    canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree,
+    canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
     recordMinigameScore, resetPlayerLevels, settleHomeTree, upgradeHomeTree, waterGarden
 } from '../game-progress.js';
 
@@ -111,21 +111,32 @@ test('test spins and tree upgrades run without debiting a save', () => {
     assert.equal(upgraded.homeTree.level, 2);
 });
 
-test('balloon exploration charges 250 once per newly revealed player', () => {
+test('people search unlocks permanently for one payment of 250 sand', () => {
     const data = normalizeSave({ epochLevel: 5, homeSlotId: 7, sandCount: 250 });
-    assert.equal(discoverMapPlayer({ ...data, epochLevel: 4 }, 'neighbor'), null);
-    assert.equal(discoverMapPlayer({ ...data, sandCount: 249 }, 'neighbor'), null);
-    assert.equal(discoverMapPlayer({ ...data, homeSlotId: 0 }, 'neighbor'), null);
-    assert.equal(discoverMapPlayer(data, 'nested/path'), null);
-    const found = discoverMapPlayer(data, 'neighbor');
-    assert.deepEqual(found, { discoveredPlayerIds: ['neighbor'], sandCount: 0 });
-    const reloaded = normalizeSave({ ...data, ...found, sandCount: 250 });
-    assert.equal(discoverMapPlayer(reloaded, 'neighbor'), null);
-    assert.deepEqual(discoverMapPlayer({ ...reloaded, sandCount: 0 }, 'another', { free: true }), {
-        discoveredPlayerIds: ['neighbor', 'another']
-    });
+    assert.equal(unlockPeopleSearch({ ...data, epochLevel: 4 }), null);
+    assert.equal(unlockPeopleSearch({ ...data, sandCount: 249 }), null);
+    assert.equal(unlockPeopleSearch({ ...data, homeSlotId: 0 }), null);
+    const unlocked = unlockPeopleSearch(data);
+    assert.deepEqual(unlocked, { peopleSearchUnlocked: true, sandCount: 0 });
+    const reloaded = normalizeSave({ ...data, ...unlocked, sandCount: 250 });
+    assert.equal(unlockPeopleSearch(reloaded), null);
+    assert.deepEqual(unlockPeopleSearch({ ...data, sandCount: 0 }, { free: true }), { peopleSearchUnlocked: true });
+    assert.equal(normalizeSave({ ...reloaded, ...resetPlayerLevels(reloaded, 1000) }).peopleSearchUnlocked, true);
     assert.ok(mapExploration(5).radiusX > mapExploration(5).radiusY * 1.5);
     assert.ok(mapExploration(20).radiusX > mapExploration(5).radiusX);
+});
+
+test('previous balloon purchases unlock people search without charging again', () => {
+    const data = normalizeSave({ epochLevel: 5, homeSlotId: 7, sandCount: 500, discoveredPlayerIds: ['neighbor'] });
+    assert.equal(data.peopleSearchUnlocked, true);
+    assert.equal(unlockPeopleSearch(data), null);
+    assert.equal(discoverMapPlayer(data, 'another'), null);
+    const unused = normalizeSave({ ...data, peopleSearchUnlocked: false, discoveredPlayerIds: ['nested/path'] });
+    assert.equal(unused.peopleSearchUnlocked, false);
+    assert.equal(discoverMapPlayer(unused, 'nested/path'), null);
+    assert.deepEqual(discoverMapPlayer(unused, 'neighbor'), {
+        peopleSearchUnlocked: true, discoveredPlayerIds: ['neighbor'], sandCount: 250
+    });
 });
 
 test('level reset keeps the rest of the save and starts the tree at the first level', () => {

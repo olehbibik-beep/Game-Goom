@@ -363,18 +363,12 @@
         .home-balloon.is-locked img { opacity: .48; filter: saturate(.35); }
         .home-balloon-lock {
             position: absolute;
-            bottom: 22px;
+            top: -14px;
             left: 50%;
             transform: translateX(-50%);
-            display: grid;
-            place-items: center;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: var(--ui-glass);
-            color: var(--ui-accent);
-            box-shadow: var(--ui-shadow);
-            --ui-icon-size: 19px;
+            color: #23332d;
+            filter: drop-shadow(0 1px 2px #fff9);
+            --ui-icon-size: 22px;
         }
         .other-player-home-card .home-balloon {
             left: calc(50% + var(--home-balloon-left));
@@ -382,8 +376,66 @@
         }
         #balloon-dialog { padding: 0; }
         #balloon-status { margin: 0; color: var(--ui-accent); font-weight: 800; }
-        #balloon-search { width: 100%; justify-content: space-between; }
+        #balloon-search-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        #balloon-search-actions[hidden], #balloon-search-price[hidden] { display: none; }
+        #balloon-search {
+            flex: 0 0 64px;
+            height: 60px;
+            padding: 0;
+            background: var(--ui-accent);
+            color: white;
+        }
+        #balloon-search.is-used {
+            background: #e7e8e5;
+            color: #646a65;
+            opacity: 1;
+        }
+        .balloon-binoculars {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            width: 36px;
+            height: 26px;
+        }
+        .balloon-binoculars::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 11px;
+            width: 14px;
+            height: 5px;
+            border-radius: 3px;
+            background: currentColor;
+        }
+        .balloon-binoculars span {
+            position: relative;
+            align-self: flex-end;
+            width: 15px;
+            height: 15px;
+            border: 2px solid currentColor;
+            border-radius: 50%;
+        }
+        .balloon-binoculars span::before {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            left: 2px;
+            width: 8px;
+            height: 13px;
+            border-radius: 4px 4px 1px 1px;
+            background: currentColor;
+            transform: skewX(-11deg);
+        }
+        .balloon-binoculars span:last-child::before { transform: skewX(11deg); }
+        .balloon-search-caption { display: grid; gap: 5px; }
         #balloon-search-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 16px; }
+        #balloon-search-state, #balloon-search-note, #balloon-search-price { font-size: .85rem; color: var(--ui-muted); }
+        #balloon-search-state:empty { display: none; }
         #balloon-search-note { margin: 10px 0 0; }
         #balloon-search-note:empty { display: none; }
         #home-tree-dialog { padding: 0; }
@@ -658,11 +710,15 @@
         </header>
         <div class="ui-native-content">
             <p id="balloon-status"></p>
-            <div class="ui-native-actions" id="balloon-search-actions" hidden>
-                <button type="button" class="ui-button ui-button-primary" id="balloon-search" aria-describedby="balloon-search-note">
-                    <span id="balloon-search-label">Найти игрока</span>
-                    <span id="balloon-search-price"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="balloon-search-cost"></span></span>
+            <div id="balloon-search-actions" hidden>
+                <button type="button" class="ui-button" id="balloon-search" aria-label="Поиск людей" aria-describedby="balloon-search-note">
+                    <span class="balloon-binoculars" aria-hidden="true"><span></span><span></span></span>
                 </button>
+                <div class="balloon-search-caption">
+                    <strong>Поиск людей</strong>
+                    <span id="balloon-search-price"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="balloon-search-cost"></span></span>
+                    <span id="balloon-search-state" role="status"></span>
+                </div>
             </div>
             <p id="balloon-search-note" role="status"></p>
         </div>
@@ -683,20 +739,20 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+        import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, discoverPlayerHome, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-discovery-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-people-1';
         import {
             avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
-            plantNextHomeTree, settleHomeTree, upgradeHomeTree
-        } from './game-progress.js?v=veyra-discovery-1';
+            plantNextHomeTree, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
+        } from './game-progress.js?v=veyra-people-1';
         import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
-        import { createMapFog } from './ui/map-fog.js?v=veyra-discovery-1';
+        import { createMapFog } from './ui/map-fog.js?v=veyra-people-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -733,8 +789,9 @@
         dismissOnBackdrop(balloonDialog);
         let homeTreePlot;
         let ownBalloon;
-        let searchingForPlayer = false;
-        let otherHomesLoading;
+        let searchingForPeople = false;
+        let unsubscribeOtherHomes;
+        let otherHomesLayoutKey;
         let upgradingHomeTree = false;
         let syncingHomeTree = false;
 
@@ -808,7 +865,7 @@
             createBirdsFlock();
             window.createLandscapeTrees();
             window.createExtendedLandscape();
-            setTimeout(() => window.loadOtherPlayerHomes?.(), 140);
+            if (!window.gameData.peopleSearchUnlocked) setTimeout(loadOtherPlayerHomes, 140);
             setTimeout(() => window.applyDevLayout?.(), 180);
             setInterval(() => {
                 checkHarvest();
@@ -1453,9 +1510,8 @@
                         radiusX: Math.max(120, element.offsetWidth * .76),
                         radiusY: Math.max(92, element.offsetHeight * .74)
                     }));
-                const discovered = new Set(window.gameData.discoveredPlayerIds);
-                for (const card of mapContainer.querySelectorAll('.other-player-home-card[data-placed-home]')) {
-                    if (discovered.has(card.dataset.playerId)) {
+                if (window.gameData.peopleSearchUnlocked) {
+                    for (const card of mapContainer.querySelectorAll('.other-player-home-card')) {
                         areas.push({ x: card.offsetLeft, y: card.offsetTop + 8, radiusX: 282, radiusY: 165 });
                     }
                 }
@@ -1872,58 +1928,40 @@
 
         function renderBalloonDialog() {
             const { level } = mapExploration(window.gameData.epochLevel);
+            const used = window.gameData.peopleSearchUnlocked;
             const hasSand = testMode || window.gameData.sandCount >= BALLOON_SEARCH_COST;
             balloonStatus.textContent = level ? `Уровень разведки ${level}`
                 : `Откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи.`;
-            document.getElementById('balloon-search-actions').hidden = !level;
-            document.getElementById('balloon-search-label').textContent = searchingForPlayer ? 'Ищем…' : 'Найти игрока';
-            document.getElementById('balloon-search-price').hidden = testMode;
-            balloonSearch.setAttribute('aria-label', testMode ? 'Найти игрока' : `Найти игрока за ${BALLOON_SEARCH_COST} песчинок`);
-            balloonSearch.disabled = !level || !hasSand || searchingForPlayer;
-            if (level && !hasSand && !balloonSearchNote.textContent) {
+            document.getElementById('balloon-search-actions').hidden = !level && !used;
+            document.getElementById('balloon-search-state').textContent = used ? 'Использовано' : searchingForPeople ? 'Поиск…' : '';
+            document.getElementById('balloon-search-price').hidden = testMode || used || searchingForPeople;
+            let label = 'Поиск людей';
+            if (used) label += ', использовано';
+            else if (!testMode) label += ` за ${BALLOON_SEARCH_COST} песчинок`;
+            balloonSearch.setAttribute('aria-label', label);
+            balloonSearch.classList.toggle('is-used', used);
+            balloonSearch.disabled = used || !level || !hasSand || searchingForPeople;
+            if (used) balloonSearchNote.textContent = '';
+            else if (level && !hasSand && !balloonSearchNote.textContent) {
                 balloonSearchNote.textContent = 'Недостаточно песчинок.';
             }
         }
 
-        function nearestHiddenHome() {
-            const home = homePoint();
-            if (!home) return null;
-            const distance = card => Math.hypot(card.offsetLeft - home.offsetLeft, card.offsetTop - home.offsetTop);
-            return [...mapContainer.querySelectorAll('.other-player-home-card[data-placed-home].map-object-obscured')]
-                .sort((a, b) => distance(a) - distance(b))[0];
-        }
-
         balloonSearch.addEventListener('click', async () => {
-            if (balloonSearch.disabled || !userDocRef || searchingForPlayer) return;
-            searchingForPlayer = true;
+            if (balloonSearch.disabled || !userDocRef) return;
+            searchingForPeople = true;
             balloonSearchNote.textContent = '';
             renderBalloonDialog();
             try {
-                if (!await window.loadOtherPlayerHomes()) throw new Error('Не удалось загрузить игроков.');
-                const home = nearestHiddenHome();
-                if (!home) {
-                    balloonSearchNote.textContent = 'Новых домов в тумане пока нет.';
-                    return;
-                }
-                const result = await discoverPlayerHome(userDocRef, home.dataset.playerId, window.gameData.epochLevel);
+                const result = await updateGameSave(userDocRef, data => unlockPeopleSearch(data, { free: testMode }));
                 window.gameData = result.data;
                 updateUI();
-                if (!result.changed) {
-                    balloonSearchNote.textContent = testMode || result.data.sandCount >= BALLOON_SEARCH_COST
-                        ? 'Поиск не нашёл новый дом. Попробуй ещё раз.' : 'Недостаточно песчинок.';
-                    return;
-                }
-                gameAudio.play('reward');
-                if (balloonDialog.open) balloonDialog.close();
-                if (!isLeavingMap) {
-                    travelMapCamera({ ...mapCenterFor(home, .62), scale: mapScale }, reduceMapMotion.matches ? 0 : 680);
-                    home.focus({ preventScroll: true });
-                }
+                if (result.changed) gameAudio.play('reward');
             } catch (error) {
-                console.error('Ошибка поиска игрока:', error);
+                console.error('Ошибка поиска людей:', error);
                 balloonSearchNote.textContent = 'Поиск не удался. Попробуй ещё раз.';
             } finally {
-                searchingForPlayer = false;
+                searchingForPeople = false;
                 renderBalloonDialog();
             }
         });
@@ -2130,133 +2168,149 @@
             updateOwnHomeIndicator();
         }
 
-        async function loadOtherPlayerHomes() {
+        function renderOtherPlayerHomes(usersSnap) {
             const layer = document.getElementById('other-homes-layer');
-            if (!layer) return false;
+            const players = [];
+            usersSnap.forEach(userSnap => {
+                if (userSnap.id === userUid) return;
+                const player = userSnap.data();
+                const slotId = nonNegativeInteger(player.homeSlotId);
+                players.push({ userSnap, player, slotId });
+            });
+            players.sort((a, b) => a.userSnap.id.localeCompare(b.userSnap.id));
+
+            // Presence updates do not change the arrangement of homes.
+            const layoutKey = JSON.stringify([window.gameData.homeSlotId, ...players.map(({ userSnap, player, slotId }) => [
+                userSnap.id, slotId, player.userName, player.username, player.name, player.cityName,
+                player.epochLevel, player.homeTreeLevel, player.homeTreeReplanted
+            ])]);
+            if (layoutKey === otherHomesLayoutKey) return;
+
+            if (selectedPlayerCard) window.closePlayerHomePanel();
+            layer.replaceChildren();
+            document.querySelectorAll('.other-player-name').forEach(el => el.remove());
+            const usedSlots = new Set();
+            const usedPositions = [];
+            const ownSlotId = Number(window.gameData.homeSlotId);
+            if (Number.isFinite(ownSlotId) && ownSlotId > 0) {
+                usedSlots.add(ownSlotId);
+                usedPositions.push(housingSlots[ownSlotId - 1] || getHousingPosition(ownSlotId));
+            }
+
+            const findFreeSlot = (userId, preferredSlot) => {
+                let seed = 0;
+                for (const char of userId) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+                let slot = Math.max(1, preferredSlot || ((seed % TOTAL_HOUSING_SLOTS) + 1));
+                for (let offset = 0; offset < TOTAL_HOUSING_SLOTS + 1; offset++) {
+                    const candidate = ((slot - 1 + offset) % TOTAL_HOUSING_SLOTS) + 1;
+                    if (usedSlots.has(candidate)) continue;
+                    const position = housingSlots[candidate - 1] || getHousingPosition(candidate);
+                    const hasEnoughSpace = usedPositions.every(previous =>
+                        Math.abs(position.left - previous.left) >= 11 || Math.abs(position.top - previous.top) >= 13
+                    );
+                    if (hasEnoughSpace) return candidate;
+                }
+                for (let offset = 0; offset < TOTAL_HOUSING_SLOTS + 1; offset++) {
+                    const candidate = ((slot - 1 + offset) % TOTAL_HOUSING_SLOTS) + 1;
+                    if (!usedSlots.has(candidate)) return candidate;
+                }
+                return slot;
+            };
+
+            players.forEach(({ userSnap, player, slotId }) => {
+                const uniqueSlotId = findFreeSlot(userSnap.id, slotId);
+                usedSlots.add(uniqueSlotId);
+                const position = housingSlots[uniqueSlotId - 1] || { id: uniqueSlotId, ...getHousingPosition(uniqueSlotId) };
+                usedPositions.push(position);
+                const card = document.createElement('div');
+                card.className = 'other-player-home-card';
+                card.dataset.playerId = userSnap.id;
+                card.style.left = `${position.left}%`;
+                card.style.top = `${position.top}%`;
+                card.style.zIndex = Math.floor(position.top * 10);
+                card.setAttribute('role', 'button');
+                card.tabIndex = 0;
+                const playerName = String(player.userName || player.username || player.name || `Игрок ${userSnap.id.slice(0, 6)}`);
+                const playerLevel = Number(player.epochLevel) || 1;
+                const treePlot = createHomeTreePlot(false);
+                const balloon = createHomeBalloon(playerLevel, false);
+                renderHomeTreeSprite(treePlot, player.homeTreeLevel, player.homeTreeReplanted === true);
+                const showPlayerHome = async event => {
+                    event.stopPropagation();
+                    if (hasMovedMap) return;
+                    let latestPlayer = player;
+                    try {
+                        const latestSnapshot = await getDoc(doc(db, 'publicPlayers', userSnap.id));
+                        if (latestSnapshot.exists()) latestPlayer = latestSnapshot.data() || player;
+                    } catch (error) {
+                        console.error(`Could not refresh presence for player ${userSnap.id}.`, error);
+                    }
+                    if (hasMovedMap || !card.isConnected) return;
+                    renderHomeTreeSprite(treePlot, latestPlayer.homeTreeLevel, latestPlayer.homeTreeReplanted === true);
+                    renderHomeBalloon(balloon, latestPlayer.epochLevel || playerLevel);
+                    const activeAt = getLastActiveTime(latestPlayer.lastActiveAt);
+                    const age = Date.now() - activeAt;
+                    const isOnline = Number.isFinite(activeAt) && age >= -30000 && age < 120000;
+                    window.showPlayerHomePanel({
+                        level: playerLevel,
+                        city: String(latestPlayer.cityName || player.cityName || '').trim(),
+                        isOnline,
+                        card
+                    });
+                };
+                card.addEventListener('click', showPlayerHome);
+                card.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        showPlayerHome(event);
+                    }
+                });
+
+                const home = document.createElement('img');
+                home.className = 'other-player-home';
+                home.src = getHomeImageForLevel(playerLevel);
+                home.alt = '';
+                home.draggable = false;
+                card.append(home, treePlot, balloon);
+                layer.appendChild(card);
+
+                const name = document.createElement('div');
+                name.className = 'other-player-name';
+                name.textContent = playerName;
+                name.style.left = `${position.left}%`;
+                name.style.top = `${position.top}%`;
+                name.title = `Уровень эпохи: ${playerLevel}`;
+                name.addEventListener('click', showPlayerHome);
+                document.getElementById('badges-layer').appendChild(name);
+            });
+            window.positionClockTower?.();
+            window.createLandscapeTrees?.(true);
+            refreshMapFog();
+            otherHomesLayoutKey = layoutKey;
+        }
+
+        function showOtherHomesLoadError(error) {
+            console.error('Ошибка загрузки домов игроков:', error);
+            window.positionClockTower?.();
+        }
+
+        async function loadOtherPlayerHomes() {
+            if (window.gameData.peopleSearchUnlocked) return;
             try {
                 const usersSnap = await getDocs(query(collection(db, 'publicPlayers'), limit(TOTAL_HOUSING_SLOTS)));
-                layer.replaceChildren();
-                document.querySelectorAll('.other-player-name').forEach(el => el.remove());
-                const players = [];
-                usersSnap.forEach(userSnap => {
-                    const player = userSnap.data() || {};
-                    const slotId = Number(player.homeSlotId);
-                    if (userSnap.id !== userUid) {
-                        players.push({ userSnap, player, slotId: Number.isFinite(slotId) && slotId > 0 ? slotId : 0 });
-                    }
-                });
-                players.sort((a, b) => a.userSnap.id.localeCompare(b.userSnap.id));
-                const usedSlots = new Set();
-                const usedPositions = [];
-                const ownSlotId = Number(window.gameData.homeSlotId);
-                if (Number.isFinite(ownSlotId) && ownSlotId > 0) {
-                    usedSlots.add(ownSlotId);
-                    usedPositions.push(housingSlots.find(slot => slot.id === ownSlotId) || getHousingPosition(ownSlotId));
-                }
-
-                const findFreeSlot = (userId, preferredSlot) => {
-                    let seed = 0;
-                    for (const char of userId) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
-                    let slot = Math.max(1, preferredSlot || ((seed % TOTAL_HOUSING_SLOTS) + 1));
-                    for (let offset = 0; offset < TOTAL_HOUSING_SLOTS + 1; offset++) {
-                        const candidate = ((slot - 1 + offset) % TOTAL_HOUSING_SLOTS) + 1;
-                        if (usedSlots.has(candidate)) continue;
-                        const position = housingSlots.find(item => item.id === candidate) || getHousingPosition(candidate);
-                        const hasEnoughSpace = usedPositions.every(previous =>
-                            Math.abs(position.left - previous.left) >= 11 || Math.abs(position.top - previous.top) >= 13
-                        );
-                        if (hasEnoughSpace) return candidate;
-                    }
-                    for (let offset = 0; offset < TOTAL_HOUSING_SLOTS + 1; offset++) {
-                        const candidate = ((slot - 1 + offset) % TOTAL_HOUSING_SLOTS) + 1;
-                        if (!usedSlots.has(candidate)) return candidate;
-                    }
-                    return slot;
-                };
-
-                players.forEach(({ userSnap, player, slotId }) => {
-                    if (userSnap.id === userUid) return;
-                    const uniqueSlotId = findFreeSlot(userSnap.id, slotId);
-                    usedSlots.add(uniqueSlotId);
-                    const position = housingSlots.find(slot => slot.id === uniqueSlotId) || { id: uniqueSlotId, ...getHousingPosition(uniqueSlotId) };
-                    usedPositions.push(position);
-                    const card = document.createElement('div');
-                    card.className = 'other-player-home-card';
-                    card.dataset.playerId = userSnap.id;
-                    if (slotId) card.dataset.placedHome = '';
-                    card.style.left = `${position.left}%`;
-                    card.style.top = `${position.top}%`;
-                    card.style.zIndex = Math.floor(position.top * 10);
-                    card.setAttribute('role', 'button');
-                    card.tabIndex = 0;
-                    const playerName = String(player.userName || player.username || player.name || `Игрок ${userSnap.id.slice(0, 6)}`);
-                    const playerLevel = Number(player.epochLevel) || 1;
-                    const treePlot = createHomeTreePlot(false);
-                    const balloon = createHomeBalloon(playerLevel, false);
-                    renderHomeTreeSprite(treePlot, player.homeTreeLevel, player.homeTreeReplanted === true);
-                    const showPlayerHome = async event => {
-                        event.stopPropagation();
-                        if (hasMovedMap) return;
-                        let latestPlayer = player;
-                        try {
-                            const latestSnapshot = await getDoc(doc(db, 'publicPlayers', userSnap.id));
-                            if (latestSnapshot.exists()) latestPlayer = latestSnapshot.data() || player;
-                        } catch (error) {
-                            console.error(`Could not refresh presence for player ${userSnap.id}.`, error);
-                        }
-                        if (hasMovedMap) return;
-                        renderHomeTreeSprite(treePlot, latestPlayer.homeTreeLevel, latestPlayer.homeTreeReplanted === true);
-                        renderHomeBalloon(balloon, latestPlayer.epochLevel || playerLevel);
-                        const activeAt = getLastActiveTime(latestPlayer.lastActiveAt);
-                        const age = Date.now() - activeAt;
-                        const isOnline = Number.isFinite(activeAt) && age >= -30000 && age < 120000;
-                        window.showPlayerHomePanel({
-                            level: playerLevel,
-                            city: String(latestPlayer.cityName || player.cityName || '').trim(),
-                            isOnline,
-                            card
-                        });
-                    };
-                    card.addEventListener('click', showPlayerHome);
-                    card.addEventListener('keydown', event => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            showPlayerHome(event);
-                        }
-                    });
-
-                    const home = document.createElement('img');
-                    home.className = 'other-player-home';
-                    home.src = getHomeImageForLevel(playerLevel);
-                    home.alt = '';
-                    home.draggable = false;
-                    card.append(home, treePlot, balloon);
-                    layer.appendChild(card);
-
-                    const name = document.createElement('div');
-                    name.className = 'other-player-name';
-                    name.textContent = playerName;
-                    name.style.left = `${position.left}%`;
-                    name.style.top = `${position.top}%`;
-                    name.title = `Уровень эпохи: ${playerLevel}`;
-                    name.addEventListener('click', showPlayerHome);
-                    document.getElementById('badges-layer').appendChild(name);
-                });
-                window.positionClockTower?.();
-                window.createLandscapeTrees?.(true);
-                refreshMapFog();
-                return true;
+                if (!window.gameData.peopleSearchUnlocked) renderOtherPlayerHomes(usersSnap);
             } catch (error) {
-                console.error('Other player homes load error:', error);
-                window.positionClockTower?.();
-                return false;
+                showOtherHomesLoadError(error);
             }
         }
 
-        window.loadOtherPlayerHomes = function() {
-            otherHomesLoading ??= loadOtherPlayerHomes().finally(() => { otherHomesLoading = null; });
-            return otherHomesLoading;
-        };
+        function watchOtherPlayerHomes() {
+            if (!window.gameData.peopleSearchUnlocked || unsubscribeOtherHomes) return;
+            unsubscribeOtherHomes = onSnapshot(collection(db, 'publicPlayers'), renderOtherPlayerHomes, error => {
+                unsubscribeOtherHomes = null;
+                showOtherHomesLoadError(error);
+            });
+        }
 
         let selectedPlayerCard = null;
         let selectedHomeImage = null;
@@ -2670,6 +2724,7 @@
             renderXpProgress(window.gameData);
             updateBuildingBadges();
             refreshMapFog();
+            watchOtherPlayerHomes();
         }
 
         window.editUserName = function(event) {

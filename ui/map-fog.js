@@ -1,4 +1,4 @@
-export { BALLOON_UNLOCK_EPOCH, mapExploration } from '../game-progress.js?v=veyra-discovery-1';
+export { BALLOON_UNLOCK_EPOCH, mapExploration } from '../game-progress.js?v=veyra-people-1';
 
 function repeatingNoise(size) {
     const samples = Float32Array.from({ length: size * size }, (_, index) => {
