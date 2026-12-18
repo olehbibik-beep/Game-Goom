@@ -9,8 +9,54 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function moderationPath(uid) {
+      return /databases/$(database)/documents/playerModeration/$(uid);
+    }
+
+    function canPlay() {
+      return signedIn() && !exists(moderationPath(request.auth.uid));
+    }
+
     function isAdmin() {
-      return signedIn() && request.auth.token.get('admin', false) == true;
+      return signedIn() && request.auth.token.get('admin', false) == true && canPlay();
+    }
+
+    function canModerate(uid) {
+      return isAdmin() && request.auth.uid != uid;
+    }
+
+    function canRestoreProfile(uid) {
+      return canModerate(uid)
+        && exists(moderationPath(uid))
+        && get(moderationPath(uid)).data.status == 'banned'
+        && !existsAfter(moderationPath(uid));
+    }
+
+    function validModeration(uid) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['status', 'userName', 'updatedAt'])
+        && data.userName is string && data.userName.size() <= 15
+        && data.updatedAt == request.time
+        && !existsAfter(/databases/$(database)/documents/publicPlayers/$(uid))
+        && ((data.status == 'banned' && existsAfter(/databases/$(database)/documents/users/$(uid)))
+          || (data.status == 'removed' && exists(/databases/$(database)/documents/users/$(uid))
+            && !existsAfter(/databases/$(database)/documents/users/$(uid))));
+    }
+
+    function validPrize() {
+      let data = request.resource.data;
+      let old = resource.data;
+      let changed = data.diff(old).affectedKeys();
+      let oldSand = old.get('sandCount', 0);
+      let oldLevel = old.get('epochLevel', 1);
+      return changed.hasOnly(['sandCount', 'currentXP', 'epochLevel', 'targetXP'])
+        && data.sandCount is int && data.sandCount >= 0
+        && (!(oldSand is int) || data.sandCount >= oldSand)
+        && (!changed.hasAny(['currentXP', 'epochLevel', 'targetXP'])
+          || (data.currentXP is int && data.currentXP >= 0
+            && data.epochLevel is int && data.epochLevel >= 1
+            && (!(oldLevel is int) || data.epochLevel >= oldLevel)
+            && data.targetXP is int && data.targetXP > 0));
     }
 
     function validPublicProfile() {
@@ -27,18 +73,36 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow get, create, update: if isOwner(uid);
-      allow delete: if isOwner(uid) && isAdmin();
+      allow get: if (isOwner(uid) && canPlay()) || isAdmin();
+      allow create: if isOwner(uid) && canPlay();
+      allow update: if (isOwner(uid) && canPlay())
+        || (canModerate(uid) && !exists(moderationPath(uid)) && validPrize());
+      allow delete: if isAdmin() && (isOwner(uid) || getAfter(moderationPath(uid)).data.status == 'removed');
     }
 
     match /publicPlayers/{uid} {
-      allow read: if signedIn();
-      allow create, update: if isOwner(uid) && validPublicProfile();
-      allow delete: if isOwner(uid) && isAdmin();
+      allow read: if canPlay();
+      allow create: if validPublicProfile() && ((isOwner(uid) && canPlay()) || canRestoreProfile(uid));
+      allow update: if validPublicProfile() && ((isOwner(uid) && canPlay())
+        || (canModerate(uid) && !exists(moderationPath(uid))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epochLevel'])
+          && request.resource.data.epochLevel == getAfter(/databases/$(database)/documents/users/$(uid)).data.epochLevel)
+        || canRestoreProfile(uid));
+      allow delete: if isAdmin() && (isOwner(uid) || existsAfter(moderationPath(uid)));
+    }
+
+    match /playerModeration/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if canModerate(uid) && validModeration(uid);
+      allow update: if canModerate(uid) && resource.data.status == 'banned'
+        && request.resource.data.status == 'removed' && validModeration(uid);
+      allow delete: if canModerate(uid) && resource.data.status == 'banned'
+        && existsAfter(/databases/$(database)/documents/users/$(uid));
     }
 
     match /world/map {
-      allow read: if signedIn();
+      allow read: if canPlay();
       allow write: if isAdmin();
     }
   }

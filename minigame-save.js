@@ -1,5 +1,5 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=home-tree-2';
-import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=gate-cards-6';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=player-admin-10';
+import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=player-admin-10';
 
 export async function connectMinigame(kind, start) {
     const result = document.getElementById('mg-result');

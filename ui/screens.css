@@ -47,6 +47,46 @@
 .ui-login .btn-google { background: #edf2e9; }
 .ui-login .btn-danger { color: var(--ui-danger); }
 .ui-login .btn-dev { color: var(--ui-accent); }
+
+.ui-login .admin-players-panel {
+    display: grid;
+    gap: 10px;
+    max-height: 100%;
+    overflow: auto;
+    text-align: left;
+}
+.admin-players-header, .admin-player-search { display: flex; align-items: center; gap: 8px; }
+.admin-players-header .auth-title { margin: 0; cursor: default; }
+.admin-player-search { align-items: flex-end; }
+.admin-player-search .ui-field { flex: 1; min-width: 0; }
+.admin-player-search .ui-field, .admin-player-prize .ui-field { margin: 0; }
+.admin-player-notice { margin: 0; color: var(--ui-muted); font-size: 13px; }
+.admin-player-notice:empty, .admin-player-list:empty { display: none; }
+.admin-player-list {
+    display: grid;
+    gap: 4px;
+    max-height: 190px;
+    margin: 0;
+    padding: 4px;
+    overflow: auto;
+    list-style: none;
+}
+.admin-player-row { justify-content: space-between; width: 100%; text-align: left; }
+.admin-player-row span { color: var(--ui-muted); font-size: 11px; }
+.admin-player-details {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: var(--ui-control-radius);
+    background: #f0f3eb;
+}
+.admin-player-details h2 { margin: 0; font-size: 17px; }
+.admin-player-details p { margin: 0; color: var(--ui-muted); font-size: 12px; }
+.admin-player-uid { overflow-wrap: anywhere; user-select: text; }
+.admin-player-prize { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.admin-player-prize .ui-field input { background: var(--ui-surface); }
+.admin-player-prize button { grid-column: 1 / -1; }
+.admin-player-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .ui-login .auth-input {
     min-height: 46px;
     border: 0;

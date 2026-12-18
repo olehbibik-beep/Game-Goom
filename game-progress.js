@@ -192,15 +192,11 @@ function milestoneSandBetween(previousXP, currentXP, targetXP) {
     return reached.length * XP_MILESTONE_SAND;
 }
 
-export function claimEvent(data, id) {
-    const event = data.pendingEventObj;
-    if (event?.id !== id || data.pendingPoints <= 0) return null;
-    if (event.minigame && !event.minigameCompleted) return null;
-
+export function awardProgress(data, points, sandBonus = 0) {
     let { epochLevel, targetXP, sandCount } = data;
     let previousXP = data.currentXP;
-    let currentXP = previousXP + data.pendingPoints;
-    sandCount += nonNegativeInteger(event.sandBonus);
+    let currentXP = previousXP + points;
+    sandCount += nonNegativeInteger(sandBonus);
     while (currentXP >= targetXP) {
         sandCount += 50 + milestoneSandBetween(previousXP, targetXP, targetXP);
         currentXP -= targetXP;
@@ -209,9 +205,16 @@ export function claimEvent(data, id) {
         previousXP = 0;
     }
     sandCount += milestoneSandBetween(previousXP, currentXP, targetXP);
+    return { currentXP, epochLevel, targetXP, sandCount };
+}
 
+export function claimEvent(data, id) {
+    const event = data.pendingEventObj;
+    if (event?.id !== id || data.pendingPoints <= 0) return null;
+    if (event.minigame && !event.minigameCompleted) return null;
     const patch = {
-        currentXP, epochLevel, targetXP, sandCount, ...advanceGateBatch(data.pendingGateBatch)
+        ...awardProgress(data, data.pendingPoints, event.sandBonus),
+        ...advanceGateBatch(data.pendingGateBatch)
     };
     if (event.rarity === 'rare' && !data.eventCollection.some(card => String(card?.id) === event.cardId)) {
         patch.eventCollection = [...data.eventCollection, {

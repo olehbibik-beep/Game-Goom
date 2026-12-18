@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js';
 import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
 import {
-    connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction
+    connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 import { avatarImage, homeTreeStatus, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=home-tree-1';
 
@@ -29,6 +29,12 @@ if (useEmulator) {
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
 }
 
+export async function readPlayerModeration(uid) {
+    const snapshot = await getDocFromServer(doc(db, 'playerModeration', uid));
+    return snapshot.data() ?? null;
+}
+
+let moderationListener;
 export async function activePlayer() {
     await auth.authStateReady();
     const user = auth.currentUser;
@@ -36,6 +42,16 @@ export async function activePlayer() {
         window.location.replace('login.html');
         return null;
     }
+    if (await readPlayerModeration(user.uid)) {
+        window.location.replace('login.html');
+        return null;
+    }
+    moderationListener?.();
+    moderationListener = onSnapshot(doc(db, 'playerModeration', user.uid), { includeMetadataChanges: true }, snapshot => {
+        if (!snapshot.metadata.fromCache && snapshot.exists() && auth.currentUser?.uid === user.uid) {
+            window.location.replace('login.html');
+        }
+    }, error => console.error('Ошибка проверки доступа к игре:', error));
     return { user, reference: doc(db, 'users', user.uid) };
 }
 
@@ -66,14 +82,27 @@ export async function updateGameSave(reference, edit) {
     });
 }
 
-export async function isMapAdmin(user) {
+export async function isMapAdmin(user, refresh = false) {
     try {
-        const { claims } = await user.getIdTokenResult();
+        const { claims } = await user.getIdTokenResult(refresh);
         return claims.admin === true;
     } catch (error) {
         console.error('Не удалось проверить права редактора карты:', error);
         return false;
     }
+}
+
+export function publicPlayerProfile(data) {
+    const { level: homeTreeLevel } = homeTreeStatus(data);
+    return {
+        userName: String(data.userName || 'Игрок').slice(0, 15),
+        cityName: String(data.cityName || '').slice(0, 24),
+        avatar: avatarImage(data.avatar),
+        epochLevel: data.epochLevel,
+        homeSlotId: nonNegativeInteger(data.homeSlotId),
+        lastActiveAt: nonNegativeInteger(data.lastActiveAt),
+        ...(homeTreeLevel ? { homeTreeLevel } : {})
+    };
 }
 
 export async function syncPublicProfile(reference) {
@@ -82,17 +111,7 @@ export async function syncPublicProfile(reference) {
         await runTransaction(db, async transaction => {
             const snapshot = await transaction.get(reference);
             if (!snapshot.exists()) return;
-            const data = normalizeSave(snapshot.data());
-            const { level: homeTreeLevel } = homeTreeStatus(data);
-            transaction.set(profile, {
-                userName: String(data.userName || 'Игрок').slice(0, 15),
-                cityName: String(data.cityName || '').slice(0, 24),
-                avatar: avatarImage(data.avatar),
-                epochLevel: data.epochLevel,
-                homeSlotId: nonNegativeInteger(data.homeSlotId),
-                lastActiveAt: nonNegativeInteger(data.lastActiveAt),
-                ...(homeTreeLevel ? { homeTreeLevel } : {})
-            });
+            transaction.set(profile, publicPlayerProfile(normalizeSave(snapshot.data())));
         });
     } catch (error) {
         console.error('Не удалось обновить публичный профиль:', error);

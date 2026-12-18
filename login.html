@@ -94,7 +94,7 @@
 
     </style>
     <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
-    <link rel="stylesheet" href="ui/screens.css?v=milestones-3">
+    <link rel="stylesheet" href="ui/screens.css?v=player-admin-10">
 </head>
 <body class="ui-shell ui-frame ui-login">
 
@@ -164,6 +164,7 @@
         <div class="auth-panel">
             <h1 class="auth-title" style="color: #00ffcc;">DEV ПАНЕЛЬ</h1>
             
+            <button type="button" class="btn btn-primary" id="open-player-admin">Игроки</button>
             <button class="btn btn-dev" onclick="launchTest('index.html')">Остров (index)</button>
             <button class="btn btn-dev" onclick="launchTest('garden.html')">Огород (garden)</button>
             <button class="btn btn-dev" onclick="launchTest('gate.html')">Врата (gate)</button>
@@ -173,13 +174,53 @@
         </div>
     </div>
 
+    <div class="screen" id="screen-players">
+        <section class="auth-panel admin-players-panel" aria-labelledby="admin-players-title">
+            <header class="admin-players-header">
+                <button type="button" class="ui-icon-btn" onclick="switchScreen('screen-dev')" aria-label="К DEV-панели"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
+                <h1 class="auth-title" id="admin-players-title">Игроки</h1>
+            </header>
+            <form id="admin-player-search-form" class="admin-player-search" role="search">
+                <label class="ui-field">Имя или UID<input id="admin-player-search" type="search" maxlength="128" autocomplete="off"></label>
+                <button type="submit" class="ui-button">Найти</button>
+            </form>
+            <p id="admin-player-notice" class="admin-player-notice" role="status"></p>
+            <ul id="admin-player-list" class="admin-player-list"></ul>
+            <button type="button" class="ui-button" id="admin-player-more" hidden>Показать ещё</button>
+            <section id="admin-player-details" class="admin-player-details" aria-labelledby="admin-player-name" hidden>
+                <h2 id="admin-player-name"></h2>
+                <p id="admin-player-status"></p>
+                <p id="admin-player-uid" class="admin-player-uid"></p>
+                <form id="admin-player-prize" class="admin-player-prize">
+                    <label class="ui-field">Песчинки<input id="admin-prize-sand" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="0"></label>
+                    <label class="ui-field">XP<input id="admin-prize-xp" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="0"></label>
+                    <button type="submit" class="ui-button ui-button-primary">Выдать приз</button>
+                </form>
+                <div class="admin-player-actions">
+                    <button type="button" class="ui-button" id="admin-player-ban">Забанить</button>
+                    <button type="button" class="ui-button ui-button-danger" id="admin-player-remove">Удалить игрока</button>
+                </div>
+            </section>
+        </section>
+    </div>
+
+    <div class="screen" id="screen-blocked">
+        <div class="auth-panel">
+            <span class="ui-dialog-symbol" aria-hidden="true"><span class="ui-icon">lock</span></span>
+            <h1 class="auth-title" id="blocked-title"></h1>
+            <p class="auth-subtitle" id="blocked-description"></p>
+            <button type="button" class="btn btn-primary" id="check-player-access">Проверить доступ</button>
+            <button type="button" class="btn btn-guest" onclick="logoutDev()">Выйти</button>
+        </div>
+    </div>
+
 </div>
 
 <!-- ПОДКЛЮЧЕНИЕ FIREBASE -->
 <script type="module">
     import { doc, getDocFromServer, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
     import { signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-    import { auth, db, isMapAdmin } from './game-save.js?v=milestones-3';
+    import { auth, db, isMapAdmin, readPlayerModeration } from './game-save.js?v=player-admin-10';
     import { showNotice } from './ui/notice.js';
     import { AVATAR_IMAGES } from './game-progress.js?v=milestones-3';
     import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
@@ -238,7 +279,19 @@
         }
 
         try {
-            const admin = await isMapAdmin(user);
+            const moderation = await readPlayerModeration(user.uid);
+            if (auth.currentUser?.uid !== user.uid) return;
+            if (moderation) {
+                const removed = moderation.status === 'removed';
+                document.getElementById('blocked-title').textContent = removed ? 'Игрок удалён' : 'Доступ заблокирован';
+                document.getElementById('blocked-description').textContent = removed
+                    ? 'Сохранение этого игрока удалено.'
+                    : 'Администратор ограничил доступ к Game-Goom.';
+                document.getElementById('check-player-access').hidden = removed;
+                window.switchScreen('screen-blocked');
+                return;
+            }
+            const admin = await isMapAdmin(user, true);
             if (auth.currentUser?.uid !== user.uid) return;
             mapAdmin = admin;
             localStorage.setItem('userUid', user.uid);
@@ -262,6 +315,7 @@
             retry.onclick = () => displayPlayer(auth.currentUser);
         }
     }
+    document.getElementById('check-player-access').addEventListener('click', () => displayPlayer(auth.currentUser));
 
     window.loginGuest = function() {
         signInAnonymously(auth).catch(error => showNotice("Ошибка: " + error.message));
@@ -365,6 +419,17 @@
     };
 
     // --- 5. ФУНКЦИИ DEV ПАНЕЛИ ---
+    document.getElementById('open-player-admin').addEventListener('click', async () => {
+        if (!mapAdmin) return;
+        try {
+            const { openPlayerAdmin } = await import('./admin-players.js?v=player-admin-10');
+            await openPlayerAdmin();
+        } catch (error) {
+            console.error('Ошибка загрузки панели игроков:', error);
+            void showNotice('Панель игроков не загрузилась. Попробуйте ещё раз.');
+        }
+    });
+
     window.launchTest = function(url) {
         if (mapAdmin) window.location.replace(url);
     };
