@@ -4,6 +4,9 @@ const GATE_SPIN_COUNTS = Object.freeze([1, 2, 3, 4, 5, 10, 20]);
 export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
 export const XP_MILESTONE_SAND = 25;
 export const HOME_TREE_MAX_LEVEL = 19;
+export const BALLOON_UNLOCK_EPOCH = 5;
+export const BALLOON_SEARCH_COST = 250;
+const MAX_EXPLORATION_LEVEL = 10;
 const HOME_TREE_REPLANT_LEVEL = 10;
 const HOME_TREE_SAND_PER_LEVEL = 10;
 const HOME_TREE_UPGRADE_PER_LEVEL = 100;
@@ -36,9 +39,20 @@ export function nonNegativeInteger(value) {
     return Number.isSafeInteger(number) && number >= 0 ? number : 0;
 }
 
+export function mapExploration(epoch) {
+    const level = Math.min(MAX_EXPLORATION_LEVEL, Math.floor(nonNegativeInteger(epoch) / BALLOON_UNLOCK_EPOCH));
+    return { level, radiusX: 352 + level * 63, radiusY: 210 + level * 45 };
+}
+
+function isPlayerId(id) {
+    return typeof id === 'string' && id.length > 0 && id.length <= 128 && !id.includes('/');
+}
+
 export function normalizeSave(data) {
     const epochLevel = Math.max(1, nonNegativeInteger(data.epochLevel));
     const eventCollection = Array.isArray(data.eventCollection) ? data.eventCollection : [];
+    const discoveredPlayerIds = Array.isArray(data.discoveredPlayerIds)
+        ? [...new Set(data.discoveredPlayerIds.filter(isPlayerId))] : [];
     const commonEventYears = Array.isArray(data.commonEventYears)
         ? [...new Set(data.commonEventYears.filter(isCommonEventYear))] : [];
     const cardIds = new Set([...eventCollection.map(card => String(card?.id)), ...commonEventYears.map(commonCardId)]);
@@ -58,8 +72,18 @@ export function normalizeSave(data) {
         loginStreak: nonNegativeInteger(data.loginStreak),
         pendingPoints: nonNegativeInteger(data.pendingPoints),
         eventCollection,
+        discoveredPlayerIds,
         commonEventYears,
         unreadEventCardIds
+    };
+}
+
+export function discoverMapPlayer(data, id, { free = false } = {}) {
+    if (!data.homeSlotId || !mapExploration(data.epochLevel).level || !isPlayerId(id) ||
+        data.discoveredPlayerIds.includes(id) || (!free && data.sandCount < BALLOON_SEARCH_COST)) return null;
+    return {
+        discoveredPlayerIds: [...data.discoveredPlayerIds, id],
+        ...(free ? {} : { sandCount: data.sandCount - BALLOON_SEARCH_COST })
     };
 }
 

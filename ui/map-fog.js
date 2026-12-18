@@ -1,10 +1,4 @@
-export const BALLOON_UNLOCK_EPOCH = 5;
-const MAX_EXPLORATION_LEVEL = 10;
-
-export function mapExploration(epoch) {
-    const level = Math.min(MAX_EXPLORATION_LEVEL, Math.max(0, Math.floor((Number(epoch) || 0) / BALLOON_UNLOCK_EPOCH)));
-    return { level, radiusX: 320 + level * 58, radiusY: 230 + level * 56 };
-}
+export { BALLOON_UNLOCK_EPOCH, mapExploration } from '../game-progress.js?v=veyra-discovery-1';
 
 function repeatingNoise(size) {
     const samples = Float32Array.from({ length: size * size }, (_, index) => {
@@ -51,20 +45,32 @@ function fogTexture() {
     return tile;
 }
 
-function makeOpening({ x, y, radiusX, radiusY }) {
+function erodedOval(x, y, radiusX, radiusY, rotation, phase) {
     const outline = new Path2D();
-    const phase = ((x * 3 + y * 7) % 31) / 5;
+    const across = Math.cos(rotation);
+    const down = Math.sin(rotation);
     for (let step = 0; step < 120; step++) {
         const angle = step * (Math.PI * 2 / 120);
         const jagged = 1 + .058 * Math.sin(7 * angle + phase) + .043 * Math.sin(17 * angle + phase * 2) +
             .025 * Math.sin(29 * angle + phase) + .011 * Math.sin(57 * angle - phase);
-        const px = x + Math.cos(angle) * radiusX * jagged;
-        const py = y + Math.sin(angle) * radiusY * jagged;
+        const dx = Math.cos(angle) * radiusX * jagged;
+        const dy = Math.sin(angle) * radiusY * jagged;
+        const px = x + dx * across - dy * down;
+        const py = y + dx * down + dy * across;
         if (step === 0) outline.moveTo(px, py);
         else outline.lineTo(px, py);
     }
     outline.closePath();
-    return { x, y, radiusX, radiusY, outline };
+    return outline;
+}
+
+function makeOpening({ x, y, radiusX, radiusY, rotation = -.19 }) {
+    const phase = ((x * 3 + y * 7) % 31) / 5;
+    const outline = erodedOval(x, y, radiusX, radiusY, rotation, phase);
+    const shadow = erodedOval(x + 12, y + 15, radiusX + 40, radiusY + 35, rotation, phase + .6);
+    const extentX = Math.hypot((radiusX + 40) * Math.cos(rotation), (radiusY + 35) * Math.sin(rotation)) * 1.18 + 12;
+    const extentY = Math.hypot((radiusX + 40) * Math.sin(rotation), (radiusY + 35) * Math.cos(rotation)) * 1.18 + 15;
+    return { x, y, outline, shadow, extentX, extentY };
 }
 
 export function createMapFog(canvas) {
@@ -77,7 +83,8 @@ export function createMapFog(canvas) {
             openings = context ? sources.map(makeOpening) : [];
         },
         contains(x, y) {
-            return !context || openings.some(opening => context.isPointInPath(opening.outline, x, y));
+            return !context || openings.some(opening => Math.abs(x - opening.x) < opening.extentX &&
+                Math.abs(y - opening.y) < opening.extentY && context.isPointInPath(opening.outline, x, y));
         },
         draw(width, height, scale, originX, originY) {
             if (!context || !width || !height || !scale) return;
@@ -91,17 +98,20 @@ export function createMapFog(canvas) {
             const right = left + width / scale;
             const bottom = top + height / scale;
             context.setTransform(dpi * scale, 0, 0, dpi * scale, dpi * originX, dpi * originY);
+            const visible = openings.filter(({ x, y, extentX, extentY }) => x + extentX >= left &&
+                x - extentX <= right && y + extentY >= top && y - extentY <= bottom);
             context.fillStyle = texture || '#dfdace';
             context.fillRect(left - 1, top - 1, right - left + 2, bottom - top + 2);
+
+            const lowerLayer = new Path2D();
+            for (const { shadow } of visible) lowerLayer.addPath(shadow);
+            context.fillStyle = 'rgb(82 82 75 / 36%)';
+            context.fill(lowerLayer);
             context.globalCompositeOperation = 'destination-out';
             context.fillStyle = '#000';
-            context.shadowColor = 'rgb(0 0 0 / 65%)';
-            context.shadowBlur = dpi * 11;
-            for (const { x, y, radiusX, radiusY, outline } of openings) {
-                if (x + radiusX * 1.18 < left || x - radiusX * 1.18 > right ||
-                    y + radiusY * 1.18 < top || y - radiusY * 1.18 > bottom) continue;
-                context.fill(outline);
-            }
+            context.shadowColor = 'rgb(0 0 0 / 56%)';
+            context.shadowBlur = dpi * 10;
+            for (const { outline } of visible) context.fill(outline);
             context.resetTransform();
             context.globalCompositeOperation = 'source-over';
             context.shadowBlur = 0;

@@ -3,7 +3,7 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, homeTreeStage, homeTreeStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-archive-1';
+import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-discovery-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -108,11 +108,21 @@ export async function updateGameSave(reference, edit) {
         const data = normalizeSave(snapshot.data());
         const payout = settleHomeTree(data, now);
         const current = payout ? { ...data, ...payout } : data;
-        const patch = edit(current, now);
+        const patch = await edit(current, now, transaction);
         const updated = patch ? { ...current, ...patch } : current;
         const planting = !current.homeSlotId && patch?.homeSlotId ? settleHomeTree(updated, now) : null;
         if (payout || patch) transaction.update(reference, { ...payout, ...patch, ...planting });
         return { data: planting ? { ...updated, ...planting } : updated, changed: Boolean(patch) };
+    });
+}
+
+export function discoverPlayerHome(reference, playerId, expectedEpoch) {
+    return updateGameSave(reference, async (data, _now, transaction) => {
+        if (reference.id === playerId || data.epochLevel !== expectedEpoch) return null;
+        const patch = discoverMapPlayer(data, playerId, { free: reference.parent.id === 'adminTestSaves' });
+        if (!patch) return null;
+        const player = await transaction.get(doc(db, 'publicPlayers', playerId));
+        return player.exists() && nonNegativeInteger(player.data().homeSlotId) > 0 ? patch : null;
     });
 }
 
