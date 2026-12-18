@@ -54,15 +54,19 @@ test('manual upgrades preserve the current hour and reject stale levels or an in
     assert.equal(payout.homeTree.payoutLevel, 3);
 });
 
-test('the tree stops at level ten and still earns 100 sand for a full hour', () => {
+test('the tree can grow past level ten and stops at level nineteen', () => {
     const now = 1000;
     const data = normalizeSave({
-        homeSlotId: 7, sandCount: 1000, homeTree: { level: 9, paidThrough: now, payoutLevel: 9 }
+        homeSlotId: 7, sandCount: 2800, homeTree: { level: 10, paidThrough: now, payoutLevel: 10 }
     });
-    const upgraded = { ...data, ...upgradeHomeTree(data, 9, now) };
-    assert.deepEqual(homeTreeStatus(upgraded), { level: 10, income: 100, upgradeCost: 0 });
-    assert.equal(upgradeHomeTree(upgraded, 10, now), null);
-    assert.equal(settleHomeTree(upgraded, now + hour).sandCount, 200);
+    const upgraded = { ...data, ...upgradeHomeTree(data, 10, now) };
+    assert.deepEqual(homeTreeStatus(upgraded), { level: 11, income: 110, upgradeCost: 1100 });
+    assert.equal(settleHomeTree(upgraded, now + hour).sandCount, 1910);
+    const at18 = { ...upgraded, homeTree: { level: 18, paidThrough: now, payoutLevel: 18 } };
+    const at19 = { ...at18, ...upgradeHomeTree(at18, 18, now) };
+    assert.deepEqual(homeTreeStatus(at19), { level: 19, income: 190, upgradeCost: 0 });
+    assert.equal(upgradeHomeTree(at19, 19, now), null);
+    assert.equal(settleHomeTree(at19, now + hour).sandCount, 190);
 });
 
 test('a Gate spin charges the full price before any event bonus is awarded', () => {
@@ -292,7 +296,20 @@ test('epic and miraculous cards join the archive after the whole Gate reward is 
     const completed = recordMinigameScore(pending, '-1034', 'tower', 5);
     const reward = claimGateBatch({ ...pending, ...completed }, '42');
     assert.deepEqual(reward.eventCollection.map(({ id, rarity }) => [id, rarity]), [['-1034', 'epic'], ['7777', 'legendary']]);
-    assert.deepEqual(reward.unreadEventCardIds, ['-1034', '7777']);
+    assert.deepEqual(reward.unreadEventCardIds, ['common:42', '-1034', '7777']);
+});
+
+test('a common date is stored once and coexists with a rare event from the same year', () => {
+    const data = normalizeSave({
+        eventCollection: [{ id: '-1913', rarity: 'rare' }], unreadEventCardIds: ['-1913'],
+        pendingEventObj: { id: 'plain-date', rarity: 'common', cardId: '-1913' }, pendingPoints: 10
+    });
+    const result = claimEvent(data, 'plain-date');
+    assert.deepEqual(result.commonEventYears, [-1913]);
+    const updated = normalizeSave({ ...data, ...result });
+    assert.deepEqual(updated.unreadEventCardIds, ['-1913', 'common:-1913']);
+    assert.deepEqual(markEventCardsSeen(updated, ['common:-1913']), { unreadEventCardIds: ['-1913'] });
+    assert.equal(claimEvent({ ...updated, pendingEventObj: data.pendingEventObj, pendingPoints: 10 }, 'plain-date').commonEventYears, undefined);
 });
 
 test('legacy saves infer the minigame and fill missing gameplay data', () => {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>E'O'N - Вход</title>
+    <title>Veyra · Вход</title>
     <style>
         /* БАЗОВЫЙ СБРОС И ШРИФТЫ */
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -116,7 +116,7 @@
     <div class="screen" id="screen-auth">
         <div class="auth-panel">
             <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">hourglass_empty</span></span>
-            <h1 class="auth-title" onclick="secretDevTap()">E’O’N</h1>
+            <h1 class="auth-title" onclick="secretDevTap()">Veyra</h1>
             <p class="auth-subtitle">Лагерь Времени</p>
             <button class="btn btn-guest" onclick="loginGuest()"><span class="ui-icon" aria-hidden="true">person</span><span>Играть как гость</span></button>
             <button class="btn btn-google" onclick="loginGoogle()">
@@ -246,9 +246,9 @@
     import {
         adminTestSelected, auth, db, isMapAdmin, playerSaveLocation, readPlayerModeration,
         selectAdminTest, syncPublicProfile, updateGameSave
-    } from './game-save.js?v=admin-test-11';
+    } from './game-save.js?v=veyra-1';
     import { showNotice } from './ui/notice.js';
-    import { AVATAR_IMAGES, newPlayerSave, resetPlayerLevels } from './game-progress.js?v=admin-test-11';
+    import { AVATAR_IMAGES, newPlayerSave, resetPlayerLevels } from './game-progress.js?v=veyra-1';
     import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
 
     let finalAvatarFile = null;
@@ -322,7 +322,7 @@
                 document.getElementById('blocked-title').textContent = removed ? 'Игрок удалён' : 'Доступ заблокирован';
                 document.getElementById('blocked-description').textContent = removed
                     ? 'Сохранение этого игрока удалено.'
-                    : 'Администратор ограничил доступ к Game-Goom.';
+                    : 'Администратор ограничил доступ к Veyra.';
                 document.getElementById('check-player-access').hidden = removed;
                 window.switchScreen('screen-blocked');
                 return;
@@ -449,7 +449,7 @@
     document.getElementById('open-player-admin').addEventListener('click', async () => {
         if (!mapAdmin) return;
         try {
-            const { openPlayerAdmin } = await import('./admin-players.js?v=admin-test-11');
+            const { openPlayerAdmin } = await import('./admin-players.js?v=veyra-1');
             await openPlayerAdmin();
         } catch (error) {
             console.error('Ошибка загрузки панели игроков:', error);

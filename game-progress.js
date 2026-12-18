@@ -3,7 +3,7 @@ export const GATE_SPIN_COST = 15;
 const GATE_SPIN_COUNTS = Object.freeze([1, 2, 3, 4, 5, 10, 20]);
 export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
 export const XP_MILESTONE_SAND = 25;
-export const HOME_TREE_MAX_LEVEL = 10;
+export const HOME_TREE_MAX_LEVEL = 19;
 const HOME_TREE_SAND_PER_LEVEL = 10;
 const HOME_TREE_UPGRADE_PER_LEVEL = 100;
 const HOUR_MS = 60 * 60 * 1000;
@@ -38,7 +38,9 @@ export function nonNegativeInteger(value) {
 export function normalizeSave(data) {
     const epochLevel = Math.max(1, nonNegativeInteger(data.epochLevel));
     const eventCollection = Array.isArray(data.eventCollection) ? data.eventCollection : [];
-    const cardIds = new Set(eventCollection.map(card => String(card?.id)));
+    const commonEventYears = Array.isArray(data.commonEventYears)
+        ? [...new Set(data.commonEventYears.filter(isCommonEventYear))] : [];
+    const cardIds = new Set([...eventCollection.map(card => String(card?.id)), ...commonEventYears.map(commonCardId)]);
     const unread = Array.isArray(data.unreadEventCardIds) ? data.unreadEventCardIds : [];
     const unreadEventCardIds = [...new Set([...unread, data.lastCollectedCard]
         .filter(id => id != null)
@@ -55,8 +57,15 @@ export function normalizeSave(data) {
         loginStreak: nonNegativeInteger(data.loginStreak),
         pendingPoints: nonNegativeInteger(data.pendingPoints),
         eventCollection,
+        commonEventYears,
         unreadEventCardIds
     };
+}
+
+export const commonCardId = year => `common:${year}`;
+
+function isCommonEventYear(year) {
+    return Number.isSafeInteger(year) && year >= -4026 && year <= 2026 && year !== 0;
 }
 
 export function waterGarden(data, now) {
@@ -251,6 +260,12 @@ export function claimEvent(data, id) {
             rarity: event.rarity
         }];
         patch.unreadEventCardIds = [...new Set([...data.unreadEventCardIds, event.cardId])];
+        patch.lastCollectedCard = null;
+    }
+    const year = Number(event.cardId);
+    if (event.rarity === 'common' && isCommonEventYear(year) && !data.commonEventYears.includes(year)) {
+        patch.commonEventYears = [...data.commonEventYears, year];
+        patch.unreadEventCardIds = [...new Set([...data.unreadEventCardIds, commonCardId(year)])];
         patch.lastCollectedCard = null;
     }
     return patch;

@@ -69,7 +69,7 @@ service cloud.firestore {
         && data.epochLevel is int && data.epochLevel > 0
         && data.homeSlotId is int && data.homeSlotId >= 0
         && data.lastActiveAt is int && data.lastActiveAt >= 0
-        && treeLevel is int && treeLevel >= 1 && treeLevel <= 10;
+        && treeLevel is int && treeLevel >= 1 && treeLevel <= 19;
     }
 
     match /users/{uid} {

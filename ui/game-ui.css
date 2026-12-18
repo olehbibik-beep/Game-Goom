@@ -474,6 +474,11 @@ body.ui-camp #loading-screen { background: #fff; }
 .ui-hud .epoch-sand-counter .ui-count-label { color: var(--ui-muted); font-size: 11px; font-weight: 700; }
 .ui-hud .top-secondary-menu .ui-icon-btn { color: var(--ui-accent); --ui-icon-size: 20px; }
 .event-card-shortcut { position: relative; }
+.event-card-glyph { position: relative; display: block; width: 23px; height: 23px; }
+.event-card-glyph::before,
+.event-card-glyph::after { content: ''; position: absolute; width: 11px; height: 15px; border: 1.6px solid currentColor; border-radius: 2px; }
+.event-card-glyph::before { top: 3px; left: 3px; transform: rotate(-17deg); }
+.event-card-glyph::after { top: 4px; left: 8px; background: var(--ui-surface); transform: rotate(12deg); }
 .event-card-dot {
     position: absolute;
     inset: 7px 7px auto auto;
@@ -758,6 +763,7 @@ body.ui-camp #loading-screen { background: #fff; }
 }
 .gate-event-content > * { flex: 0 0 auto; margin-block: auto; }
 .gate-event-board { width: min(100%, 410px); }
+.gate-event-board:has(.is-dense) { width: min(100%, 340px); }
 
 .gate-card {
     --card-face: #30343b;
@@ -937,7 +943,10 @@ body.ui-camp #loading-screen { background: #fff; }
     width: min(100%, 200px);
 }
 .gate-result-card {
+    position: relative;
     display: grid;
+    aspect-ratio: 412 / 689;
+    overflow: hidden;
     grid-template-rows: auto 1fr auto;
     gap: 4px;
     min-width: 0;
@@ -952,6 +961,19 @@ body.ui-camp #loading-screen { background: #fff; }
     cursor: zoom-in;
     transition: transform var(--ui-fade);
 }
+.gate-card-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--card-face);
+    opacity: 0;
+    transform: rotateY(90deg);
+    transition: opacity .16s ease, transform .2s ease;
+}
+.gate-result-card.is-face-down > :not(.gate-card-back) { visibility: hidden; }
+.gate-result-card.is-face-down .gate-card-back { opacity: 1; transform: none; }
 .gate-result-card:focus-visible { outline-color: #fffef9; }
 @media (hover: hover) {
     .gate-result-card:hover { transform: translateY(-2px); }
@@ -1008,7 +1030,7 @@ body.ui-camp #loading-screen { background: #fff; }
     .ui-icon-btn, .ui-button, .ui-shell .floating-tooltip, .ui-hover-tip, .ui-avatar-option, .ui-avatar-mark,
     .ui-hud :is(.top-avatar-action, .level-badge, .ui-xp-track .progress-fill),
     .ui-camp :is(.modal-overlay, .daily-modal),
-    .ui-gate :is(.gate-result-card, .gate-spin-cycle) { transition: none; }
+    .ui-gate :is(.gate-result-card, .gate-spin-cycle, .gate-card-back) { transition: none; }
     .ui-native-dialog[open], .ui-camp .level-illustration-overlay img, .gate-event-preview,
     .gate-event-preview.is-spotlight, .gate-result-grid > .is-arriving { animation: none; }
     .gate-burst { display: none; }

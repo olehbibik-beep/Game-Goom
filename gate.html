@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Врата Времени</title>
+    <title>Veyra · Врата Времени</title>
     <style>
         /* СБРОС И БАЗОВЫЕ НАСТРОЙКИ */
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=gate-reveal-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -176,7 +176,7 @@
     <div class="bottom-menu">
         <div class="menu-side-group" style="justify-content: flex-start; padding-left: 10px;">
             <button type="button" class="square-btn ui-icon-btn event-card-shortcut" id="gate-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
-                <span class="ui-icon" aria-hidden="true">style</span><span class="event-card-dot" aria-hidden="true" hidden></span>
+                <span class="event-card-glyph" aria-hidden="true"></span><span class="event-card-dot" aria-hidden="true" hidden></span>
             </button>
         </div>
         
@@ -240,13 +240,16 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=admin-test-11';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-1';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
-        } from './game-progress.js?v=gate-reveal-1';
+        } from './game-progress.js?v=veyra-1';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
+        import { cardBacks } from './ui/card-art.js?v=veyra-1';
+
+        Object.values(cardBacks).forEach(source => { new Image().src = source; });
 
 
         let spinCount = 1;
@@ -633,6 +636,7 @@
                 card.type = 'button';
                 card.disabled = Boolean(pageReveal);
                 card.className = 'gate-card gate-result-card';
+                card.classList.toggle('is-face-down', Boolean(pageReveal));
                 card.dataset.rarity = result.rarity || 'common';
                 card.setAttribute('aria-controls', 'event-preview');
                 const [rarity, symbol] = rarityLabels[result.rarity] || rarityLabels.common;
@@ -668,7 +672,11 @@
                     accessibleLabel.push(sand.textContent);
                 }
                 card.setAttribute('aria-label', accessibleLabel.join(', '));
-                card.append(cover, title, reward);
+                const back = document.createElement('img');
+                back.className = 'gate-card-back';
+                back.alt = '';
+                back.src = cardBacks[result.rarity] || cardBacks.common;
+                card.append(cover, title, reward, back);
                 card.addEventListener('click', () => showEventPreview(result, points, card));
                 item.append(card);
                 return item;
@@ -699,12 +707,16 @@
             const item = eventResults.children[index];
             item.classList.remove('is-unrevealed');
             item.classList.add('is-arriving');
-            if (event.rarity === 'epic' || event.rarity === 'legendary') {
-                showEventPreview(event, points, null, true);
-                return;
-            }
-            if (!reducedMotion.matches) gameAudio.play(event.rarity === 'rare' ? 'rare' : 'card');
-            revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 155);
+            if (!reducedMotion.matches) gameAudio.play('card');
+            revealTimer = setTimeout(() => {
+                item.firstElementChild.classList.remove('is-face-down');
+                if (event.rarity === 'epic' || event.rarity === 'legendary') {
+                    showEventPreview(event, points, null, true);
+                    return;
+                }
+                if (!reducedMotion.matches && event.rarity === 'rare') gameAudio.play('rare');
+                revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 100);
+            }, reducedMotion.matches ? 0 : 255);
         }
 
         function showGateResults() {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Лагерь Времени</title>
+    <title>Veyra · Лагерь Времени</title>
     <style>
         /* СБРОС И БАЗОВЫЕ НАСТРОЙКИ (APPLE STYLE) */
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -383,7 +383,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=gate-reveal-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -518,7 +518,7 @@
                 <span class="notification-dot" data-daily-indicator aria-hidden="true"></span>
             </button>
             <button type="button" class="ui-icon-btn event-card-shortcut" id="event-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
-                <span class="ui-icon" aria-hidden="true">style</span><span class="event-card-dot" aria-hidden="true" hidden></span>
+                <span class="event-card-glyph" aria-hidden="true"></span><span class="event-card-dot" aria-hidden="true" hidden></span>
             </button>
             <button type="button" class="ui-icon-btn" onclick="openRatingModal()" aria-label="Рейтинг эпох" title="Рейтинг эпох"><span class="ui-icon" aria-hidden="true">emoji_events</span></button>
             <button type="button" class="ui-icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"><span class="ui-icon" aria-hidden="true">settings</span></button>
@@ -619,8 +619,8 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=admin-test-11';
-        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, nonNegativeInteger, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=admin-test-11';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-1';
+        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, nonNegativeInteger, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=veyra-1';
         import { showNotice } from './ui/notice.js';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
@@ -1667,8 +1667,8 @@
         }
         function getHomeImageForLevel(level, open = false) {
             const epoch = Number(level);
-            const stage = [20, 15, 10, 5].find(firstLevel => epoch >= firstLevel) ?? 1;
-            return `home${open ? 'open' : ''}${stage}.png?v=home-stages-1`;
+            const stage = epoch >= 5 ? Math.min(45, Math.floor(epoch / 5) * 5) : 1;
+            return `home${open ? 'open' : ''}${stage}.png?v=veyra-1`;
         }
         function getLastActiveTime(value) {
             if (typeof value?.toMillis === 'function') return value.toMillis();
@@ -2232,10 +2232,13 @@
         const treeSpriteWidth = 1034;
         const treeSpriteHeight = 727;
         const treeSpriteBounds = [
-            [328, 465, 676, 679], [328, 381, 677, 679], [329, 291, 677, 679],
+            [284, 470, 710, 698], [328, 381, 677, 679], [329, 291, 677, 679],
             [329, 212, 677, 680], [330, 186, 676, 680], [330, 198, 678, 680],
             [323, 150, 678, 681], [305, 128, 728, 690], [288, 106, 762, 695],
-            [189, 6, 823, 725]
+            [189, 6, 823, 725],
+            [284, 466, 711, 698], [284, 375, 711, 698], [284, 297, 711, 698],
+            [284, 243, 711, 698], [284, 206, 711, 698], [284, 173, 711, 698],
+            [283, 158, 711, 698], [274, 134, 711, 698], [271, 125, 726, 698]
         ];
 
         function createHomeTreePlot(interactive) {
@@ -2253,7 +2256,8 @@
         function renderHomeTreeSprite(plot, savedLevel) {
             const level = Math.min(HOME_TREE_MAX_LEVEL, nonNegativeInteger(savedLevel) || 1);
             const sprite = plot.firstElementChild;
-            const source = `strom${level}.png`;
+            const stage = level <= 10 ? level : `${level - 9}b`;
+            const source = `strom${stage}.png?v=veyra-1`;
             if (sprite.getAttribute('src') === source) return;
             const [left, top, right, bottom] = treeSpriteBounds[level - 1];
             sprite.style.clipPath = `inset(${100 * top / treeSpriteHeight}% ${100 * (treeSpriteWidth - right) / treeSpriteWidth}% ${100 * (treeSpriteHeight - bottom) / treeSpriteHeight}% ${100 * left / treeSpriteWidth}%)`;
