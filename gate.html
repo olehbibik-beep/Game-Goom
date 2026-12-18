@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-rust-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -248,6 +248,7 @@
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
+        import { dissolveCardBack } from './ui/card-dissolve.js?v=veyra-rust-1';
 
         Object.values(cardBacks).forEach(source => { new Image().src = source; });
 
@@ -297,6 +298,9 @@
             return spark;
         }));
         const cardsPerPage = 10;
+        const closedCardTime = 440;
+        const dissolveTime = 790;
+        const timeBetweenCards = 140;
         let resultsOffset = 0;
         let resultCards = [];
         let previewTrigger = null;
@@ -689,7 +693,7 @@
             eventOverlay.removeAttribute('aria-labelledby');
             eventAction.disabled = Boolean(pageReveal);
             (pageReveal ? eventOverlay : eventAction).focus({ preventScroll: true });
-            if (pageReveal) revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 80);
+            if (pageReveal) revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : timeBetweenCards);
         }
 
         function revealNextCard() {
@@ -708,15 +712,19 @@
             item.classList.remove('is-unrevealed');
             item.classList.add('is-arriving');
             if (!reducedMotion.matches) gameAudio.play('card');
-            revealTimer = setTimeout(() => {
-                item.firstElementChild.classList.remove('is-face-down');
+            revealTimer = setTimeout(async () => {
+                const card = item.firstElementChild;
+                const dissolve = reducedMotion.matches ? null : dissolveCardBack(card.querySelector('.gate-card-back'), dissolveTime);
+                card.classList.remove('is-face-down');
+                await dissolve;
+                if (!item.isConnected || eventOverlay.hidden || isLeavingGate) return;
                 if (event.rarity === 'epic' || event.rarity === 'legendary') {
                     showEventPreview(event, points, null, true);
                     return;
                 }
                 if (!reducedMotion.matches && event.rarity === 'rare') gameAudio.play('rare');
-                revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 100);
-            }, reducedMotion.matches ? 0 : 255);
+                revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : timeBetweenCards);
+            }, reducedMotion.matches ? 0 : closedCardTime);
         }
 
         function showGateResults() {
@@ -766,7 +774,7 @@
             if (spotlight) {
                 eventAction.disabled = true;
                 eventOverlay.focus({ preventScroll: true });
-                revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 155);
+                revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : timeBetweenCards);
             } else {
                 (previewTrigger || eventAction).focus({ preventScroll: true });
             }
