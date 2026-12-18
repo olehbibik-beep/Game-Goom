@@ -47,6 +47,11 @@
 .ui-login .btn-google { background: #edf2e9; }
 .ui-login .btn-danger { color: var(--ui-danger); }
 .ui-login .btn-dev { color: var(--ui-accent); }
+.ui-login #dev-test-mode[aria-pressed="true"] { background: var(--ui-sage); }
+.dev-screen-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.dev-window-checks { text-align: left; }
+.dev-window-checks summary { padding: 8px 0; color: var(--ui-accent); font-size: 13px; font-weight: 800; cursor: pointer; }
+.dev-window-checks[open] .dev-screen-links { margin-bottom: 4px; }
 
 .ui-login .admin-players-panel {
     display: grid;

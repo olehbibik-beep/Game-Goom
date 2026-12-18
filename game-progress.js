@@ -16,6 +16,20 @@ export function avatarImage(value) {
     return AVATAR_IMAGES.includes(value) ? value : DEFAULT_AVATAR;
 }
 
+export function newPlayerSave(avatar) {
+    return {
+        avatar: avatarImage(avatar),
+        sandCount: 150,
+        epochLevel: 1,
+        currentXP: 0,
+        targetXP: 50,
+        loginStreak: 0,
+        lastClaimDate: null,
+        gardenWaterUsed: 0,
+        lastHarvestTime: null
+    };
+}
+
 export function nonNegativeInteger(value) {
     const number = Number(value);
     return Number.isSafeInteger(number) && number >= 0 ? number : 0;
@@ -94,16 +108,26 @@ export function settleHomeTree(data, now) {
     };
 }
 
-export function upgradeHomeTree(data, expectedLevel, now) {
+export function upgradeHomeTree(data, expectedLevel, now, { free = false } = {}) {
     const { level, upgradeCost } = homeTreeStatus(data);
-    if (level !== expectedLevel || !upgradeCost || data.sandCount < upgradeCost) return null;
+    if (level !== expectedLevel || !upgradeCost || (!free && data.sandCount < upgradeCost)) return null;
     const paidThrough = nonNegativeInteger(data.homeTree?.paidThrough) || now;
     const payoutLevel = paidThrough < now
         ? Math.min(level, nonNegativeInteger(data.homeTree?.payoutLevel) || level)
         : level + 1;
     return {
-        sandCount: data.sandCount - upgradeCost,
+        ...(free ? {} : { sandCount: data.sandCount - upgradeCost }),
         homeTree: { level: level + 1, paidThrough, payoutLevel }
+    };
+}
+
+export function resetPlayerLevels(data, now) {
+    return {
+        epochLevel: 1,
+        currentXP: 0,
+        targetXP: 50,
+        levelIllustrationsShown: {},
+        ...(data.homeSlotId ? { homeTree: { level: 1, paidThrough: now, payoutLevel: 1 } } : {})
     };
 }
 
@@ -112,7 +136,7 @@ export function eventMinigame({ rarity, desc, minigame }) {
     if (rarity !== 'epic') return null;
     const description = String(desc || '').toLowerCase();
     if (description.includes('строительств')) return 'tower';
-    return description.includes('воцарени') || description.includes('цар') ? 'crown' : null;
+    return description.includes('воцарени') || description.includes('цар') || description.includes('правлени') ? 'crown' : null;
 }
 
 export function gateSpinRarity(roll) {
@@ -126,20 +150,20 @@ export function availableGateSpinCounts(sandCount) {
     return GATE_SPIN_COUNTS.filter(count => count * GATE_SPIN_COST <= sandCount);
 }
 
-export function commitGateSpins(data, outcomes) {
+export function commitGateSpins(data, outcomes, { free = false } = {}) {
     if (data.pendingPoints > 0 || data.pendingGateBatch?.remaining?.length) {
         throw new Error('Сначала завершите текущие события.');
     }
     const count = outcomes.length;
     if (!GATE_SPIN_COUNTS.includes(count)) throw new Error('Такое количество вращений недоступно.');
     const cost = GATE_SPIN_COST * count;
-    if (data.sandCount < cost) throw new Error('Недостаточно песчинок времени.');
+    if (!free && data.sandCount < cost) throw new Error('Недостаточно песчинок времени.');
     const [first, ...remaining] = outcomes.map(({ event, points, bonus }) => ({
         event: { ...event, sandBonus: bonus },
         points
     }));
     const patch = {
-        sandCount: data.sandCount - cost,
+        ...(free ? {} : { sandCount: data.sandCount - cost }),
         pendingEventObj: first.event,
         pendingPoints: first.points
     };

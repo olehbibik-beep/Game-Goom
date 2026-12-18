@@ -271,8 +271,8 @@
             position: absolute;
             inset: 0;
             border-radius: 50%;
-            background: conic-gradient(#fff0b0, #fff0b054 65deg, #fff0b042 155deg, #fff0b0 183deg, #fff0b054 248deg, #fff0b042 330deg, #fff0b0);
-            mask-image: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            background: conic-gradient(#fffbea, #ffeab6be 65deg, #ffdb8d9c 155deg, #fffbea 183deg, #ffeab6be 248deg, #ffdb8d9c 330deg, #fffbea);
+            mask-image: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
             animation: own-home-ring-rotate 6s linear infinite;
         }
         @keyframes own-home-ring-rotate { to { transform: rotate(1turn); } }
@@ -367,7 +367,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=white-clouds-9">
+    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -599,8 +599,8 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=player-admin-10';
-        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, nonNegativeInteger, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=home-tree-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=admin-test-11';
+        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, nonNegativeInteger, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=admin-test-11';
         import { showNotice } from './ui/notice.js';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
@@ -748,6 +748,7 @@
         let userUid;
         let userDocRef;
         let mapAdmin = false;
+        let testMode = false;
         const worldDocRef = doc(db, 'world', 'map');
         window.worldLayout = {};
 
@@ -805,8 +806,9 @@
                 if (!data) return;
                 userUid = player.user.uid;
                 userDocRef = player.reference;
+                testMode = player.testMode;
                 window.gameData = await initializeProfile(data);
-                mapAdmin = await isMapAdmin(player.user);
+                mapAdmin = !testMode && await isMapAdmin(player.user);
             } catch (error) {
                 console.error('Ошибка загрузки сохранения:', error);
                 showLoadError(loading, loadDataFromCloud);
@@ -842,9 +844,27 @@
             requestAnimationFrame(() => {
                 const travelTime = revealMapAtHome();
                 setTimeout(() => {
-                    if (!isLeavingMap) showLevelIllustration(window.gameData.epochLevel);
+                    if (!isLeavingMap && !openCampTestPreview()) showLevelIllustration(window.gameData.epochLevel);
                 }, travelTime + 160);
             });
+        }
+
+        function openCampTestPreview() {
+            if (!testMode) return false;
+            const preview = new URLSearchParams(window.location.search).get('preview');
+            const previews = {
+                profile: window.editUserName,
+                settings: window.openSettingsModal,
+                daily: window.openDailyModal,
+                rating: window.openRatingModal,
+                home: () => ownHomeTarget()?.click(),
+                tree: () => homeTreePlot?.click(),
+                clock: window.toggleClockTowerMenu,
+                epoch: () => displayLevelIllustration(window.gameData.epochLevel >= 10 ? 10 : 1)
+            };
+            if (!Object.hasOwn(previews, preview)) return false;
+            previews[preview]();
+            return true;
         }
 
         function showLevelIllustration(level) {
@@ -856,14 +876,17 @@
             const key = String(milestone);
             if (window.gameData.levelIllustrationsShown[key] || ![1, 10].includes(milestone)) return;
             window.gameData.levelIllustrationsShown[key] = true;
+            displayLevelIllustration(milestone);
+            void updateDoc(userDocRef, { ['levelIllustrationsShown.' + key]: true })
+                .catch(error => console.error('Ошибка сохранения иллюстрации:', error));
+        }
+
+        function displayLevelIllustration(milestone) {
             const overlay = document.getElementById('level-illustration-overlay');
             const image = document.getElementById('level-illustration-img');
-            if (!overlay || !image) return;
             image.src = `${milestone}l.png`;
             image.onerror = () => overlay.classList.remove('show');
             overlay.classList.add('show');
-            void updateDoc(userDocRef, { ['levelIllustrationsShown.' + key]: true })
-                .catch(error => console.error('Ошибка сохранения иллюстрации:', error));
             setTimeout(hideLevelIllustration, 5000);
         }
 
@@ -2354,12 +2377,13 @@
             document.getElementById('home-tree-level').textContent = `Уровень ${level} из ${HOME_TREE_MAX_LEVEL}`;
             document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
             document.getElementById('home-tree-actions').hidden = !upgradeCost;
-            const insufficient = window.gameData.sandCount < upgradeCost;
+            const insufficient = !testMode && window.gameData.sandCount < upgradeCost;
             const label = upgradingHomeTree ? 'Сохраняем…' : `Улучшить до ${level + 1}-го уровня`;
             document.getElementById('home-tree-funds').hidden = !insufficient;
             document.getElementById('home-tree-upgrade-label').textContent = label;
             document.getElementById('home-tree-price-value').textContent = upgradeCost;
-            homeTreeUpgrade.setAttribute('aria-label', upgradingHomeTree ? label : `${label} за ${upgradeCost} песчинок`);
+            document.getElementById('home-tree-price').hidden = testMode;
+            homeTreeUpgrade.setAttribute('aria-label', testMode || upgradingHomeTree ? label : `${label} за ${upgradeCost} песчинок`);
             homeTreeUpgrade.disabled = upgradingHomeTree || syncingHomeTree || insufficient;
         }
 
@@ -2387,7 +2411,9 @@
             homeTreeNote.hidden = true;
             renderHomeTree();
             try {
-                const result = await updateGameSave(userDocRef, (data, now) => upgradeHomeTree(data, expectedLevel, now));
+                const result = await updateGameSave(userDocRef, (data, now) =>
+                    upgradeHomeTree(data, expectedLevel, now, { free: testMode })
+                );
                 window.gameData = result.data;
                 updateUI();
                 if (result.changed) {
@@ -2472,7 +2498,7 @@
             
             document.getElementById('settings-level').innerText = window.gameData.epochLevel || 1;
             document.getElementById('level-display').innerText = window.gameData.epochLevel || 1;
-            document.getElementById('sand-display').innerText = window.gameData.sandCount || 0;
+            document.getElementById('sand-display').innerText = testMode ? '∞' : window.gameData.sandCount || 0;
             renderHomeTree();
             renderXpProgress(window.gameData);
             updateBuildingBadges();
@@ -2587,17 +2613,27 @@
         };
         
         function renderDaysGrid() {
-            let g = document.getElementById('days-grid'); g.innerHTML = '';
-            let today = new Date().toDateString(); let can = (window.gameData.lastClaimDate !== today);
-            let cur = window.gameData.loginStreak % 7;
-            for (let i = 0; i < 7; i++) {
-                let c = document.createElement('div'); c.className = 'day-card';
-                c.innerHTML = `<div class="day-title">День ${i + 1}</div><div class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_empty</span>${dailyRewards[i]}</div>`;
-                if (i < cur) c.classList.add('claimed'); else if (i === cur) { if (can) c.classList.add('active'); else c.classList.add('claimed'); }
-                g.appendChild(c);
-            }
-            let b = document.getElementById('claim-btn');
-            if (can) { b.disabled = false; b.innerText = "Забрать награду"; } else { b.disabled = true; b.innerText = "Приходите завтра"; }
+            const grid = document.getElementById('days-grid');
+            const { lastClaimDate, loginStreak } = window.gameData;
+            const available = lastClaimDate !== new Date().toDateString();
+            const days = dailyRewards.length;
+            const claimedCount = loginStreak % days || (!available && loginStreak ? days : 0);
+            grid.replaceChildren(...dailyRewards.map((sand, index) => {
+                const card = document.createElement('div');
+                const claimed = index < claimedCount;
+                card.className = 'day-card';
+                card.classList.toggle('claimed', claimed);
+                card.classList.toggle('active', available && index === claimedCount);
+                card.innerHTML = `<div class="day-title">День ${index + 1}</div><div class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_empty</span>${sand}</div>`;
+                if (claimed) {
+                    card.setAttribute('role', 'group');
+                    card.setAttribute('aria-label', `День ${index + 1}, получено ${sand} песчинок`);
+                }
+                return card;
+            }));
+            const button = document.getElementById('claim-btn');
+            button.disabled = !available;
+            button.textContent = available ? 'Забрать награду' : 'Приходите завтра';
         }
         let claimingDaily = false;
         window.claimDailyReward = async function() {

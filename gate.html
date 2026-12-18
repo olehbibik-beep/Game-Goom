@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=white-clouds-9">
+    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -237,11 +237,11 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=player-admin-10';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=admin-test-11';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
-        } from './game-progress.js?v=player-admin-10';
+        } from './game-progress.js?v=admin-test-11';
         import { renderXpProgress } from './ui/xp-progress.js';
 
         // ==========================================
@@ -332,6 +332,7 @@
 
         let spinCount = 1;
         let userDocRef;
+        let testMode = false;
         let isResolvingEvent = false;
 
         let currentRotation1 = 0; let currentRotation2 = 0; let currentRotation3 = 0;
@@ -347,8 +348,9 @@
         const sandDisplay = document.getElementById('sand-display');
         const spinCycle = document.getElementById('gate-spin-cycle');
         const spinCostText = btn.querySelector('.cost-text');
+        const affordableSpins = () => availableGateSpinCounts(testMode ? Infinity : window.gameData.sandCount);
         spinCycle.addEventListener('click', () => {
-            const choices = availableGateSpinCounts(window.gameData.sandCount);
+            const choices = affordableSpins();
             spinCount = choices.find(count => count > spinCount) ?? choices[0] ?? 1;
             updateSpinControls();
         });
@@ -460,6 +462,7 @@
                 const data = await readGameSave(player.reference);
                 if (!data) return;
                 userDocRef = player.reference;
+                testMode = player.testMode;
                 window.gameData = data;
                 if (!data.pendingPoints && data.pendingGateBatch) {
                     const result = await updateGameSave(userDocRef, saved =>
@@ -488,6 +491,18 @@
                     });
                     window.gameData = result.data;
                 }
+                if (testMode && new URLSearchParams(location.search).get('preview') === 'results' &&
+                    !window.gameData.pendingPoints) {
+                    const examples = [
+                        { event: createEvent(-227, '', 'common'), points: 10, bonus: 0 },
+                        { event: createEvent(-3791, eventsDatabase['-3791'], 'rare'), points: 30, bonus: 0 },
+                        { event: createEvent(-1034, specialEventsDatabase['-1034'], 'epic'), points: 100, bonus: 30 },
+                        { event: createEvent(7777, 'Тайное послание Хранителя Времени найдено!', 'legendary'), points: 500, bonus: 100 }
+                    ];
+                    const result = await updateGameSave(userDocRef, saved => saved.pendingPoints
+                        ? null : commitGateSpins(saved, examples, { free: true }));
+                    window.gameData = result.data;
+                }
                 updateUI();
                 loading.style.display = 'none';
                 setTimeout(() => {
@@ -508,19 +523,19 @@
         }
 
         function updateUI() {
-            sandDisplay.innerText = window.gameData.sandCount || 0;
+            sandDisplay.innerText = testMode ? '∞' : window.gameData.sandCount || 0;
             levelText.innerText = window.gameData.epochLevel || 1;
             renderXpProgress(window.gameData);
             updateSpinControls();
         }
 
         function updateSpinControls() {
-            const choices = availableGateSpinCounts(window.gameData.sandCount);
+            const choices = affordableSpins();
             if (!btn.disabled && !choices.includes(spinCount)) spinCount = 1;
             spinCycle.hidden = btn.disabled || choices.length === 0;
             spinCycle.disabled = choices.length < 2;
             spinCycle.textContent = '×' + spinCount;
-            const cost = GATE_SPIN_COST * spinCount;
+            const cost = testMode ? 0 : GATE_SPIN_COST * spinCount;
             spinCycle.setAttribute('aria-label', '×' + spinCount + ' за ' + cost + ' песчинок. Переключить число вращений.');
             spinCostText.textContent = cost;
             btn.setAttribute('aria-label', 'Запустить Врата ×' + spinCount + ' за ' + cost + ' песчинок');
@@ -847,7 +862,7 @@
             updateSpinControls();
             const outcomes = Array.from({ length: spinCount }, rollEvent);
             try {
-                const result = await updateGameSave(userDocRef, data => commitGateSpins(data, outcomes));
+                const result = await updateGameSave(userDocRef, data => commitGateSpins(data, outcomes, { free: testMode }));
                 window.gameData = result.data;
                 updateUI();
             } catch (error) {

@@ -93,8 +93,8 @@
         .btn-danger { background-color: #1c1d1e; color: #ff0055; border: 1px solid #ff0055; margin-top: 10px; }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
-    <link rel="stylesheet" href="ui/screens.css?v=player-admin-10">
+    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
+    <link rel="stylesheet" href="ui/screens.css?v=admin-test-11">
 </head>
 <body class="ui-shell ui-frame ui-login">
 
@@ -162,14 +162,37 @@
     <!-- ЭКРАН 5: ПАНЕЛЬ РАЗРАБОТЧИКА -->
     <div class="screen" id="screen-dev">
         <div class="auth-panel">
-            <h1 class="auth-title" style="color: #00ffcc;">DEV ПАНЕЛЬ</h1>
+            <h1 class="auth-title">DEV-панель</h1>
             
             <button type="button" class="btn btn-primary" id="open-player-admin">Игроки</button>
-            <button class="btn btn-dev" onclick="launchTest('index.html')">Остров (index)</button>
-            <button class="btn btn-dev" onclick="launchTest('garden.html')">Огород (garden)</button>
-            <button class="btn btn-dev" onclick="launchTest('gate.html')">Врата (gate)</button>
+            <button type="button" class="btn btn-dev" id="dev-test-mode" aria-pressed="false">Тестовый режим</button>
+            <div class="dev-screen-links">
+                <button type="button" class="btn btn-dev" onclick="launchTest('index.html')">Карта</button>
+                <button type="button" class="btn btn-dev" onclick="launchTest('garden.html')">Огород</button>
+                <button type="button" class="btn btn-dev" onclick="launchTest('gate.html')">Врата</button>
+                <button type="button" class="btn btn-dev" onclick="launchTest('library.html')">Библиотека</button>
+            </div>
+            <details class="dev-window-checks">
+                <summary>Проверка окон и мини-игр</summary>
+                <div class="dev-screen-links" id="dev-preview-links">
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=profile">Профиль города</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=settings">Настройки</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=daily">Ежедневные награды</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=rating">Рейтинг</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=home">Свой дом</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=tree">Дерево времени</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=clock">Часы времени</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="index.html?preview=epoch">Иллюстрация эпохи</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="garden.html?preview=sprout">Росток в огороде</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="library.html?preview=archive">Картотека</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="gate.html?preview=results">Карточки Врат</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="tower.html?preview=1">Мини-игра «Башня»</button>
+                    <button type="button" class="btn btn-dev" data-preview-url="crown.html?preview=1">Мини-игра «Корона»</button>
+                </div>
+            </details>
             
-            <button class="btn btn-danger" onclick="resetSave()">Удалить сохранение</button>
+            <button type="button" class="btn btn-dev" id="dev-reset-levels">Сбросить свои уровни</button>
+            <button class="btn btn-danger" onclick="resetSave()">Удалить основное сохранение</button>
             <button class="btn btn-guest" onclick="logoutDev()" style="margin-top: 5px;">Выйти</button>
         </div>
     </div>
@@ -220,14 +243,26 @@
 <script type="module">
     import { doc, getDocFromServer, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
     import { signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-    import { auth, db, isMapAdmin, readPlayerModeration } from './game-save.js?v=player-admin-10';
+    import {
+        adminTestSelected, auth, db, isMapAdmin, playerSaveLocation, readPlayerModeration,
+        selectAdminTest, syncPublicProfile, updateGameSave
+    } from './game-save.js?v=admin-test-11';
     import { showNotice } from './ui/notice.js';
-    import { AVATAR_IMAGES } from './game-progress.js?v=milestones-3';
+    import { AVATAR_IMAGES, newPlayerSave, resetPlayerLevels } from './game-progress.js?v=admin-test-11';
     import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
 
     let finalAvatarFile = null;
     let currentUserUid = null;
     let mapAdmin = false;
+    const devTestMode = document.getElementById('dev-test-mode');
+    const devResetLevels = document.getElementById('dev-reset-levels');
+
+    function renderDevTestMode() {
+        const enabled = adminTestSelected(currentUserUid);
+        devTestMode.setAttribute('aria-pressed', String(enabled));
+        devTestMode.textContent = enabled ? 'Тестовый режим · ∞ песчинок' : 'Включить тестовый режим';
+        devResetLevels.textContent = enabled ? 'Сбросить тестовые уровни' : 'Сбросить свои уровни';
+    }
 
     // --- УПРАВЛЕНИЕ ЭКРАНАМИ (МГНОВЕННОЕ) ---
     window.switchScreen = function(screenId) {
@@ -273,6 +308,7 @@
         const retry = document.getElementById('btn-retry-profile');
         retry.hidden = true;
         if (!user) {
+            selectAdminTest(null, false);
             localStorage.removeItem('userUid');
             window.switchScreen('screen-auth');
             return;
@@ -296,6 +332,7 @@
             mapAdmin = admin;
             localStorage.setItem('userUid', user.uid);
             if (admin) {
+                renderDevTestMode();
                 window.switchScreen('screen-dev');
                 return;
             }
@@ -392,17 +429,7 @@
         btn.innerText = "Создание...";
         btn.disabled = true;
 
-        const startData = {
-            avatar: finalAvatarFile, 
-            sandCount: 150, 
-            epochLevel: 1, 
-            currentXP: 0, 
-            targetXP: 50, 
-            loginStreak: 0, 
-            lastClaimDate: null, 
-            gardenWaterUsed: 0, 
-            lastHarvestTime: null
-        };
+        const startData = newPlayerSave(finalAvatarFile);
 
         try {
             const reference = doc(db, 'users', currentUserUid);
@@ -422,7 +449,7 @@
     document.getElementById('open-player-admin').addEventListener('click', async () => {
         if (!mapAdmin) return;
         try {
-            const { openPlayerAdmin } = await import('./admin-players.js?v=player-admin-10');
+            const { openPlayerAdmin } = await import('./admin-players.js?v=admin-test-11');
             await openPlayerAdmin();
         } catch (error) {
             console.error('Ошибка загрузки панели игроков:', error);
@@ -433,6 +460,43 @@
     window.launchTest = function(url) {
         if (mapAdmin) window.location.replace(url);
     };
+
+    devTestMode.addEventListener('click', () => {
+        if (!mapAdmin) return;
+        selectAdminTest(currentUserUid, !adminTestSelected(currentUserUid));
+        renderDevTestMode();
+    });
+
+    document.getElementById('dev-preview-links').addEventListener('click', event => {
+        const url = event.target.closest('button[data-preview-url]')?.dataset.previewUrl;
+        if (!mapAdmin || !url) return;
+        selectAdminTest(currentUserUid, true);
+        window.launchTest(url);
+    });
+
+    devResetLevels.addEventListener('click', async () => {
+        const user = auth.currentUser;
+        if (!mapAdmin || !user) return;
+        const test = adminTestSelected(user.uid);
+        const target = test ? 'тестовом сохранении' : 'основном сохранении';
+        const confirmed = await showNotice(`Вернуть эпоху и дерево к первому уровню в ${target}? Текущий XP обнулится.`, {
+            title: 'Сброс уровней', confirmLabel: 'Сбросить', cancelLabel: 'Отмена'
+        });
+        if (!confirmed || auth.currentUser?.uid !== user.uid || adminTestSelected(user.uid) !== test) return;
+        devResetLevels.disabled = true;
+        try {
+            const save = await playerSaveLocation(user);
+            if (save.testMode !== test || !await isMapAdmin(user)) throw new Error('Проверьте доступ администратора.');
+            await updateGameSave(save.reference, resetPlayerLevels);
+            await syncPublicProfile(save.reference);
+            void showNotice('Эпоха и дерево сброшены до первого уровня.');
+        } catch (error) {
+            console.error('Ошибка сброса уровней:', error);
+            void showNotice('Уровни не сбросились. Проверьте сохранение и попробуйте ещё раз.');
+        } finally {
+            devResetLevels.disabled = false;
+        }
+    });
 
     window.resetSave = async function() {
         if (!mapAdmin || !currentUserUid) return;

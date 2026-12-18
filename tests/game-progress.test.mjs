@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
-    homeTreeStatus, pendingGateMinigame, recordMinigameScore, settleHomeTree, upgradeHomeTree, waterGarden
+    homeTreeStatus, pendingGateMinigame, recordMinigameScore, resetPlayerLevels, settleHomeTree, upgradeHomeTree, waterGarden
 } from '../game-progress.js';
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
@@ -75,6 +75,34 @@ test('a Gate spin charges the full price before any event bonus is awarded', () 
     assert.throws(() => commitGateSpins({ ...data, sandCount: 14 }, outcomes), /Недостаточно/);
     const earned = claimEvent({ ...data, ...patch, pendingEventObj: { ...patch.pendingEventObj, minigameCompleted: true } }, 'spin-1');
     assert.equal(earned.sandCount, 160);
+});
+
+test('test spins and tree upgrades run without debiting a save', () => {
+    const now = 1000;
+    const save = normalizeSave({
+        sandCount: 0, homeSlotId: 7, homeTree: { level: 1, paidThrough: now, payoutLevel: 1 }
+    });
+    const rolls = Array.from({ length: 20 }, (_, id) => ({ event: { id }, points: 10, bonus: 0 }));
+    assert.throws(() => commitGateSpins(save, rolls), /Недостаточно/);
+    const spin = commitGateSpins(save, rolls, { free: true });
+    assert.equal(spin.sandCount, undefined);
+    assert.equal(spin.pendingGateBatch.total, 20);
+    assert.equal(upgradeHomeTree(save, 1, now), null);
+    const upgraded = upgradeHomeTree(save, 1, now, { free: true });
+    assert.equal(upgraded.sandCount, undefined);
+    assert.equal(upgraded.homeTree.level, 2);
+});
+
+test('level reset keeps the rest of the save and starts the tree at the first level', () => {
+    const now = 1000;
+    const save = normalizeSave({
+        epochLevel: 7, currentXP: 41, targetXP: 350, sandCount: 180, homeSlotId: 7,
+        homeTree: { level: 3, paidThrough: 500, payoutLevel: 3 }, eventCollection: [{ id: '-1913' }]
+    });
+    const reset = { ...save, ...resetPlayerLevels(save, now) };
+    assert.deepEqual([reset.epochLevel, reset.currentXP, reset.targetXP, reset.sandCount], [1, 0, 50, 180]);
+    assert.deepEqual(reset.homeTree, { level: 1, paidThrough: now, payoutLevel: 1 });
+    assert.deepEqual(reset.eventCollection, save.eventCollection);
 });
 
 test('Gate thresholds allocate 85%, 10%, 4.5% and 0.5% to the four rarities', () => {
@@ -253,6 +281,7 @@ test('new cards accumulate and opening the archive does not clear a later reward
 test('legacy saves infer the minigame and fill missing gameplay data', () => {
     assert.equal(eventMinigame({ rarity: 'epic', desc: 'Начало строительства' }), 'tower');
     assert.equal(eventMinigame({ rarity: 'epic', desc: 'Воцарение' }), 'crown');
+    assert.equal(eventMinigame({ rarity: 'epic', desc: 'Начало правления Соломона' }), 'crown');
     assert.equal(eventMinigame({ rarity: 'rare', desc: 'Воцарение' }), null);
     assert.equal(normalizeSave({ epochLevel: 6 }).targetXP, 300);
     assert.equal(normalizeSave({}).gardenWaterUsed, 0);

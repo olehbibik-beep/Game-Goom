@@ -3,7 +3,7 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, homeTreeStatus, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=home-tree-1';
+import { avatarImage, homeTreeStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=admin-test-11';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -34,6 +34,30 @@ export async function readPlayerModeration(uid) {
     return snapshot.data() ?? null;
 }
 
+const adminTestKey = 'goom:admin-test-user';
+
+export function adminTestSelected(uid) {
+    return !!uid && sessionStorage.getItem(adminTestKey) === uid;
+}
+
+export function selectAdminTest(uid, enabled) {
+    if (enabled && uid) sessionStorage.setItem(adminTestKey, uid);
+    else sessionStorage.removeItem(adminTestKey);
+}
+
+export async function playerSaveLocation(user) {
+    const testMode = adminTestSelected(user.uid) && await isMapAdmin(user);
+    const reference = doc(db, testMode ? 'adminTestSaves' : 'users', user.uid);
+    if (testMode && !(await getDocFromServer(reference)).exists()) {
+        await runTransaction(db, async transaction => {
+            if (!(await transaction.get(reference)).exists()) {
+                transaction.set(reference, { ...newPlayerSave(), userName: 'Тестовый игрок' });
+            }
+        });
+    }
+    return { reference, testMode };
+}
+
 let moderationListener;
 export async function activePlayer() {
     await auth.authStateReady();
@@ -52,7 +76,17 @@ export async function activePlayer() {
             window.location.replace('login.html');
         }
     }, error => console.error('Ошибка проверки доступа к игре:', error));
-    return { user, reference: doc(db, 'users', user.uid) };
+    const location = await playerSaveLocation(user);
+    if (location.testMode && !document.getElementById('admin-test-return')) {
+        const link = document.createElement('a');
+        link.id = 'admin-test-return';
+        link.className = 'admin-test-return';
+        link.href = 'login.html';
+        link.textContent = 'DEV';
+        link.setAttribute('aria-label', 'Вернуться в панель тестирования');
+        (document.getElementById('game-frame') || document.body).append(link);
+    }
+    return { user, ...location };
 }
 
 export async function readGameSave(reference) {
@@ -106,6 +140,7 @@ export function publicPlayerProfile(data) {
 }
 
 export async function syncPublicProfile(reference) {
+    if (reference.parent.id !== 'users') return;
     try {
         const profile = doc(db, 'publicPlayers', reference.id);
         await runTransaction(db, async transaction => {

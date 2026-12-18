@@ -101,6 +101,10 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/users/$(uid));
     }
 
+    match /adminTestSaves/{uid} {
+      allow get, create, update: if isOwner(uid) && isAdmin();
+    }
+
     match /world/map {
       allow read: if canPlay();
       allow write: if isAdmin();

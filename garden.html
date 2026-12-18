@@ -96,7 +96,7 @@
         .tree-alert button { background: #a6ff4d; color: #000; border: none; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css">
+    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
     <link rel="stylesheet" href="ui/screens.css">
 </head>
 <body class="ui-shell ui-frame ui-garden">
@@ -146,7 +146,7 @@
 </div>
 
 <script type="module">
-    import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=player-admin-10';
+    import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=admin-test-11';
     import { waterGarden } from './game-progress.js';
 
     const button = document.getElementById('water-btn');
@@ -176,6 +176,7 @@
             gameData = data;
             status.textContent = '';
             updateUI();
+            if (player.testMode && new URLSearchParams(location.search).get('preview') === 'sprout') showTreeAlert();
         } catch (error) {
             console.error('Ошибка загрузки огорода:', error);
             showLoadError(status, loadGarden);
@@ -202,10 +203,7 @@
                 const seed = document.getElementById('seed');
                 seed.classList.add('pulse');
                 setTimeout(() => seed.classList.remove('pulse'), 300);
-                if (gameData.gardenWaterUsed % 7 === 0) {
-                    treeAlert.classList.add('show');
-                    treeAlert.querySelector('button').focus();
-                }
+                if (gameData.gardenWaterUsed % 7 === 0) showTreeAlert();
             }
         } catch (error) {
             console.error('Ошибка сохранения полива:', error);
@@ -216,6 +214,12 @@
             if (treeAlert.classList.contains('show')) button.disabled = true;
         }
     };
+
+    function showTreeAlert() {
+        treeAlert.classList.add('show');
+        button.disabled = true;
+        treeAlert.querySelector('button').focus();
+    }
 
     window.closeAlert = function() {
         treeAlert.classList.remove('show');
