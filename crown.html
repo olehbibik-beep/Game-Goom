@@ -148,8 +148,8 @@
         .auto-start-text { color: #dcb254; font-size: 14px; font-weight: bold; margin-bottom: 10px; animation: pulse-text 1s infinite alternate; }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-folds-1">
-    <link rel="stylesheet" href="ui/screens.css">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-icons-1">
 </head>
 <body class="ui-shell ui-minigame ui-crown">
 
@@ -220,6 +220,7 @@
         let activeItem = null;
 
         const itemSymbols = {
+            crown: 'crown',
             goldApple: 'nutrition',
             goldRing: 'diamond',
             goldSun: 'sunny',
@@ -233,7 +234,6 @@
         function decorateItem(element, type) {
             if (type === 'crown') {
                 element.classList.add('is-crown');
-                return;
             }
             const icon = document.createElement('span');
             icon.className = 'ui-icon';

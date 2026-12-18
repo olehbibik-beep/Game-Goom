@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-folds-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -166,7 +166,7 @@
                 <button class="center-gear-btn" id="spinButton" type="button" onclick="payAndSpin(event)" aria-label="Запустить Врата за 15 песчинок" disabled>
                     <span class="cost-overlay">
                         <span class="ui-icon" aria-hidden="true">auto_awesome</span>
-                        <span class="cost-caption"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span class="cost-text">15</span></span>
+                        <span class="cost-caption"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span class="cost-text">15</span></span>
                     </span>
                 </button>
             </div>
@@ -176,14 +176,14 @@
     <div class="bottom-menu">
         <div class="menu-side-group" style="justify-content: flex-start; padding-left: 10px;">
             <button type="button" class="square-btn ui-icon-btn event-card-shortcut" id="gate-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
-                <span class="event-card-glyph" aria-hidden="true"></span><span class="event-card-dot" aria-hidden="true" hidden></span>
+                <span class="ui-icon" aria-hidden="true">playing_cards</span><span class="event-card-dot" aria-hidden="true" hidden></span>
             </button>
         </div>
         
         <!-- Песчинки (ty.png) и счетчик -->
         <div class="center-sand-wrapper" id="boy-wrapper">
             <div class="boy-sand-counter ui-hover-hint ui-hover-hint-up" id="sand-counter-ui" tabindex="0" aria-describedby="sand-hint">
-                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display" aria-live="polite" aria-atomic="true">0</span>
+                <span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="sand-display" aria-live="polite" aria-atomic="true">0</span>
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Вращение стоит 15 песчинок.</span>
             </div>
             <button type="button" class="gate-spin-cycle" id="gate-spin-cycle" aria-label="Количество вращений" hidden>×1</button>
@@ -675,7 +675,7 @@
                     const icon = document.createElement('span');
                     icon.className = 'ui-icon';
                     icon.setAttribute('aria-hidden', 'true');
-                    icon.textContent = 'hourglass_empty';
+                    icon.textContent = 'hourglass_full';
                     sand.append(icon, '+' + bonus);
                     reward.append(sand);
                     accessibleLabel.push(`+${bonus} песчинок`);

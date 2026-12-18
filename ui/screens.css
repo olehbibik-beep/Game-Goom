@@ -41,8 +41,11 @@
     font-weight: 800;
     line-height: 1.25;
 }
-.ui-login .btn .ui-icon { --ui-icon-size: 19px; }
-.ui-login :is(.btn-guest, .btn-primary) { background: var(--ui-accent); color: #fffef8; }
+.ui-login :is(.btn-guest, .btn-primary) {
+    background: var(--ui-accent);
+    color: var(--ui-surface);
+    --ui-icon-color: var(--ui-surface);
+}
 .ui-login .btn-email { background: transparent; color: var(--ui-accent); }
 .ui-login .btn-google { background: #edf2e9; }
 .ui-login .btn-danger { color: var(--ui-danger); }
@@ -268,11 +271,11 @@
     box-shadow: var(--ui-shadow);
 }
 .ui-garden .info-box span { color: var(--ui-muted); font-weight: 750; }
-.ui-garden .info-box .ui-icon { display: inline-flex; color: var(--ui-accent); }
+.ui-garden .info-box .ui-icon { color: var(--ui-glyph); }
 .ui-garden .info-box strong { color: var(--ui-ink); font-size: 15px; }
-.ui-garden .layer { gap: 5px; border-bottom: 0; color: #fffdf2; text-transform: none; letter-spacing: .03em; --ui-icon-size: 16px; }
-.ui-garden .layer-7 { background: linear-gradient(#d5e7db, #83a48d); color: #203d31; }
-.ui-garden .layer-6 { background: #9c7854; color: #211b13; }
+.ui-garden .layer { gap: 5px; border-bottom: 0; color: #fffdf2; text-transform: none; letter-spacing: .03em; --ui-icon-size: 12px; --ui-icon-color: var(--ui-surface); }
+.ui-garden .layer-7 { background: linear-gradient(#d5e7db, #83a48d); color: #203d31; --ui-icon-color: var(--ui-glyph); }
+.ui-garden .layer-6 { background: #9c7854; color: #211b13; --ui-icon-color: var(--ui-glyph); }
 .ui-garden .layer-5 { background: #825944; }
 .ui-garden .layer-4 { background: #674b39; }
 .ui-garden .layer-3 { background: #503c32; }
@@ -292,7 +295,7 @@
     font-size: 14px;
 }
 .ui-garden .water-btn:disabled { background: #e4e6dd; color: var(--ui-muted); filter: none; }
-.ui-garden .drops-count { display: flex; align-items: center; gap: 5px; padding: 5px 11px; background: var(--ui-honey); color: var(--ui-gold); box-shadow: var(--ui-shadow); font-size: 12px; --ui-icon-size: 16px; }
+.ui-garden .drops-count { display: flex; align-items: center; gap: 5px; padding: 5px 11px; background: var(--ui-honey); color: var(--ui-gold); box-shadow: var(--ui-shadow); font-size: 12px; --ui-icon-size: 13px; }
 .ui-garden #garden-status:not(:empty) { padding: 8px 10px; border-radius: 12px; background: var(--ui-surface); color: var(--ui-danger); font-size: 13px; line-height: 1.4; text-align: center; }
 
 /* Minigames keep their playfields and share the same controls and results. */
@@ -309,7 +312,7 @@
     color: var(--ui-ink);
     box-shadow: var(--ui-shadow);
 }
-.ui-minigame .minigame-ui-top .mg-title { display: flex; align-items: center; gap: 6px; padding-left: 4px; color: var(--ui-ink); font-size: clamp(13px, 4vw, 19px); font-weight: 800; text-shadow: none; --ui-icon-size: 19px; }
+.ui-minigame .minigame-ui-top .mg-title { display: flex; align-items: center; gap: 6px; padding-left: 4px; color: var(--ui-ink); font-size: clamp(13px, 4vw, 19px); font-weight: 800; text-shadow: none; }
 .ui-minigame .mg-score, .ui-minigame .ui-timer { padding: 6px 10px; border: 0; border-radius: 12px; background: var(--ui-sage); color: var(--ui-accent); font-size: 13px; text-shadow: none; }
 .ui-minigame .mg-result {
     width: min(calc(100% - 28px), 385px);
@@ -344,7 +347,7 @@
 }
 .ui-crown .start-instruction h1 { margin-bottom: 5px; color: var(--ui-ink); font-size: clamp(19px, 6vw, 26px); font-weight: 800; letter-spacing: -.04em; }
 .ui-crown .start-instruction p { color: var(--ui-muted); font-size: 14px; }
-.ui-crown .ui-timer { display: flex; gap: 5px; align-items: center; border: 0; background: var(--ui-surface); box-shadow: var(--ui-shadow); --ui-icon-size: 18px; }
+.ui-crown .ui-timer { display: flex; gap: 5px; align-items: center; border: 0; background: var(--ui-surface); box-shadow: var(--ui-shadow); --ui-icon-size: 14px; }
 .ui-crown .game-item,
 .ui-crown .flying-crown {
     display: grid;
@@ -352,9 +355,8 @@
     border: 0;
     border-radius: 17px;
     background: #e4eae0;
-    color: #30533e;
     filter: none;
-    --ui-icon-size: 34px;
+    --ui-icon-size: 23px;
 }
 .ui-crown :is(.game-item, .flying-crown).is-crown {
     background: #fbecd2;
@@ -362,11 +364,4 @@
 
 @media (prefers-reduced-motion: reduce) {
     .ui-minigame .mg-result.show { animation: none; }
-}
-.ui-crown :is(.game-item, .flying-crown).is-crown::before {
-    content: '';
-    width: 30px;
-    height: 25px;
-    background: #8d5b22;
-    clip-path: polygon(0 14%, 25% 44%, 50% 4%, 75% 44%, 100% 14%, 87% 91%, 13% 91%);
 }

@@ -368,7 +368,7 @@
             transform: translateX(-50%);
             color: var(--ui-glyph);
             filter: drop-shadow(0 1px 2px #fff9);
-            --ui-icon-size: 22px;
+            --ui-icon-size: 15px;
         }
         .other-player-home-card .home-balloon {
             left: calc(50% + var(--home-balloon-left));
@@ -384,56 +384,56 @@
         }
         #balloon-search-actions[hidden], #balloon-search-price[hidden] { display: none; }
         #balloon-search {
-            flex: 0 0 64px;
-            height: 60px;
+            flex: 0 0 44px;
+            height: 44px;
             padding: 0;
-            background: var(--ui-accent);
-            color: white;
+            background: #e4e9e1;
+            color: var(--ui-glyph);
         }
         #balloon-search.is-used {
-            background: #e7e8e5;
-            color: #646a65;
+            background: #f0f0ec;
+            color: #777b77;
             opacity: 1;
         }
         .balloon-binoculars {
             position: relative;
             display: flex;
             justify-content: space-between;
-            width: 36px;
-            height: 26px;
+            width: 16px;
+            height: 12px;
         }
         .balloon-binoculars::before {
             content: '';
             position: absolute;
-            top: 10px;
-            left: 11px;
-            width: 14px;
-            height: 5px;
-            border-radius: 3px;
+            top: 4px;
+            left: 4px;
+            width: 8px;
+            height: 2px;
+            border-radius: 1px;
             background: currentColor;
         }
         .balloon-binoculars span {
             position: relative;
             align-self: flex-end;
-            width: 15px;
-            height: 15px;
-            border: 2px solid currentColor;
+            width: 7px;
+            height: 7px;
+            border: 1.5px solid currentColor;
             border-radius: 50%;
         }
         .balloon-binoculars span::before {
             content: '';
             position: absolute;
-            bottom: 10px;
-            left: 2px;
-            width: 8px;
-            height: 13px;
-            border-radius: 4px 4px 1px 1px;
+            bottom: 4px;
+            left: 1px;
+            width: 3px;
+            height: 6px;
+            border-radius: 2px 2px 1px 1px;
             background: currentColor;
             transform: skewX(-11deg);
         }
         .balloon-binoculars span:last-child::before { transform: skewX(11deg); }
         .balloon-search-caption { display: grid; gap: 5px; }
-        #balloon-search-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 16px; }
+        #balloon-search-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 13px; }
         #balloon-search-state, #balloon-search-note, #balloon-search-price { font-size: .85rem; color: var(--ui-muted); }
         #balloon-search-state:empty { display: none; }
         #balloon-search-note { margin: 10px 0 0; }
@@ -451,7 +451,7 @@
         .home-tree-summary strong { color: var(--ui-ink); font-size: 17px; }
         #home-tree-note, #home-tree-funds, #home-tree-plant-offer { margin: 12px 0 0; }
         #home-tree-upgrade { width: 100%; justify-content: space-between; }
-        #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 16px; }
+        #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 13px; }
         .other-player-home-card { position: absolute; width: var(--home-width); aspect-ratio: 1034 / 727; transform: translate(-50%, calc(var(--home-ground-y) - 100%)); pointer-events: auto; cursor: pointer; }
         .other-player-home { pointer-events: auto; }
         #player-home-panel { position: absolute; left: 0; top: 0; z-index: 11001; display: none; align-items: center; gap: 0; max-width: min(88vw, 280px); box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: 6px; background: rgba(28,29,30,0.94); color: #eee; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.2; font-weight: 400; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transform: translate(-50%, 0); pointer-events: none; }
@@ -490,7 +490,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-folds-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -583,7 +583,7 @@
             <span class="ui-icon" aria-hidden="true">home</span>
         </button>
         <button id="time-tower-indicator" class="map-target-indicator" type="button" aria-label="Перейти к часам времени" title="Перейти к часам времени" onclick="window.centerOnClockTower?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <span class="ui-icon" aria-hidden="true">hourglass_empty</span>
+            <span class="ui-icon" aria-hidden="true">hourglass_full</span>
             <span id="time-tower-indicator-distance"></span>
         </button>
         <div id="player-home-panel" role="status" aria-live="polite">
@@ -618,7 +618,7 @@
                 <img src="boy1.png" class="boy-avatar" id="player-avatar-main" alt="" onerror="this.style.display='none'">
             </button>
             <div class="epoch-sand-counter ui-hover-hint" tabindex="0" aria-describedby="sand-hint">
-                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span>
+                <span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="sand-display">0</span>
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Их можно тратить во Вратах.</span>
             </div>
             <button type="button" class="ui-icon-btn" id="daily-rewards-button" onclick="openDailyModal()" aria-label="Ежедневные награды" aria-haspopup="dialog" aria-controls="daily-overlay" title="Ежедневные награды">
@@ -626,7 +626,7 @@
                 <span class="notification-dot" data-daily-indicator aria-hidden="true"></span>
             </button>
             <button type="button" class="ui-icon-btn event-card-shortcut" id="event-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
-                <span class="event-card-glyph" aria-hidden="true"></span><span class="event-card-dot" aria-hidden="true" hidden></span>
+                <span class="ui-icon" aria-hidden="true">playing_cards</span><span class="event-card-dot" aria-hidden="true" hidden></span>
             </button>
             <button type="button" class="ui-icon-btn" onclick="openRatingModal()" aria-label="Рейтинг эпох" title="Рейтинг эпох"><span class="ui-icon" aria-hidden="true">emoji_events</span></button>
             <button type="button" class="ui-icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"><span class="ui-icon" aria-hidden="true">settings</span></button>
@@ -699,7 +699,7 @@
             <div class="ui-native-actions" id="home-tree-actions">
                 <button class="ui-button ui-button-primary" id="home-tree-upgrade" type="button">
                     <span id="home-tree-upgrade-label"></span>
-                    <span id="home-tree-price" aria-hidden="true"><span class="ui-icon">hourglass_empty</span><span id="home-tree-price-value"></span></span>
+                    <span id="home-tree-price" aria-hidden="true"><span class="ui-icon">hourglass_full</span><span id="home-tree-price-value"></span></span>
                 </button>
             </div>
         </div>
@@ -716,7 +716,7 @@
                 </button>
                 <div class="balloon-search-caption">
                     <strong>Поиск людей</strong>
-                    <span id="balloon-search-price"><span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="balloon-search-cost"></span></span>
+                    <span id="balloon-search-price"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="balloon-search-cost"></span></span>
                     <span id="balloon-search-state" role="status"></span>
                 </div>
             </div>
@@ -2842,7 +2842,7 @@
                 card.className = 'day-card';
                 card.classList.toggle('claimed', claimed);
                 card.classList.toggle('active', active);
-                card.innerHTML = `<span class="day-title">День ${index + 1}</span><span class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_empty</span>${sand}</span>`;
+                card.innerHTML = `<span class="day-title">День ${index + 1}</span><span class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_full</span>${sand}</span>`;
                 if (active) {
                     card.type = 'button';
                     card.disabled = claimingDaily;
