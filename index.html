@@ -342,7 +342,7 @@
             font-size: 13px;
         }
         .home-tree-summary strong { color: var(--ui-ink); font-size: 17px; }
-        #home-tree-note, #home-tree-funds { margin: 12px 0 0; }
+        #home-tree-note, #home-tree-funds, #home-tree-plant-offer { margin: 12px 0 0; }
         #home-tree-upgrade { width: 100%; justify-content: space-between; }
         #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 16px; }
         .other-player-home-card { position: absolute; width: var(--home-width); aspect-ratio: 1034 / 727; transform: translate(-50%, calc(var(--home-ground-y) - 100%)); pointer-events: auto; cursor: pointer; }
@@ -591,6 +591,7 @@
                 <strong id="home-tree-level"></strong>
                 <span id="home-tree-income"></span>
             </div>
+            <p id="home-tree-plant-offer" hidden>Дерево выросло. Посади новый росток, чтобы начать стадию 1b.</p>
             <p id="home-tree-note" aria-live="polite" hidden></p>
             <p id="home-tree-funds" hidden>Недостаточно песчинок для улучшения.</p>
             <div class="ui-native-actions" id="home-tree-actions">
@@ -619,8 +620,11 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-1';
-        import { avatarImage, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL, homeTreeStatus, nonNegativeInteger, settleHomeTree, upgradeHomeTree } from './game-progress.js?v=veyra-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-archive-1';
+        import {
+            avatarImage, canPlantNextHomeTree, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL,
+            homeTreeStage, homeTreeStatus, nonNegativeInteger, plantNextHomeTree, settleHomeTree, upgradeHomeTree
+        } from './game-progress.js?v=veyra-archive-1';
         import { showNotice } from './ui/notice.js';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
@@ -1939,7 +1943,7 @@
                     const playerName = String(player.userName || player.username || player.name || `Игрок ${userSnap.id.slice(0, 6)}`);
                     const playerLevel = Number(player.epochLevel) || 1;
                     const treePlot = createHomeTreePlot(false);
-                    renderHomeTreeSprite(treePlot, player.homeTreeLevel);
+                    renderHomeTreeSprite(treePlot, player.homeTreeLevel, player.homeTreeReplanted === true);
                     const showPlayerHome = async event => {
                         event.stopPropagation();
                         if (hasMovedMap) return;
@@ -1951,7 +1955,7 @@
                             console.error(`Could not refresh presence for player ${userSnap.id}.`, error);
                         }
                         if (hasMovedMap) return;
-                        renderHomeTreeSprite(treePlot, latestPlayer.homeTreeLevel);
+                        renderHomeTreeSprite(treePlot, latestPlayer.homeTreeLevel, latestPlayer.homeTreeReplanted === true);
                         const activeAt = getLastActiveTime(latestPlayer.lastActiveAt);
                         const age = Date.now() - activeAt;
                         const isOnline = Number.isFinite(activeAt) && age >= -30000 && age < 120000;
@@ -2253,13 +2257,13 @@
             return plot;
         }
 
-        function renderHomeTreeSprite(plot, savedLevel) {
+        function renderHomeTreeSprite(plot, savedLevel, replanted) {
             const level = Math.min(HOME_TREE_MAX_LEVEL, nonNegativeInteger(savedLevel) || 1);
             const sprite = plot.firstElementChild;
-            const stage = level <= 10 ? level : `${level - 9}b`;
-            const source = `strom${stage}.png?v=veyra-1`;
+            const stage = homeTreeStage(level, replanted);
+            const source = `strom${stage === '1b' ? '1' : stage}.png?v=veyra-1`;
             if (sprite.getAttribute('src') === source) return;
-            const [left, top, right, bottom] = treeSpriteBounds[level - 1];
+            const [left, top, right, bottom] = treeSpriteBounds[stage === '1b' ? 0 : level - 1];
             sprite.style.clipPath = `inset(${100 * top / treeSpriteHeight}% ${100 * (treeSpriteWidth - right) / treeSpriteWidth}% ${100 * (treeSpriteHeight - bottom) / treeSpriteHeight}% ${100 * left / treeSpriteWidth}%)`;
             sprite.src = source;
         }
@@ -2267,22 +2271,27 @@
         function renderHomeTree() {
             const { level, income, upgradeCost } = homeTreeStatus(window.gameData);
             if (!level) return;
+            const replanted = window.gameData.homeTree?.replanted === true;
+            const stage = homeTreeStage(level, replanted);
+            const offerPlanting = canPlantNextHomeTree(window.gameData);
             if (homeTreePlot) {
-                const label = `Дерево времени, уровень ${level}`;
+                const label = `Дерево времени, уровень ${stage}`;
                 homeTreePlot.title = label;
                 homeTreePlot.setAttribute('aria-label', label);
-                renderHomeTreeSprite(homeTreePlot, level);
+                renderHomeTreeSprite(homeTreePlot, level, replanted);
             }
-            document.getElementById('home-tree-level').textContent = `Уровень ${level} из ${HOME_TREE_MAX_LEVEL}`;
+            document.getElementById('home-tree-level').textContent = `Уровень ${stage}`;
             document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
-            document.getElementById('home-tree-actions').hidden = !upgradeCost;
+            document.getElementById('home-tree-plant-offer').hidden = !offerPlanting;
+            document.getElementById('home-tree-actions').hidden = !offerPlanting && !upgradeCost;
             const insufficient = !testMode && window.gameData.sandCount < upgradeCost;
-            const label = upgradingHomeTree ? 'Сохраняем…' : `Улучшить до ${level + 1}-го уровня`;
+            const action = offerPlanting ? 'Посадить новое дерево' : `Улучшить до уровня ${homeTreeStage(level + 1)}`;
+            const label = upgradingHomeTree ? 'Сохраняем…' : action;
             document.getElementById('home-tree-funds').hidden = !insufficient;
             document.getElementById('home-tree-upgrade-label').textContent = label;
             document.getElementById('home-tree-price-value').textContent = upgradeCost;
-            document.getElementById('home-tree-price').hidden = testMode;
-            homeTreeUpgrade.setAttribute('aria-label', testMode || upgradingHomeTree ? label : `${label} за ${upgradeCost} песчинок`);
+            document.getElementById('home-tree-price').hidden = testMode || offerPlanting;
+            homeTreeUpgrade.setAttribute('aria-label', testMode || offerPlanting || upgradingHomeTree ? label : `${label} за ${upgradeCost} песчинок`);
             homeTreeUpgrade.disabled = upgradingHomeTree || syncingHomeTree || insufficient;
         }
 
@@ -2305,13 +2314,14 @@
 
         homeTreeUpgrade.addEventListener('click', async () => {
             if (upgradingHomeTree || syncingHomeTree) return;
+            const planting = canPlantNextHomeTree(window.gameData);
             const expectedLevel = homeTreeStatus(window.gameData).level;
             upgradingHomeTree = true;
             homeTreeNote.hidden = true;
             renderHomeTree();
             try {
                 const result = await updateGameSave(userDocRef, (data, now) =>
-                    upgradeHomeTree(data, expectedLevel, now, { free: testMode })
+                    planting ? plantNextHomeTree(data, now) : upgradeHomeTree(data, expectedLevel, now, { free: testMode })
                 );
                 window.gameData = result.data;
                 updateUI();
@@ -2323,8 +2333,8 @@
                     homeTreeNote.hidden = false;
                 }
             } catch (error) {
-                console.error('Ошибка улучшения дерева:', error);
-                homeTreeNote.textContent = 'Не удалось сохранить улучшение. Попробуйте ещё раз.';
+                console.error('Ошибка сохранения дерева:', error);
+                homeTreeNote.textContent = 'Не удалось сохранить дерево. Попробуйте ещё раз.';
                 homeTreeNote.hidden = false;
             } finally {
                 upgradingHomeTree = false;

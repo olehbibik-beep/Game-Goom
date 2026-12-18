@@ -15,10 +15,9 @@
         .library-top { display: flex; align-items: center; gap: 10px; }
         .library-title { flex: 1; margin: 0; }
         .library-grid { flex: 1; min-height: 0; display: grid; align-content: start; align-items: start; overflow-y: auto; scrollbar-width: thin; }
-        .library-card img { display: block; width: 100%; object-fit: contain; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-archive-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-archive-1">
 </head>
 <body class="ui-shell ui-library">
     <main class="library">
@@ -36,33 +35,53 @@
                 <h1 class="library-title">Годы и карточки</h1>
                 <div class="library-count" id="library-count" aria-label="Найдено карточек">0/0</div>
             </header>
+            <label class="library-sort">
+                <span>Редкость</span>
+                <select id="library-rarity">
+                    <option value="all">Все карточки</option>
+                    <option value="legendary">Чудесные</option>
+                    <option value="epic">Эпические</option>
+                    <option value="rare">Редкие</option>
+                    <option value="common">Обычные</option>
+                </select>
+            </label>
             <section class="library-grid" id="library-grid" aria-label="Карточки событий"></section>
-            <nav class="library-pages" id="library-pages" aria-label="Страницы картотеки" hidden>
-                <button type="button" class="ui-icon-btn" id="library-prev" aria-label="Предыдущая страница"><span class="ui-icon" aria-hidden="true">chevron_left</span></button>
-                <span id="library-page-number" aria-live="polite"></span>
-                <button type="button" class="ui-icon-btn" id="library-next" aria-label="Следующая страница"><span class="ui-icon" aria-hidden="true">chevron_right</span></button>
-            </nav>
         </section>
     </main>
+    <dialog class="ui-native-dialog library-detail" id="library-detail" aria-labelledby="library-detail-title">
+        <header class="ui-dialog-heading">
+            <h2 id="library-detail-title"></h2>
+            <form method="dialog">
+                <button type="submit" class="ui-icon-btn" aria-label="Закрыть карточку" autofocus><span class="ui-icon" aria-hidden="true">close</span></button>
+            </form>
+        </header>
+        <div class="ui-native-content">
+            <span class="library-detail-rarity" id="library-detail-rarity"></span>
+            <img id="library-detail-image" alt="" hidden>
+            <p id="library-detail-description" hidden></p>
+        </div>
+    </dialog>
 
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-1';
-        import { commonCardId, markEventCardsSeen } from './game-progress.js?v=veyra-1';
+        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-archive-1';
+        import { commonCardId, markEventCardsSeen } from './game-progress.js?v=veyra-archive-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
         import './ui/game-audio.js?v=gate-reveal-1';
 
         const eventYears = [-3791,-3566,-3404,-3339,-3152,-3039,-2970,-2490,-2470,-2468,-2368,-2269,-2018,-2008,-1943,-1933,-1932,-1919,-1918,-1913,-1878,-1858,-1818,-1781,-1774,-1767,-1761,-1739,-1737,-1728,-1600,-1597,-1593,-1560,-1553,-1552,-1513,-1512,-1500,-1474,-1473,-1467,-1450,-1424,-1180,-1173,-1117,-1107,-1100,-1090,-1077,-1070,-1040,-1027,-1026,-1020,-1000,-997,-993,-980,-978,-967,-952,-947,-940,-936,-905,-898,-844,-829,-777,-762,-740,-732,-632,-539,-537,-515,-332,-63,-2,-1,7,12,15,26,30,32,33,34,36,41,46,47,49,50,52,55,56,61,64,66,70,73,96,130,325,1455,1492,1516,1525,1618,1804,1870,1879,1881,1884,1886,1914,1919,1922,1931,1935,1942,1943,1945,1961,1971,1985,1992,1997,2000,2001,2020,2022,2025];
         const grid = document.getElementById('library-grid');
         const archive = document.getElementById('library-archive');
-        const pager = document.getElementById('library-pages');
-        const previousPage = document.getElementById('library-prev');
-        const nextPage = document.getElementById('library-next');
-        const pageSize = 36;
+        const rarityFilter = document.getElementById('library-rarity');
+        const detail = document.getElementById('library-detail');
+        const detailTitle = document.getElementById('library-detail-title');
+        const detailRarity = document.getElementById('library-detail-rarity');
+        const detailImage = document.getElementById('library-detail-image');
+        const detailDescription = document.getElementById('library-detail-description');
+        const rarityLabels = { legendary: 'Чудесная', epic: 'Эпическая', rare: 'Редкая', common: 'Обычная' };
+        const rarityOrder = Object.keys(rarityLabels);
         let entries = [];
-        let displayedPage = 0;
         let unread = new Set();
         let playerSave;
-        let unreadInView = [];
 
         function yearLabel(year) {
             if (year < 0) return `${Math.abs(year)} год до н.э.`;
@@ -75,107 +94,103 @@
                 .map(card => [Number(card.id), card]));
             const years = [...new Set([...eventYears, ...collected.keys()])];
             unread = new Set(gameData.unreadEventCardIds);
-            entries = years.map(year => ({ year, id: String(year), card: collected.get(year) }));
+            entries = years.map(year => {
+                const card = collected.get(year);
+                const rarity = Object.hasOwn(rarityLabels, card?.rarity) ? card.rarity : 'rare';
+                return { year, id: String(year), rarity, card };
+            });
             entries.push(...gameData.commonEventYears.map(year => ({
-                year, id: commonCardId(year), card: { rarity: 'common' }
+                year, id: commonCardId(year), rarity: 'common', card: {}
             })));
-            entries.sort((a, b) => Number(unread.has(b.id)) - Number(unread.has(a.id)) ||
-                Number(Boolean(b.card)) - Number(Boolean(a.card)) || a.year - b.year);
-            document.getElementById('library-count').textContent = `${collected.size + gameData.commonEventYears.length}/${entries.length}`;
-            renderPage(0);
+            entries.sort((a, b) => Number(Boolean(b.card)) - Number(Boolean(a.card)) ||
+                rarityOrder.indexOf(a.rarity) - rarityOrder.indexOf(b.rarity) ||
+                Number(unread.has(b.id)) - Number(unread.has(a.id)) || a.year - b.year);
+            renderCards();
         }
 
-        function renderPage(page) {
-            displayedPage = page;
-            const count = Math.max(1, Math.ceil(entries.length / pageSize));
-            const visible = entries.slice(page * pageSize, (page + 1) * pageSize);
-            unreadInView = visible.filter(entry => unread.has(entry.id)).map(entry => entry.id);
-            pager.hidden = count === 1;
-            previousPage.disabled = page === 0;
-            nextPage.disabled = page + 1 >= count;
-            document.getElementById('library-page-number').textContent = `${page + 1} / ${count}`;
-            grid.replaceChildren();
-            visible.forEach(({ year, id, card }) => {
-                const item = document.createElement('article');
-                item.className = card ? 'library-card gate-card' : 'library-card placeholder';
-                if (!card) {
-                    const back = document.createElement('img');
-                    back.alt = '';
-                    back.loading = 'lazy';
-                    back.src = cardBacks.rare;
-                    item.append(back);
-                    const yearText = document.createElement('div');
-                    yearText.className = 'placeholder-year';
-                    yearText.textContent = yearLabel(year);
-                    item.appendChild(yearText);
+        function labelFor({ year, rarity, card }) {
+            return rarity === 'legendary' ? card?.title || 'Эпоха Хранителя' : yearLabel(year);
+        }
+
+        function renderCards() {
+            const filter = rarityFilter.value;
+            const visible = filter === 'all' ? entries : entries.filter(entry => entry.rarity === filter);
+            document.getElementById('library-count').textContent = `${visible.filter(entry => entry.card).length}/${visible.length}`;
+            const content = document.createDocumentFragment();
+            for (const entry of visible) {
+                const { id, rarity, card } = entry;
+                const item = document.createElement(card ? 'button' : 'article');
+                item.className = 'library-card';
+                item.dataset.rarity = rarity;
+                const isNew = unread.has(id);
+                const label = labelFor(entry);
+                if (card) {
+                    item.type = 'button';
+                    item.dataset.cardId = id;
+                    item.setAttribute('aria-haspopup', 'dialog');
+                    item.setAttribute('aria-label', `${label}. ${rarityLabels[rarity]} карточка${isNew ? '. Новая' : ''}`);
                 } else {
-                    item.dataset.rarity = card.rarity || 'rare';
-                    if (unread.has(id)) {
-                        item.classList.add('new-card');
-                        const label = document.createElement('span');
-                        label.className = 'card-new-label';
-                        label.textContent = 'Новая';
-                        item.append(label);
-                    }
-                    const symbol = document.createElement('span');
-                    symbol.className = 'ui-icon ui-library-card-icon';
-                    symbol.setAttribute('aria-hidden', 'true');
-                    const symbols = { common: 'schedule', rare: 'diamond', epic: 'stars', legendary: 'auto_awesome' };
-                    symbol.textContent = symbols[card.rarity] || symbols.rare;
-                    const art = card.image || (card.rarity === 'common' ? 'gear.png' : `${Math.abs(year)}.png`);
-                    if (/^[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(art) && art !== 'gear.png') {
-                        const image = document.createElement('img');
-                        image.src = art;
-                        image.alt = '';
-                        image.onerror = () => image.replaceWith(symbol);
-                        item.append(image);
-                    } else {
-                        item.append(symbol);
-                    }
-                    const yearText = document.createElement('div');
-                    yearText.className = 'card-year';
-                    yearText.textContent = card.rarity === 'legendary' ? card.title || 'Эпоха Хранителя' : yearLabel(year);
-                    item.appendChild(yearText);
-                    if (card.title && card.title !== yearText.textContent) {
-                        const title = document.createElement('div');
-                        title.className = 'card-title';
-                        title.textContent = card.title;
-                        item.appendChild(title);
-                    }
-                    if (card.description) {
-                        const desc = document.createElement('div');
-                        desc.className = 'card-desc';
-                        desc.textContent = card.description;
-                        item.appendChild(desc);
-                    }
+                    item.setAttribute('aria-label', `${label}. Карточка закрыта`);
                 }
-                grid.appendChild(item);
-            });
+                item.classList.toggle('new-card', isNew);
+                const back = document.createElement('img');
+                back.alt = '';
+                back.loading = 'lazy';
+                back.src = cardBacks[rarity];
+                const year = document.createElement('span');
+                year.className = 'library-card-year';
+                year.textContent = label.replace(' год ', ' ');
+                item.append(back, year);
+                content.appendChild(item);
+            }
+            if (!visible.length) {
+                const message = document.createElement('p');
+                message.className = 'ui-empty library-empty';
+                message.textContent = 'Карточек этой редкости пока нет.';
+                content.appendChild(message);
+            }
+            grid.replaceChildren(content);
             grid.scrollTop = 0;
         }
 
-        async function acknowledgeNewCards() {
-            if (!playerSave || !unreadInView.length) return;
-            const visibleIds = unreadInView;
-            const page = displayedPage;
-            unreadInView = [];
+        async function openCard(trigger, entry) {
+            const { id, year, rarity, card } = entry;
+            const label = labelFor(entry);
+            detailTitle.textContent = label;
+            detailRarity.textContent = `${rarityLabels[rarity]} карточка`;
+            const description = card.description || (card.title !== label ? card.title : '') || '';
+            detailDescription.textContent = description;
+            detailDescription.hidden = !description;
+            const art = card.image || (rarity === 'common' ? '' : `${Math.abs(year)}.png`);
+            detailImage.hidden = !/^[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(art) || art === 'gear.png';
+            if (detailImage.hidden) detailImage.removeAttribute('src');
+            else detailImage.src = art;
+            detail.showModal();
+            if (!unread.delete(id)) return;
+            trigger.classList.remove('new-card');
+            trigger.setAttribute('aria-label', `${label}. ${rarityLabels[rarity]} карточка`);
             try {
-                await updateGameSave(playerSave, save => markEventCardsSeen(save, visibleIds));
+                await updateGameSave(playerSave, save => markEventCardsSeen(save, [id]));
             } catch (error) {
                 console.error('Ошибка отметки новых карточек:', error);
-                if (displayedPage === page && !unreadInView.length) unreadInView = visibleIds;
+                unread.add(id);
+                trigger.classList.add('new-card');
+                trigger.setAttribute('aria-label', `${label}. ${rarityLabels[rarity]} карточка. Новая`);
             }
         }
 
-        previousPage.addEventListener('click', () => { renderPage(displayedPage - 1); void acknowledgeNewCards(); });
-        nextPage.addEventListener('click', () => { renderPage(displayedPage + 1); void acknowledgeNewCards(); });
+        rarityFilter.addEventListener('change', renderCards);
+        detailImage.addEventListener('error', () => { detailImage.hidden = true; });
+        grid.addEventListener('click', event => {
+            const trigger = event.target.closest('button[data-card-id]');
+            if (trigger) void openCard(trigger, entries.find(entry => entry.id === trigger.dataset.cardId));
+        });
 
         window.goBack = function() { window.location.replace('index.html'); };
         window.openArchive = function() {
             document.getElementById('library-home').classList.add('hidden');
             archive.classList.remove('hidden');
             archive.querySelector('button').focus();
-            void acknowledgeNewCards();
         };
         window.showHome = function() {
             archive.classList.add('hidden');
@@ -193,7 +208,6 @@
                 renderLibrary(data);
                 const params = new URLSearchParams(location.search);
                 if (params.get('cards') === '1' || (player.testMode && params.get('preview') === 'archive')) window.openArchive();
-                else if (!archive.classList.contains('hidden')) void acknowledgeNewCards();
             } catch (error) {
                 console.error('Ошибка загрузки библиотеки:', error);
                 showLoadError(grid, loadLibrary);

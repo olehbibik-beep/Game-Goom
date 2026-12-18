@@ -62,14 +62,16 @@ service cloud.firestore {
     function validPublicProfile() {
       let data = request.resource.data;
       let treeLevel = data.get('homeTreeLevel', 1);
-      return data.keys().hasOnly(['userName', 'cityName', 'avatar', 'epochLevel', 'homeSlotId', 'lastActiveAt', 'homeTreeLevel'])
+      let replanted = data.get('homeTreeReplanted', false);
+      return data.keys().hasOnly(['userName', 'cityName', 'avatar', 'epochLevel', 'homeSlotId', 'lastActiveAt', 'homeTreeLevel', 'homeTreeReplanted'])
         && data.userName is string && data.userName.size() <= 15
         && data.cityName is string && data.cityName.size() <= 24
         && data.avatar in ['boy1.png', 'boy2.png', 'boy3.png', 'boy4.png', 'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png']
         && data.epochLevel is int && data.epochLevel > 0
         && data.homeSlotId is int && data.homeSlotId >= 0
         && data.lastActiveAt is int && data.lastActiveAt >= 0
-        && treeLevel is int && treeLevel >= 1 && treeLevel <= 19;
+        && treeLevel is int && treeLevel >= 1 && treeLevel <= 19
+        && replanted is bool && (!replanted || treeLevel == 10);
     }
 
     match /users/{uid} {

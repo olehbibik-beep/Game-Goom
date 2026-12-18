@@ -3,7 +3,7 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, homeTreeStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-1';
+import { avatarImage, homeTreeStage, homeTreeStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-archive-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -135,7 +135,8 @@ export function publicPlayerProfile(data) {
         epochLevel: data.epochLevel,
         homeSlotId: nonNegativeInteger(data.homeSlotId),
         lastActiveAt: nonNegativeInteger(data.lastActiveAt),
-        ...(homeTreeLevel ? { homeTreeLevel } : {})
+        ...(homeTreeLevel ? { homeTreeLevel } : {}),
+        ...(homeTreeStage(homeTreeLevel, data.homeTree?.replanted === true) === '1b' ? { homeTreeReplanted: true } : {})
     };
 }
 

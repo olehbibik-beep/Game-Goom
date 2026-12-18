@@ -1,5 +1,5 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-1';
-import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=veyra-1';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-archive-1';
+import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=veyra-archive-1';
 import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
 export async function connectMinigame(kind, start) {

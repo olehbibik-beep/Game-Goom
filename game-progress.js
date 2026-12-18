@@ -4,6 +4,7 @@ const GATE_SPIN_COUNTS = Object.freeze([1, 2, 3, 4, 5, 10, 20]);
 export const XP_MILESTONE_PERCENTAGES = Object.freeze([50, 90]);
 export const XP_MILESTONE_SAND = 25;
 export const HOME_TREE_MAX_LEVEL = 19;
+const HOME_TREE_REPLANT_LEVEL = 10;
 const HOME_TREE_SAND_PER_LEVEL = 10;
 const HOME_TREE_UPGRADE_PER_LEVEL = 100;
 const HOUR_MS = 60 * 60 * 1000;
@@ -98,7 +99,31 @@ export function homeTreeStatus(data) {
     return {
         level,
         income: level * HOME_TREE_SAND_PER_LEVEL,
-        upgradeCost: level < HOME_TREE_MAX_LEVEL ? level * HOME_TREE_UPGRADE_PER_LEVEL : 0
+        upgradeCost: level < HOME_TREE_MAX_LEVEL && !canPlantNextHomeTree(data)
+            ? level * HOME_TREE_UPGRADE_PER_LEVEL : 0
+    };
+}
+
+export function homeTreeStage(level, replanted = false) {
+    if (level > HOME_TREE_REPLANT_LEVEL) return `${level - HOME_TREE_REPLANT_LEVEL + 1}b`;
+    return level === HOME_TREE_REPLANT_LEVEL && replanted ? '1b' : String(level);
+}
+
+export function canPlantNextHomeTree(data) {
+    return nonNegativeInteger(data.homeSlotId) > 0 &&
+        nonNegativeInteger(data.homeTree?.level) === HOME_TREE_REPLANT_LEVEL && data.homeTree.replanted !== true;
+}
+
+export function plantNextHomeTree(data, now) {
+    if (!canPlantNextHomeTree(data)) return null;
+    const level = HOME_TREE_REPLANT_LEVEL;
+    return {
+        homeTree: {
+            level,
+            replanted: true,
+            paidThrough: nonNegativeInteger(data.homeTree.paidThrough) || now,
+            payoutLevel: Math.min(level, nonNegativeInteger(data.homeTree.payoutLevel) || level)
+        }
     };
 }
 
@@ -106,14 +131,15 @@ export function settleHomeTree(data, now) {
     const { level, income } = homeTreeStatus(data);
     if (!level) return null;
     const paidThrough = nonNegativeInteger(data.homeTree?.paidThrough);
-    if (!paidThrough) return { homeTree: { level, paidThrough: now, payoutLevel: level } };
+    const tree = { ...data.homeTree, level };
+    if (!paidThrough) return { homeTree: { ...tree, paidThrough: now, payoutLevel: level } };
 
     const hours = Math.floor((now - paidThrough) / HOUR_MS);
     if (hours < 1) return null;
     const payoutLevel = Math.min(level, nonNegativeInteger(data.homeTree.payoutLevel) || level);
     return {
         sandCount: data.sandCount + payoutLevel * HOME_TREE_SAND_PER_LEVEL + (hours - 1) * income,
-        homeTree: { level, paidThrough: paidThrough + hours * HOUR_MS, payoutLevel: level }
+        homeTree: { ...tree, paidThrough: paidThrough + hours * HOUR_MS, payoutLevel: level }
     };
 }
 
