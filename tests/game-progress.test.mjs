@@ -4,8 +4,32 @@ import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
-    recordMinigameScore, resetPlayerLevels, settleHomeTree, upgradeHomeTree, waterGarden
+    mineSand, miningStatus, recordMinigameScore, resetPlayerLevels, settleHomeTree, upgradeHomeTree, upgradePickaxe, waterGarden
 } from '../game-progress.js';
+
+test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
+    const save = normalizeSave({ sandCount: 0 });
+    assert.deepEqual(miningStatus(save), { level: 0, hitPercent: 45, nextCost: 450 });
+    assert.deepEqual(mineSand(save, .449), { sandCount: 1 });
+    assert.equal(mineSand(save, .45), null);
+    assert.equal(mineSand(save, NaN), null);
+});
+
+test('pickaxe prices double, each upgrade improves accuracy, and the next level can only be purchased once', () => {
+    const save = normalizeSave({ sandCount: 449 });
+    assert.equal(upgradePickaxe(save, 0), null);
+    const first = upgradePickaxe({ ...save, sandCount: 1350 }, 0);
+    assert.deepEqual(first, { miningLevel: 1, sandCount: 900 });
+    const upgraded = { ...save, ...first };
+    assert.deepEqual(miningStatus(upgraded), { level: 1, hitPercent: 50, nextCost: 900 });
+    assert.equal(upgradePickaxe(upgraded, 0), null);
+    assert.deepEqual(upgradePickaxe(upgraded, 1), { miningLevel: 2, sandCount: 0 });
+    assert.deepEqual(mineSand(upgraded, .47), { sandCount: 901 });
+    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 90, nextCost: 230400 });
+    assert.deepEqual(upgradePickaxe({ miningLevel: 9 }, 9, { free: true }), { miningLevel: 10 });
+    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 95, nextCost: null });
+    assert.equal(upgradePickaxe({ miningLevel: 10 }, 10, { free: true }), null);
+});
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {
     const data = normalizeSave({ epochLevel: 7, gardenWaterUsed: 6 });

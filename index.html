@@ -124,6 +124,8 @@
         #time-tower-enter:hover { background: #f2d18a; }
         #pin-tent { top: 58.4%; left: 51.9%; width: 120px; height: 100px; z-index: 584; }
         #pin-garden { top: 50.6%; left: 52.9%; width: 120px; height: 120px; z-index: 506; }
+        #pin-mine { top: 46%; left: 65%; width: 174px; height: 112px; z-index: 460; }
+        #pin-mine img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 
         .notification-dot { position: absolute; top: 0px; right: 0px; width: 28px; height: 28px; background: #ff0055; border: 2px solid #fff; border-radius: 50%; display: none; justify-content: center; align-items: center; color: #fff; font-weight: 900; font-size: 16px; z-index: 20001; }
         .notification-dot::after { content: '!'; }
@@ -577,6 +579,10 @@
                 <span class="building-badge"><span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span><span class="notification-dot" data-daily-indicator aria-hidden="true"></span></span>
             </div>
             <div class="map-pin" id="pin-garden" role="button" tabindex="0" onclick="handleBuildingClick(event, 'garden')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span></span></div>
+            <div class="map-pin" id="pin-mine" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mine')">
+                <img src="mining.png" alt="" decoding="async" draggable="false">
+                <span class="building-badge"><span class="ui-icon" aria-hidden="true">diamond</span><span>Шахта</span></span>
+            </div>
         </div>
         <canvas id="map-fog" aria-hidden="true" hidden></canvas>
         <button id="my-home-indicator" class="map-target-indicator" type="button" aria-label="Перейти к своему дому" title="Перейти к своему дому" onclick="window.centerOnOwnHome?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
@@ -752,7 +758,7 @@
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
-        import { createMapFog } from './ui/map-fog.js?v=veyra-folds-1';
+        import { createMapFog } from './ui/map-fog.js?v=veyra-mine-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -1499,7 +1505,7 @@
             if (active) {
                 const epoch = window.gameData.epochLevel || 1;
                 const { radiusX, radiusY } = mapExploration(epoch);
-                const landmarks = ['#time-tower.positioned', '#pin-lib', '#pin-garden', '#pin-tent', '#grown-bush.active'];
+                const landmarks = ['#time-tower.positioned', '#pin-lib', '#pin-garden', '#pin-tent', '#pin-mine', '#grown-bush.active'];
                 if (epoch >= 2) landmarks.push('#pin-hall');
                 if (epoch >= 10) landmarks.push('#pin-mpso');
                 if (mapAdmin) landmarks.push('#boat');
@@ -2520,6 +2526,7 @@
             else if (buildingType === 'gate') goToLocation('gate.html');
             else if (buildingType === 'tent') openDailyModal();
             else if (buildingType === 'garden') goToLocation('garden.html');
+            else if (buildingType === 'mine') goToLocation('mining.html');
         };
 
         function checkBushVisibility() {

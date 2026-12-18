@@ -1,0 +1,160 @@
+html, body { margin: 0; height: 100%; }
+.ui-mine *, .ui-mine *::before, .ui-mine *::after { box-sizing: border-box; }
+
+.ui-mine {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: #e9e9df;
+}
+
+.ui-mine #game-frame {
+    position: relative;
+    width: min(100vw, 540px);
+    height: min(100dvh, 960px);
+    overflow: hidden;
+    container-type: size;
+    background: #2b2023;
+}
+
+.mine-scene {
+    position: absolute;
+    top: 66%;
+    left: 50%;
+    width: max(100cqw, calc(100cqh * 1530 / 2720));
+    aspect-ratio: 1530 / 2720;
+    transform: translate(-50%, -66%);
+    background: url('../miningfarm.jpg') center / 100% 100% no-repeat;
+}
+
+.mine-impact {
+    position: absolute;
+    top: 66%;
+    left: 51%;
+}
+
+#mine-strike {
+    position: absolute;
+    width: clamp(88px, min(34cqw, 30cqh), 165px);
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: transparent;
+    transform: translate(4%, -151%);
+    touch-action: manipulation;
+    cursor: pointer;
+}
+
+#mine-strike[aria-disabled="true"] { cursor: wait; }
+#mine-strike img {
+    display: block;
+    width: 100%;
+    height: auto;
+    clip-path: polygon(0 17%, 15% 17%, 15% 0, 38% 0, 38% 17%, 100% 17%, 100% 100%, 0 100%);
+    pointer-events: none;
+    user-select: none;
+}
+
+#mine-strike { filter: drop-shadow(0 4px 5px #140b07a0); }
+#mine-strike:focus-visible { filter: drop-shadow(0 0 5px #fff3cc); }
+
+.mine-sparks, .mine-feedback { position: absolute; pointer-events: none; }
+
+.mine-sparks i {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #fff3c2;
+    box-shadow: 0 0 5px 2px #f4a54c;
+    animation: mine-spark .4s ease-out both;
+}
+
+@keyframes mine-spark {
+    from { opacity: 1; }
+    to { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(.35); }
+}
+
+.mine-feedback {
+    top: 0;
+    left: -12px;
+    z-index: 1;
+    margin: 0;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: #2b2120e8;
+    color: #fffaf0;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+    transform: translate(-100%, -50%);
+}
+
+.mine-feedback:empty, #mine-upgrade-status:empty { display: none; }
+.mine-feedback[data-hit] { color: #ffdf97; }
+
+.ui-mine .top-status-container { align-items: center; }
+.ui-mine .mine-back { text-decoration: none; }
+.ui-mine .top-progress-bar { margin-inline-end: 8px; }
+.mine-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 9px 5px;
+}
+
+.mine-heading h1 { margin: 0; font-size: 16px; }
+.mine-balance, #pickaxe-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    --ui-icon-size: 13px;
+}
+
+.mine-balance .ui-hover-tip { inset-inline: auto 0; }
+.mine-equipment {
+    position: absolute;
+    inset: auto 0 max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+    width: min(calc(100% - 24px), 445px);
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 9px 12px;
+    border-radius: 17px;
+    background: var(--ui-glass);
+    box-shadow: var(--ui-shadow);
+}
+
+.mine-equipment strong { display: block; font-size: 13px; }
+#mine-chance, #mine-upgrade-status { color: var(--ui-muted); font-size: 12px; }
+#mine-upgrade-status { flex: 1 0 100%; margin: 0; }
+.ui-mine #loading-screen {
+    position: absolute;
+    inset: 100px 0 auto;
+    margin: 10px auto;
+    width: min(290px, calc(100% - 32px));
+    padding: 16px 8px;
+    border-radius: 14px;
+    text-align: center;
+}
+
+@media (min-width: 640px) {
+    .ui-mine #game-frame { height: min(920px, calc(100dvh - 30px)); }
+}
+
+@media (max-width: 350px) {
+    .mine-equipment { gap: 7px; padding-inline: 8px; }
+    .mine-equipment .ui-button { padding-inline: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mine-sparks i { animation: none; }
+}

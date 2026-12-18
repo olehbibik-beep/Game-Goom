@@ -44,6 +44,29 @@ export function mapExploration(epoch) {
     return { level, radiusX: 352 + level * 63, radiusY: 210 + level * 45 };
 }
 
+export function miningStatus(data) {
+    const level = Math.min(10, nonNegativeInteger(data.miningLevel));
+    return {
+        level,
+        hitPercent: 45 + level * 5,
+        nextCost: level < 10 ? 450 * 2 ** level : null
+    };
+}
+
+export function mineSand(data, roll) {
+    if (!Number.isFinite(roll) || roll < 0 || roll >= miningStatus(data).hitPercent / 100) return null;
+    return { sandCount: nonNegativeInteger(data.sandCount) + 1 };
+}
+
+export function upgradePickaxe(data, expectedLevel, { free = false } = {}) {
+    const { level, nextCost } = miningStatus(data);
+    if (level !== expectedLevel || nextCost === null || (!free && data.sandCount < nextCost)) return null;
+    return {
+        miningLevel: level + 1,
+        ...(free ? {} : { sandCount: data.sandCount - nextCost })
+    };
+}
+
 function isPlayerId(id) {
     return typeof id === 'string' && id.length > 0 && id.length <= 128 && !id.includes('/');
 }

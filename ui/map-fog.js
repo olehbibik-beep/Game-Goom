@@ -86,13 +86,13 @@ function erodedOval(x, y, radiusX, radiusY, rotation, phase, warp) {
 
 function makeOpening({ x, y, radiusX, radiusY, rotation = -.19 }) {
     const phase = ((x * 3 + y * 7) % 31) / 5;
-    const outline = erodedOval(x, y, radiusX, radiusY, rotation, phase);
+    const outline = erodedOval(x, y, radiusX + 8, radiusY + 8, rotation, phase);
     // Broad folds let the lower paper protrude in places and disappear under the upper edge elsewhere.
     const fold = angle => 22 * Math.sin(2 * angle + phase) + 17 * Math.cos(3 * angle - phase) +
         7 * Math.sin(5 * angle + 2 * phase);
-    const shadow = erodedOval(x + 8, y + 13, radiusX + 9, radiusY + 9, rotation, phase + 2.1, fold);
-    const reachX = radiusX * 1.05 + 64;
-    const reachY = radiusY * 1.05 + 64;
+    const shadow = erodedOval(x + 8, y + 13, radiusX + 23, radiusY + 23, rotation, phase + 2.1, fold);
+    const reachX = radiusX * 1.05 + 98;
+    const reachY = radiusY * 1.05 + 98;
     const extentX = Math.hypot(reachX * Math.cos(rotation), reachY * Math.sin(rotation)) + 8;
     const extentY = Math.hypot(reachX * Math.sin(rotation), reachY * Math.cos(rotation)) + 13;
     return { x, y, outline, shadow, extentX, extentY };
@@ -140,8 +140,10 @@ export function createMapFog(canvas) {
 
             const lowerLayer = new Path2D();
             for (const { shadow } of visible) lowerLayer.addPath(shadow);
-            context.fillStyle = 'rgb(82 82 75 / 36%)';
+            context.fillStyle = 'rgb(82 82 75 / 28%)';
+            context.filter = `blur(${dpi * 7}px)`;
             context.fill(lowerLayer);
+            context.filter = 'none';
             context.globalCompositeOperation = 'destination-out';
             context.fillStyle = '#000';
             context.shadowColor = 'rgb(0 0 0 / 34%)';
