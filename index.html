@@ -255,11 +255,17 @@
         .housing-point.occupied { opacity: 0.12; cursor: not-allowed; }
         .housing-point.selected { width: 1px; height: 1px; opacity: 1 !important; border: 0; background: transparent !important; clip-path: none !important; filter: none; }
 
+        :is(.housing-point.selected, .other-player-home-card) {
+            --home-width: 340px;
+            --home-ground-y: 116px;
+            --home-tree-left: 106px;
+            --home-tree-top: 62px;
+        }
         .own-home-ring {
             position: absolute;
             left: 50%;
-            top: 80px;
-            width: 225px;
+            top: 66px;
+            width: calc(var(--home-width) + 10px);
             aspect-ratio: 1;
             transform: translate(-50%, -50%) scaleY(.37);
             pointer-events: none;
@@ -269,9 +275,9 @@
             position: absolute;
             inset: 0;
             border-radius: 50%;
-            background: conic-gradient(#fffbea, #ffeab6be 65deg, #ffdb8d9c 155deg, #fffbea 183deg, #ffeab6be 248deg, #ffdb8d9c 330deg, #fffbea);
-            mask-image: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
-            animation: own-home-ring-rotate 6s linear infinite;
+            background: repeating-conic-gradient(#30343b 0deg 5deg, transparent 5deg 8deg, #30343b 8deg 9.5deg, transparent 9.5deg 15deg);
+            mask-image: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px) calc(100% - 1px), transparent 100%);
+            animation: own-home-ring-rotate 18s linear infinite;
         }
         @keyframes own-home-ring-rotate { to { transform: rotate(1turn); } }
         @media (prefers-reduced-motion: reduce) {
@@ -279,15 +285,27 @@
             .own-home-ring::before { animation: none; }
         }
 
-        .territory-home { position: absolute; left: 50%; top: 50%; width: 220px; height: 260px; transform: translate(-50%, -58%); object-fit: contain; object-position: center bottom; opacity: 1 !important; pointer-events: auto; cursor: pointer; filter: none !important; box-shadow: none !important; }
-        .territory-home-open { position: absolute; left: 50%; top: 50%; width: 220px; height: 260px; transform: translate(-50%, -58%); object-fit: contain; object-position: center bottom; opacity: 0; pointer-events: none; }
+        :is(.territory-home, .territory-home-open, .other-player-home) {
+            display: block;
+            width: var(--home-width);
+            aspect-ratio: 1034 / 727;
+            height: auto;
+        }
+        :is(.territory-home, .territory-home-open) {
+            position: absolute;
+            left: 50%;
+            top: var(--home-ground-y);
+            transform: translate(-50%, -100%);
+        }
+        .territory-home { opacity: 1 !important; pointer-events: auto; cursor: pointer; filter: none !important; box-shadow: none !important; }
+        .territory-home-open { opacity: 0; pointer-events: none; }
         .housing-point.selected.own-home-open .territory-home { opacity: 0 !important; }
         .housing-point.selected.own-home-open .territory-home-open { opacity: 1; }
         .home-tree-plot {
             position: absolute;
-            left: 50px;
-            top: 53px;
-            width: 144px;
+            left: var(--home-tree-left);
+            top: var(--home-tree-top);
+            width: 124px;
             height: 70px;
             padding: 0;
             border: 0;
@@ -304,13 +322,13 @@
             position: absolute;
             left: 50%;
             top: 50%;
-            width: 320px;
+            width: 272px;
             height: auto;
             transform: translate(-48.65%, -81.15%);
         }
         .other-player-home-card .home-tree-plot {
-            left: calc(50% + 50px);
-            top: 151px;
+            left: calc(50% + var(--home-tree-left));
+            top: calc(100% - var(--home-ground-y) + var(--home-tree-top));
             pointer-events: none;
         }
         #home-tree-dialog { padding: 0; }
@@ -327,8 +345,8 @@
         #home-tree-note, #home-tree-funds { margin: 12px 0 0; }
         #home-tree-upgrade { width: 100%; justify-content: space-between; }
         #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 16px; }
-        .other-player-home-card { position: absolute; width: 220px; height: 280px; transform: translate(-50%, -58%); pointer-events: auto; cursor: pointer; }
-        .other-player-home { display: block; width: 220px; height: 260px; object-fit: contain; opacity: 1; pointer-events: auto; }
+        .other-player-home-card { position: absolute; width: var(--home-width); aspect-ratio: 1034 / 727; transform: translate(-50%, calc(var(--home-ground-y) - 100%)); pointer-events: auto; cursor: pointer; }
+        .other-player-home { pointer-events: auto; }
         #player-home-panel { position: absolute; left: 0; top: 0; z-index: 11001; display: none; align-items: center; gap: 0; max-width: min(88vw, 280px); box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: 6px; background: rgba(28,29,30,0.94); color: #eee; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.2; font-weight: 400; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transform: translate(-50%, 0); pointer-events: none; }
         #player-home-panel.show { display: flex; }
         #player-home-panel::before { position: absolute; top: -7px; left: 50%; width: 0; height: 0; border-right: 7px solid transparent; border-bottom: 7px solid rgba(28,29,30,0.97); border-left: 7px solid transparent; content: ''; transform: translateX(-50%); }
@@ -1123,16 +1141,14 @@
 
             const occupiedTrees = [];
             const toPercent = 100 / MAP_SIZE;
+            const mapRect = mapContainer.getBoundingClientRect();
             const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot')].map(plot => {
-                const territory = plot.parentElement;
-                const halfWidth = plot.offsetWidth / 2;
-                const halfHeight = plot.offsetHeight / 2;
-                const parentOffsetY = territory.classList.contains('other-player-home-card') ? 0.58 : 0.5;
+                const rect = plot.getBoundingClientRect();
                 return {
-                    left: parseFloat(territory.style.left) + (plot.offsetLeft + halfWidth - territory.offsetWidth / 2) * toPercent,
-                    top: parseFloat(territory.style.top) + (plot.offsetTop + halfHeight - territory.offsetHeight * parentOffsetY) * toPercent,
-                    radiusX: (halfWidth + 68) * toPercent,
-                    radiusY: (halfHeight + 77) * toPercent
+                    left: (rect.left + rect.width / 2 - mapRect.left) / mapRect.width * 100,
+                    top: (rect.top + rect.height / 2 - mapRect.top) / mapRect.height * 100,
+                    radiusX: (plot.offsetWidth / 2 + 68) * toPercent,
+                    radiusY: (plot.offsetHeight / 2 + 77) * toPercent
                 };
             });
             const tower = document.getElementById('time-tower');
@@ -1567,6 +1583,7 @@
             const duration = reduceMapMotion.matches ? 0 : 950;
             if (home) {
                 const target = { ...mapCenterFor(home, .66), scale: mapScale * 1.4 };
+                target.x -= 36;
                 if (duration) {
                     posX = target.x + 56;
                     posY = target.y + 65;
@@ -1818,7 +1835,8 @@
             ownershipRing.setAttribute('aria-hidden', 'true');
             homeTreePlot = createHomeTreePlot(true);
             homeTreePlot.setAttribute('aria-haspopup', 'dialog');
-            home.before(ownershipRing, homeTreePlot);
+            home.before(ownershipRing);
+            home.parentElement.appendChild(homeTreePlot);
             homeTreePlot.addEventListener('click', event => {
                 if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
                 event.stopPropagation();
@@ -2078,7 +2096,7 @@
                     home.src = getHomeImageForLevel(playerLevel);
                     home.alt = '';
                     home.draggable = false;
-                    card.append(treePlot, home);
+                    card.append(home, treePlot);
                     layer.appendChild(card);
 
                     const name = document.createElement('div');
