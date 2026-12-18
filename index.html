@@ -1047,6 +1047,7 @@
                     }
                 }
             });
+            if (layout.positions?.['pin-mine'] || hidden.has('pin-mine')) window.createLandscapeTrees(true);
             refreshMapFog();
         };
 
@@ -1177,15 +1178,17 @@
             const occupiedTrees = [];
             const toPercent = 100 / MAP_SIZE;
             const mapRect = mapContainer.getBoundingClientRect();
-            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot, .home-balloon')].map(plot => {
-                const rect = plot.getBoundingClientRect();
-                return {
-                    left: (rect.left + rect.width / 2 - mapRect.left) / mapRect.width * 100,
-                    top: (rect.top + rect.height / 2 - mapRect.top) / mapRect.height * 100,
-                    radiusX: (plot.offsetWidth / 2 + 68) * toPercent,
-                    radiusY: (plot.offsetHeight / 2 + 77) * toPercent
-                };
-            });
+            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot, .home-balloon, #pin-mine')]
+                .filter(object => object.offsetWidth > 0)
+                .map(plot => {
+                    const rect = plot.getBoundingClientRect();
+                    return {
+                        left: (rect.left + rect.width / 2 - mapRect.left) / mapRect.width * 100,
+                        top: (rect.top + rect.height / 2 - mapRect.top) / mapRect.height * 100,
+                        radiusX: (plot.offsetWidth / 2 + 68) * toPercent,
+                        radiusY: (plot.offsetHeight / 2 + 77) * toPercent
+                    };
+                });
             const tower = document.getElementById('time-tower');
             if (tower) {
                 occupiedFeatures.push({

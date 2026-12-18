@@ -5,15 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Veyra · Шахта</title>
     <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-1">
+    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-2">
 </head>
 <body class="ui-shell ui-frame ui-mine">
     <main id="game-frame">
         <div class="mine-scene">
             <div class="mine-impact">
-                <button type="button" id="mine-strike" aria-label="Ударить киркой по камню" disabled>
-                    <img src="kirka1.png" width="476" height="294" alt="" draggable="false">
-                </button>
+                <div class="mine-tool-position">
+                    <button type="button" id="mine-strike" aria-label="Ударить киркой по камню" disabled>
+                        <img src="kirka1.png" width="476" height="294" alt="" draggable="false">
+                    </button>
+                </div>
                 <div class="mine-sparks" id="mine-sparks" aria-hidden="true"></div>
                 <p class="mine-feedback" id="mine-feedback" role="status"></p>
             </div>
@@ -21,9 +23,6 @@
 
         <header class="ui-hud" aria-label="Панель игрока">
             <div class="top-status-container">
-                <a class="ui-icon-btn mine-back" href="index.html" aria-label="Вернуться в лагерь" title="В лагерь">
-                    <span class="ui-icon" aria-hidden="true">arrow_back</span>
-                </a>
                 <div class="level-badge ui-hover-hint" tabindex="0" aria-describedby="epoch-hint">
                     <span class="level-text" id="level-text">1</span>
                     <span class="ui-hover-tip" id="epoch-hint" role="tooltip">Эпоха</span>
@@ -33,29 +32,31 @@
                     <div class="ui-xp-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
                 </div>
             </div>
-            <div class="mine-heading">
-                <h1>Шахта</h1>
-                <div class="mine-balance ui-hover-hint" tabindex="0" aria-describedby="sand-hint">
-                    <span class="ui-icon" aria-hidden="true">hourglass_full</span><strong id="mine-sand">0</strong>
-                    <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени</span>
-                </div>
-            </div>
         </header>
 
-        <section class="mine-equipment" aria-label="Кирка">
-            <div>
-                <strong id="pickaxe-level">Стартовая кирка</strong>
-                <span id="mine-chance">45% попаданий</span>
+        <div class="mine-controls">
+            <section class="mine-tool-kit ui-hover-hint ui-hover-hint-up" aria-label="Кирка">
+                <button type="button" class="ui-icon-btn" id="upgrade-pickaxe" aria-label="Улучшить кирку" aria-describedby="mine-chance" disabled>
+                    <span class="mine-pickaxe-icon" aria-hidden="true"></span>
+                </button>
+                <div class="mine-tool-stats">
+                    <strong id="pickaxe-level" aria-live="polite">Ур. 0</strong>
+                    <span id="pickaxe-price"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="pickaxe-cost">450</span></span>
+                </div>
+                <span id="mine-chance" class="ui-hover-tip" role="tooltip">45% попаданий</span>
+                <p id="mine-upgrade-status" role="status"></p>
+            </section>
+            <div class="mine-balance ui-hover-hint ui-hover-hint-up" tabindex="0" aria-describedby="sand-hint">
+                <span class="ui-icon" aria-hidden="true">hourglass_full</span><strong id="mine-sand">0</strong>
+                <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени</span>
             </div>
-            <button type="button" class="ui-button ui-button-primary" id="upgrade-pickaxe" disabled>
-                <span>Улучшить</span>
-                <span id="pickaxe-price"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="pickaxe-cost">450</span></span>
-            </button>
-            <p id="mine-upgrade-status" role="status"></p>
-        </section>
+            <a class="ui-icon-btn mine-back" href="index.html" aria-label="Вернуться в лагерь" title="В лагерь">
+                <span class="ui-icon" aria-hidden="true">arrow_back</span>
+            </a>
+        </div>
 
         <div id="loading-screen" role="status">Загрузка…</div>
     </main>
-    <script type="module" src="ui/mining.js?v=veyra-mine-1"></script>
+    <script type="module" src="ui/mining.js?v=veyra-mine-2"></script>
 </body>
 </html>

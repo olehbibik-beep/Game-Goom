@@ -5,7 +5,6 @@ import { renderXpProgress } from './xp-progress.js';
 
 const loading = document.getElementById('loading-screen');
 const strikeButton = document.getElementById('mine-strike');
-const pickaxe = strikeButton.querySelector('img');
 const sparks = document.getElementById('mine-sparks');
 const feedback = document.getElementById('mine-feedback');
 const upgradeButton = document.getElementById('upgrade-pickaxe');
@@ -22,27 +21,34 @@ function render() {
     const { level, hitPercent, nextCost } = miningStatus(save);
     document.getElementById('level-text').textContent = save.epochLevel;
     document.getElementById('mine-sand').textContent = testMode ? '∞' : numbers.format(save.sandCount);
-    document.getElementById('pickaxe-level').textContent = level ? `Кирка · ур. ${level}` : 'Стартовая кирка';
+    const levelLabel = document.getElementById('pickaxe-level');
+    const label = `Ур. ${level}`;
+    if (levelLabel.textContent !== label) levelLabel.textContent = label;
     document.getElementById('mine-chance').textContent = `${hitPercent}% попаданий`;
     renderXpProgress(save);
 
     strikeButton.disabled = false;
     strikeButton.setAttribute('aria-disabled', String(busy));
-    upgradeButton.hidden = nextCost === null;
-    upgradeButton.disabled = busy || (!testMode && save.sandCount < nextCost);
-    upgradeButton.setAttribute('aria-label', testMode ? 'Улучшить кирку'
-        : `Улучшить кирку за ${numbers.format(nextCost)} песчинок`);
+    upgradeButton.disabled = busy || nextCost === null || (!testMode && save.sandCount < nextCost);
+    let upgradeLabel = 'Улучшить кирку';
+    if (nextCost === null) upgradeLabel = 'У кирки максимальный уровень';
+    else if (!testMode) upgradeLabel += ` за ${numbers.format(nextCost)} песчинок`;
+    upgradeButton.setAttribute('aria-label', upgradeLabel);
     document.getElementById('pickaxe-price').hidden = testMode || nextCost === null;
     document.getElementById('pickaxe-cost').textContent = nextCost === null ? '' : numbers.format(nextCost);
 }
 
-function swingTo(transform, duration) {
-    const from = getComputedStyle(pickaxe).transform;
-    pickaxe.getAnimations().forEach(animation => animation.cancel());
-    pickaxe.style.transform = transform;
+function movePickaxe(striking) {
+    const from = getComputedStyle(strikeButton).transform;
+    strikeButton.getAnimations().forEach(animation => animation.cancel());
+    strikeButton.style.transform = striking ? 'rotate(0deg)' : '';
     if (reducedMotion.matches) return;
-    return pickaxe.animate([{ transform: from }, { transform }], {
-        duration,
+    const to = getComputedStyle(strikeButton).transform;
+    const motion = striking
+        ? [{ transform: from }, { transform: 'rotate(41deg)', offset: .24 }, { transform: to }]
+        : [{ transform: from }, { transform: to }];
+    return strikeButton.animate(motion, {
+        duration: striking ? 195 : 170,
         easing: 'cubic-bezier(.24,.62,.48,1)'
     }).finished;
 }
@@ -51,14 +57,15 @@ function showFeedback(text, hit = false) {
     clearTimeout(feedbackTimer);
     feedback.textContent = text;
     feedback.toggleAttribute('data-hit', hit);
-    feedbackTimer = setTimeout(() => { feedback.textContent = ''; }, 1200);
+    if (text) feedbackTimer = setTimeout(() => { feedback.textContent = ''; }, 1000);
 }
 
-function flashSparks() {
-    const particles = Array.from({ length: 10 }, (_, index) => {
+function flashSparks(level) {
+    const count = 18 + level * 2;
+    const particles = Array.from({ length: count }, (_, index) => {
         const spark = document.createElement('i');
-        const angle = -Math.PI * (index + .5) / 10;
-        const radius = 20 + Math.random() * 36;
+        const angle = -Math.PI * (index + .5) / count;
+        const radius = 26 + Math.random() * 47;
         spark.style.setProperty('--spark-x', `${Math.cos(angle) * radius}px`);
         spark.style.setProperty('--spark-y', `${Math.sin(angle) * radius}px`);
         return spark;
@@ -72,19 +79,18 @@ strikeButton.addEventListener('click', async () => {
     busy = true;
     render();
     showFeedback('');
+    sparks.replaceChildren();
     upgradeStatus.textContent = '';
     const roll = Math.random();
     try {
         const [result] = await Promise.all([
             updateGameSave(reference, data => mineSand(data, roll)),
-            swingTo('translate(-9%, 53%) rotate(-3deg)', 145)
+            movePickaxe(true)
         ]);
         save = result.data;
         if (result.changed) {
-            flashSparks();
+            flashSparks(miningStatus(save).level);
             gameAudio.play('sand');
-        } else {
-            gameAudio.play('tap');
         }
         showFeedback(result.changed ? '+1' : 'Промах', result.changed);
         render();
@@ -92,7 +98,7 @@ strikeButton.addEventListener('click', async () => {
         console.error('Ошибка добычи песчинок:', error);
         showFeedback('Удар не сохранён');
     } finally {
-        await swingTo('none', 175);
+        await movePickaxe(false);
         busy = false;
         render();
     }
@@ -109,7 +115,6 @@ upgradeButton.addEventListener('click', async () => {
         save = result.data;
         if (result.changed) {
             gameAudio.play('reward');
-            upgradeStatus.textContent = 'Кирка улучшена';
         } else if (miningStatus(save).level === level) {
             upgradeStatus.textContent = 'Недостаточно песчинок';
         }
