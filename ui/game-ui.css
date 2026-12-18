@@ -309,7 +309,8 @@
     letter-spacing: normal;
 }
 
-.ui-shell :is(.cloud-left, .cloud-right) { background: #dfeadd; }
+.ui-shell :is(.cloud-left, .cloud-right) { background: #fff; }
+body.ui-camp #loading-screen { background: #fff; }
 
 @media (min-width: 640px) {
     .ui-frame #game-frame,

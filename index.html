@@ -168,9 +168,10 @@
         @keyframes surf-right { 0% { transform: translate(-50%, -50%) rotate(30deg) translate(10px, 10px) scale(0.8); opacity: 0; } 50% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(30deg) translate(-10px, -5px) scale(1.1); opacity: 0; } }
 
         /* ПЕРЕХОД ОБЛАКОВ */
-        .clouds-transition { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; display: flex; justify-content: space-between; opacity: 1; transition: opacity 0.5s ease; overflow: hidden; }
-        .clouds-transition.open { opacity: 0; visibility: hidden; transition: opacity 0.5s ease 0.8s, visibility 0s 1.3s; }
-        .cloud-left, .cloud-right { position: relative; width: 60%; height: 100%; background: #2c3e50; transition: transform 1s cubic-bezier(0.65, 0, 0.35, 1); }
+        .clouds-transition { --camp-cloud-time: 950ms; position: absolute; inset: 0; z-index: 9999; pointer-events: none; display: flex; justify-content: space-between; opacity: 1; transition: opacity .16s ease; overflow: hidden; }
+        .clouds-transition.open { opacity: 0; visibility: hidden; transition: opacity .2s ease max(0ms, calc(var(--camp-cloud-time) - 200ms)), visibility 0s var(--camp-cloud-time); }
+        .clouds-transition.leaving { pointer-events: auto; }
+        .cloud-left, .cloud-right { position: relative; flex: 0 0 52%; height: 100%; background: #fff; transition: transform var(--camp-cloud-time) cubic-bezier(.58, .08, .37, .98); }
         .cloud-left::before, .cloud-left::after, .cloud-right::before, .cloud-right::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
         .cloud-left::before { width: 90%; aspect-ratio: 1; right: -25%; top: 15%; } .cloud-left::after { width: 110%; aspect-ratio: 1; right: -35%; top: 50%; }
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
@@ -255,6 +256,30 @@
         .housing-point.territory-shape-5 { clip-path: polygon(9% 16%, 58% 4%, 94% 42%, 80% 86%, 42% 94%, 6% 68%); }
         .housing-point.occupied { opacity: 0.12; cursor: not-allowed; }
         .housing-point.selected { width: 1px; height: 1px; opacity: 1 !important; border: 0; background: transparent !important; clip-path: none !important; filter: none; }
+
+        .own-home-ring {
+            position: absolute;
+            left: 50%;
+            top: 80px;
+            width: 225px;
+            aspect-ratio: 1;
+            transform: translate(-50%, -50%) scaleY(.37);
+            pointer-events: none;
+        }
+        .own-home-ring::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: conic-gradient(#fff0b0, #fff0b054 65deg, #fff0b042 155deg, #fff0b0 183deg, #fff0b054 248deg, #fff0b042 330deg, #fff0b0);
+            mask-image: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            animation: own-home-ring-rotate 6s linear infinite;
+        }
+        @keyframes own-home-ring-rotate { to { transform: rotate(1turn); } }
+        @media (prefers-reduced-motion: reduce) {
+            .clouds-transition, .clouds-transition.open, .cloud-left, .cloud-right { transition: none; }
+            .own-home-ring::before { animation: none; }
+        }
 
         .territory-home { position: absolute; left: 50%; top: 50%; width: 220px; height: 260px; transform: translate(-50%, -58%); object-fit: contain; object-position: center bottom; opacity: 1 !important; pointer-events: auto; cursor: pointer; filter: none !important; box-shadow: none !important; }
         .territory-home-open { position: absolute; left: 50%; top: 50%; width: 220px; height: 260px; transform: translate(-50%, -58%); object-fit: contain; object-position: center bottom; opacity: 0; pointer-events: none; }
@@ -342,7 +367,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=milestones-3">
+    <link rel="stylesheet" href="ui/game-ui.css?v=white-clouds-9">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -448,7 +473,7 @@
     </div>
 
     <!-- ЛЕГКИЙ ПЕРЕХОД ОБЛАКОВ (1 СЛОЙ) -->
-    <div class="clouds-transition" id="clouds">
+    <div class="clouds-transition" id="clouds" aria-hidden="true">
         <div class="cloud-left"></div>
         <div class="cloud-right"></div>
     </div>
@@ -795,6 +820,7 @@
                 console.error('Ошибка загрузки карты:', error);
             }
 
+            window.setupHousingPoints();
             loading.style.display = 'none';
             startPresenceHeartbeat();
             updateUI();
@@ -803,21 +829,22 @@
             checkBushVisibility();
             createEnvironmentEffects();
             createBirdsFlock();
-            setTimeout(() => {
-                window.createLandscapeTrees?.();
-                window.createExtendedLandscape?.();
-            }, 1200);
-            setTimeout(() => window.setupHousingPoints?.(), 100);
+            window.createLandscapeTrees();
+            window.createExtendedLandscape();
             setTimeout(() => window.loadOtherPlayerHomes?.(), 140);
             setTimeout(() => window.applyDevLayout?.(), 180);
-            setTimeout(() => showLevelIllustration(window.gameData.epochLevel), 450);
             setInterval(() => {
                 checkHarvest();
                 checkDailyStatus();
             }, 60000);
             setInterval(syncHomeTreeIncome, 60000);
             document.addEventListener('visibilitychange', syncHomeTreeIncome);
-            setTimeout(() => document.getElementById('clouds').classList.add('open'), 200);
+            requestAnimationFrame(() => {
+                const travelTime = revealMapAtHome();
+                setTimeout(() => {
+                    if (!isLeavingMap) showLevelIllustration(window.gameData.epochLevel);
+                }, travelTime + 160);
+            });
         }
 
         function showLevelIllustration(level) {
@@ -1258,9 +1285,13 @@
         const WORLD_SIZE = 4096;
         const MAP_METERS_PER_PIXEL = 1;
         const MAX_MAP_ZOOM = 1.65;
+        const campClouds = document.getElementById('clouds');
+        const reduceMapMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let mapScale = null;
         let posX = 0, posY = 0, startX = 0, startY = 0, startPosX = 0, startPosY = 0, startDistance = 0, initialScale = 1;
         let isDraggingMap = false, hasMovedMap = false, isFirstLoad = true;
+        let cameraTravelFrame = 0;
+        let isLeavingMap = false;
         const groundDotsCanvas = document.getElementById('ground-dots-layer');
         const groundDotsContext = groundDotsCanvas.getContext('2d');
         const groundDotsPointer = { x: 0, y: 0, movedAt: 0 };
@@ -1277,7 +1308,7 @@
         function drawGroundDots(now = performance.now()) {
             groundDotsContext.clearRect(0, 0, MAP_SIZE, MAP_SIZE);
             if (mapScale === null || !mapWrapper.clientWidth || !mapWrapper.clientHeight) return;
-            const minScale = Math.max(mapWrapper.clientWidth / MAP_SIZE, mapWrapper.clientHeight / MAP_SIZE) * 1.18;
+            const minScale = minimumMapScale();
             const zoomRatio = mapScale / minScale;
             const visibility = Math.max(0, Math.min(0.26, (zoomRatio - 1.2) * 0.2));
             if (!visibility) return;
@@ -1326,14 +1357,16 @@
         resizeGroundDotsCanvas();
 
         mapWrapper.addEventListener('touchstart', (e) => {
-            if(window.activeDragEl) return; 
+            if (window.activeDragEl || isLeavingMap) return;
+            stopMapCameraTravel();
             if (mapScale === null) updateTransform();
             if (e.touches.length === 2) { isDraggingMap = false; startDistance = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); initialScale = mapScale; } 
             else if (e.touches.length === 1) { isDraggingMap = true; hasMovedMap = false; startX = e.touches[0].pageX; startY = e.touches[0].pageY; startPosX = posX; startPosY = posY; }
         }, { passive: false });
 
         mapWrapper.addEventListener('touchmove', (e) => {
-            if(window.activeDragEl) return; if (e.cancelable) e.preventDefault(); 
+            if (window.activeDragEl || isLeavingMap) return;
+            if (e.cancelable) e.preventDefault();
             if (e.touches.length === 2 && startDistance > 0) { hasMovedMap = true; let zoom = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY) / startDistance; mapScale = initialScale * zoom; updateTransform(); }
             else if (e.touches.length === 1 && isDraggingMap) {
                 const deltaX = e.touches[0].pageX - startX;
@@ -1351,7 +1384,8 @@
         });
 
         mapWrapper.addEventListener('mousedown', (e) => {
-            if(window.activeDragEl) return;
+            if (window.activeDragEl || isLeavingMap) return;
+            stopMapCameraTravel();
             if (mapScale === null) updateTransform();
             isDraggingMap = true; hasMovedMap = false; startX = e.clientX; startY = e.clientY; startPosX = posX; startPosY = posY; mapWrapper.style.cursor = 'grabbing';
         });
@@ -1372,16 +1406,23 @@
 
         mapWrapper.addEventListener('wheel', (e) => {
             e.preventDefault();
+            if (isLeavingMap) return;
+            stopMapCameraTravel();
             if (mapScale === null) updateTransform();
             mapScale *= Math.exp(-e.deltaY * 0.0015);
             updateTransform();
         }, { passive: false });
 
+        function minimumMapScale() {
+            return Math.max(mapWrapper.clientWidth, mapWrapper.clientHeight) / MAP_SIZE * 1.18;
+        }
+
         function updateTransform() {
             const fw = mapWrapper.clientWidth, fh = mapWrapper.clientHeight, cw = WORLD_SIZE, ch = WORLD_SIZE;
-            const minScale = Math.max(fw / MAP_SIZE, fh / MAP_SIZE) * 1.18;
+            const minScale = minimumMapScale();
             if (mapScale === null) mapScale = minScale;
-            mapScale = Math.max(minScale, Math.min(mapScale, minScale * MAX_MAP_ZOOM));
+            const zoomFloor = isLeavingMap ? minScale * .85 : minScale;
+            mapScale = Math.max(zoomFloor, Math.min(mapScale, minScale * MAX_MAP_ZOOM));
             if (isFirstLoad) { posX = 0; posY = 0; isFirstLoad = false; }
             const maxTx = Math.max(0, (cw * mapScale - fw) / (2 * mapScale));
             const maxTy = Math.max(0, (ch * mapScale - fh) / (2 * mapScale));
@@ -1395,13 +1436,18 @@
             updateOwnHomeIndicator();
             positionPlayerHomePanel();
         }
+        function ownHomeTarget() {
+            return document.querySelector('.housing-point.selected .territory-home') ||
+                document.querySelector('.housing-point.selected');
+        }
+
         function updateOwnHomeIndicator() {
             const wrapperRect = mapWrapper.getBoundingClientRect();
             const wrapperCenterX = (wrapperRect.left + wrapperRect.right) / 2;
             const wrapperCenterY = (wrapperRect.top + wrapperRect.bottom) / 2;
             updateMapTargetIndicator(
                 document.getElementById('my-home-indicator'),
-                document.querySelector('.housing-point.selected .territory-home') || document.querySelector('.housing-point.selected'),
+                ownHomeTarget(),
                 wrapperRect,
                 wrapperCenterX,
                 wrapperCenterY
@@ -1447,28 +1493,93 @@
             }
             indicator.classList.add('show');
         }
-        function centerMapOnElement(element, event) {
-            event?.stopPropagation();
-            if (!element) return;
+        function mapCenterFor(element, verticalAnchor = .5) {
             if (mapScale === null) updateTransform();
             const wrapperRect = mapWrapper.getBoundingClientRect();
             const targetRect = element.getBoundingClientRect();
             const wrapperCenterX = (wrapperRect.left + wrapperRect.right) / 2;
             const wrapperCenterY = (wrapperRect.top + wrapperRect.bottom) / 2;
-            posX += (wrapperCenterX - (targetRect.left + targetRect.right) / 2) / mapScale;
-            posY += (wrapperCenterY - (targetRect.top + targetRect.bottom) / 2) / mapScale;
+            return {
+                x: posX + (wrapperCenterX - (targetRect.left + targetRect.right) / 2) / mapScale,
+                y: posY + (wrapperCenterY - targetRect.top - targetRect.height * verticalAnchor) / mapScale
+            };
+        }
+
+        function centerMapOnElement(element, event) {
+            event?.stopPropagation();
+            if (!element || isLeavingMap) return;
+            stopMapCameraTravel();
+            const target = mapCenterFor(element);
+            posX = target.x;
+            posY = target.y;
             updateTransform();
         }
+
+        function stopMapCameraTravel() {
+            cancelAnimationFrame(cameraTravelFrame);
+            cameraTravelFrame = 0;
+        }
+
+        function travelMapCamera(target, duration) {
+            stopMapCameraTravel();
+            const start = { x: posX, y: posY, scale: mapScale };
+            const startedAt = performance.now();
+            function animate(now) {
+                const progress = duration ? Math.min((now - startedAt) / duration, 1) : 1;
+                const eased = progress * progress * (3 - 2 * progress);
+                posX = start.x + (target.x - start.x) * eased;
+                posY = start.y + (target.y - start.y) * eased;
+                mapScale = start.scale + (target.scale - start.scale) * eased;
+                updateTransform();
+                cameraTravelFrame = progress < 1 ? requestAnimationFrame(animate) : 0;
+            }
+            if (duration) cameraTravelFrame = requestAnimationFrame(animate);
+            else animate(startedAt);
+        }
+
+        function revealMapAtHome() {
+            isLeavingMap = false;
+            campClouds.classList.remove('leaving');
+            mapScale = minimumMapScale();
+            updateTransform();
+            const home = ownHomeTarget();
+            const duration = reduceMapMotion.matches ? 0 : 950;
+            if (home) {
+                const target = { ...mapCenterFor(home, .66), scale: mapScale * 1.4 };
+                if (duration) {
+                    posX = target.x + 56;
+                    posY = target.y + 65;
+                    updateTransform();
+                }
+                travelMapCamera(target, duration);
+            }
+            campClouds.style.setProperty('--camp-cloud-time', `${duration}ms`);
+            campClouds.classList.add('open');
+            return duration;
+        }
+
+        function leaveMap(navigate) {
+            if (isLeavingMap) return;
+            isLeavingMap = true;
+            isDraggingMap = false;
+            const duration = reduceMapMotion.matches ? 0 : 780;
+            campClouds.style.setProperty('--camp-cloud-time', `${duration}ms`);
+            campClouds.classList.add('leaving');
+            campClouds.classList.remove('open');
+            travelMapCamera({ x: posX, y: posY, scale: minimumMapScale() * .85 }, duration);
+            setTimeout(navigate, duration);
+        }
+
         window.centerOnOwnHome = function centerOnOwnHome(event) {
-            centerMapOnElement(
-                document.querySelector('.housing-point.selected .territory-home') || document.querySelector('.housing-point.selected'),
-                event
-            );
+            centerMapOnElement(ownHomeTarget(), event);
         };
         window.centerOnClockTower = function centerOnClockTower(event) {
             centerMapOnElement(document.getElementById('time-tower'), event);
         };
         window.addEventListener('resize', updateTransform); setTimeout(updateTransform, 50);
+        window.addEventListener('pageshow', event => {
+            if (event.persisted && isLeavingMap) requestAnimationFrame(revealMapAtHome);
+        });
 
         // DEV DRAG & DROP
         window.toggleDevPanel = function(event) {
@@ -1656,7 +1767,7 @@
         }
         function makeOwnHomeInteractive(home) {
             home.setAttribute('role', 'button');
-            home.setAttribute('aria-label', 'Открыть профиль вашего города');
+            home.setAttribute('aria-label', 'Мой дом. Открыть профиль города');
             home.tabIndex = 0;
             home.draggable = false;
             const openHome = document.createElement('img');
@@ -1681,9 +1792,12 @@
             home.addEventListener('keydown', event => {
                 if (event.key === 'Enter' || event.key === ' ') openOwnHomeProfile(event);
             });
+            const ownershipRing = document.createElement('span');
+            ownershipRing.className = 'own-home-ring';
+            ownershipRing.setAttribute('aria-hidden', 'true');
             homeTreePlot = createHomeTreePlot(true);
             homeTreePlot.setAttribute('aria-haspopup', 'dialog');
-            home.before(homeTreePlot);
+            home.before(ownershipRing, homeTreePlot);
             homeTreePlot.addEventListener('click', event => {
                 if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
                 event.stopPropagation();
@@ -1791,8 +1905,7 @@
         window.enterClockTower = function(event) {
             event.preventDefault();
             event.stopPropagation();
-            window.SoundManager.playSFX('click');
-            window.location.href = 'gate.html';
+            window.goToLocation('gate.html', { replace: false });
         };
 
         document.getElementById('time-tower')?.addEventListener('keydown', event => {
@@ -1832,7 +1945,7 @@
                     const name = document.createElement('div');
                     name.id = 'my-home-badge';
                     name.className = 'my-home-name-badge';
-                    name.textContent = String(window.gameData.userName || 'Вы');
+                    name.textContent = 'Мой дом';
                     name.style.left = `${slot.left}%`;
                     name.style.top = `${slot.top}%`;
                     document.getElementById('badges-layer').appendChild(name);
@@ -1845,10 +1958,6 @@
             });
             layer.classList.add('active');
             updateOwnHomeIndicator();
-            if (!window.hasCenteredOwnHome) {
-                window.hasCenteredOwnHome = true;
-                requestAnimationFrame(() => window.centerOnOwnHome?.());
-            }
         }
 
         window.loadOtherPlayerHomes = async function loadOtherPlayerHomes() {
@@ -2086,7 +2195,7 @@
             const name = document.createElement('div');
             name.id = 'my-home-badge';
             name.className = 'my-home-name-badge';
-            name.textContent = String(window.gameData.userName || 'Вы');
+            name.textContent = 'Мой дом';
             name.style.left = `${slotPos.left}%`;
             name.style.top = `${slotPos.top}%`;
             document.getElementById('badges-layer').appendChild(name);
@@ -2179,11 +2288,11 @@
             if (document.body.classList.contains('dev-mode') || hasMovedMap) return; 
             const level = window.gameData.epochLevel || 1;
             if (buildingType === 'hall') { if (level < 2) window.showTooltip(e, "БЛОКИРОВКА", "Зал Царства откроется на 2 уровне эпохи."); else window.showTooltip(e, "ЗАЛ ЦАРСТВА", "Место встреч и обучения.\nВ разработке."); } 
-            else if (buildingType === 'lib') { window.SoundManager.playSFX('click'); goToLocation('library.html'); }
+            else if (buildingType === 'lib') goToLocation('library.html');
             else if (buildingType === 'mpso') { if (level < 10) window.showTooltip(e, "БЛОКИРОВКА", "МПСО откроется на 10 уровне эпохи."); else window.showTooltip(e, "МПСО", "Управление строительством.\nВ разработке."); }
-            else if (buildingType === 'gate') { window.SoundManager.playSFX('click'); goToLocation('gate.html'); }
+            else if (buildingType === 'gate') goToLocation('gate.html');
             else if (buildingType === 'tent') openDailyModal();
-            else if (buildingType === 'garden') { window.SoundManager.playSFX('click'); goToLocation('garden.html'); }
+            else if (buildingType === 'garden') goToLocation('garden.html');
         };
 
         function checkBushVisibility() {
@@ -2346,8 +2455,6 @@
             }
             if (window.gameData.userName) document.getElementById('settings-username').innerText = window.gameData.userName;
             document.getElementById('settings-city').innerText = window.gameData.cityName || 'не указан';
-            const ownNameBadge = document.getElementById('my-home-badge');
-            if (ownNameBadge && window.gameData.userName) ownNameBadge.textContent = window.gameData.userName;
             const ownHomeImage = document.querySelector('.housing-point.selected .territory-home');
             if (ownHomeImage) {
                 ownHomeImage.src = getHomeImageForLevel(window.gameData.epochLevel);
@@ -2521,17 +2628,23 @@
             }
         };
 
-        window.goToLocation = function(url) { 
-            if (hasMovedMap || document.body.classList.contains('dev-mode')) return; 
+        window.goToLocation = function(url, { replace = true } = {}) {
+            if (hasMovedMap || isLeavingMap || document.body.classList.contains('dev-mode')) return;
             window.SoundManager.playSFX('click');
-            document.getElementById('clouds').classList.remove('open'); 
-            setTimeout(() => { window.location.replace(url); }, 500); 
+            leaveMap(() => {
+                if (replace) window.location.replace(url);
+                else window.location.assign(url);
+            });
         };
         window.logout = async function() {
+            if (isLeavingMap) return;
             window.SoundManager.playSFX('click');
             if (await showNotice('Выйти из аккаунта?', { title: 'Выход', confirmLabel: 'Выйти', cancelLabel: 'Остаться' })) {
-                signOut(auth).then(() => { localStorage.removeItem('userUid'); window.location.replace('login.html'); }); 
-            } 
+                await signOut(auth);
+                localStorage.removeItem('userUid');
+                setCampDialog('settings-overlay', false);
+                leaveMap(() => window.location.replace('login.html'));
+            }
         };
         loadDataFromCloud();
     </script>
