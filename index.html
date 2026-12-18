@@ -63,6 +63,8 @@
         #extended-world-container { position: absolute; width: 4096px; height: 4096px; top: 50%; left: 50%; margin-top: -2048px; margin-left: -2048px; transform-origin: center center; pointer-events: none; z-index: 0; }
         #extended-landscape-layer { position: absolute; inset: 0; overflow: visible; }
         #map-container { z-index: 1; }
+        #map-fog { position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; pointer-events: none; }
+        .map-object-obscured { visibility: hidden !important; pointer-events: none !important; }
         .map-target-indicator { display: none; position: absolute; z-index: 45; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 9px; border: 0; border-radius: 9px; background: #292b2d; color: #fff; cursor: pointer; pointer-events: auto; transform: translate(-50%, -50%); }
         .map-target-indicator.show { display: inline-flex; }
         .map-target-indicator:active { transform: translate(-50%, -50%) scale(0.94); }
@@ -260,6 +262,8 @@
             --home-ground-y: 116px;
             --home-tree-left: 106px;
             --home-tree-top: 62px;
+            --home-balloon-left: -229px;
+            --home-balloon-top: -47px;
         }
         .own-home-ring {
             position: absolute;
@@ -331,6 +335,53 @@
             top: calc(100% - var(--home-ground-y) + var(--home-tree-top));
             pointer-events: none;
         }
+        .home-balloon {
+            position: absolute;
+            left: var(--home-balloon-left);
+            top: var(--home-balloon-top);
+            z-index: 1;
+            width: 118px;
+            height: 172px;
+            padding: 0;
+            border: 0;
+            border-radius: 20px;
+            background: transparent;
+            pointer-events: none;
+        }
+        button.home-balloon { cursor: pointer; pointer-events: auto; }
+        .home-balloon img {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 244px;
+            height: auto;
+            max-width: none;
+            transform: translateX(-51.5%);
+            clip-path: inset(0 24% 0 27%);
+            pointer-events: none;
+        }
+        .home-balloon.is-locked img { opacity: .48; filter: saturate(.35); }
+        .home-balloon-lock {
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: grid;
+            place-items: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--ui-glass);
+            color: var(--ui-accent);
+            box-shadow: var(--ui-shadow);
+            --ui-icon-size: 19px;
+        }
+        .other-player-home-card .home-balloon {
+            left: calc(50% + var(--home-balloon-left));
+            top: calc(100% - var(--home-ground-y) + var(--home-balloon-top));
+        }
+        #balloon-dialog { padding: 0; }
+        #balloon-status { margin: 0; color: var(--ui-accent); font-weight: 800; }
         #home-tree-dialog { padding: 0; }
         .home-tree-summary {
             display: flex;
@@ -471,6 +522,7 @@
             </div>
             <div class="map-pin" id="pin-garden" role="button" tabindex="0" onclick="handleBuildingClick(event, 'garden')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span></span></div>
         </div>
+        <canvas id="map-fog" aria-hidden="true" hidden></canvas>
         <button id="my-home-indicator" class="map-target-indicator" type="button" aria-label="Перейти к своему дому" title="Перейти к своему дому" onclick="window.centerOnOwnHome?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
             <span class="ui-icon" aria-hidden="true">home</span>
         </button>
@@ -602,6 +654,15 @@
             </div>
         </div>
     </dialog>
+    <dialog id="balloon-dialog" class="ui-native-dialog" aria-labelledby="balloon-title">
+        <header class="ui-dialog-heading">
+            <h2 id="balloon-title">Воздушный шар</h2>
+            <form method="dialog">
+                <button type="submit" class="ui-icon-btn" aria-label="Закрыть" autofocus><span class="ui-icon" aria-hidden="true">close</span></button>
+            </form>
+        </header>
+        <div class="ui-native-content"><p id="balloon-status"></p></div>
+    </dialog>
     <div id="housing-select-hint">Выберите свободное место для своего дома</div>
 
     <!-- УМНАЯ ВСПЛЫВАЮЩАЯ ПОДСКАЗКА (TOOLTIP) -->
@@ -629,6 +690,7 @@
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
+        import { BALLOON_UNLOCK_EPOCH, createMapFog, mapExploration } from './ui/map-fog.js?v=veyra-balloon-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -656,7 +718,10 @@
         const homeTreeDialog = document.getElementById('home-tree-dialog');
         const homeTreeUpgrade = document.getElementById('home-tree-upgrade');
         const homeTreeNote = document.getElementById('home-tree-note');
+        const balloonDialog = document.getElementById('balloon-dialog');
+        const balloonStatus = document.getElementById('balloon-status');
         let homeTreePlot;
+        let ownBalloon;
         let upgradingHomeTree = false;
         let syncingHomeTree = false;
 
@@ -893,6 +958,7 @@
                     }
                 }
             });
+            refreshMapFog();
         };
 
         // DEV МЕНЮ
@@ -1022,7 +1088,7 @@
             const occupiedTrees = [];
             const toPercent = 100 / MAP_SIZE;
             const mapRect = mapContainer.getBoundingClientRect();
-            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot')].map(plot => {
+            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot, .home-balloon')].map(plot => {
                 const rect = plot.getBoundingClientRect();
                 return {
                     left: (rect.left + rect.width / 2 - mapRect.left) / mapRect.width * 100,
@@ -1211,6 +1277,9 @@
         let isLeavingMap = false;
         const groundDotsCanvas = document.getElementById('ground-dots-layer');
         const groundDotsContext = groundDotsCanvas.getContext('2d');
+        const fogCanvas = document.getElementById('map-fog');
+        const mapFog = createMapFog(fogCanvas);
+        const homePoint = () => document.querySelector('.housing-point.selected');
         const groundDotsPointer = { x: 0, y: 0, movedAt: 0 };
         let groundDotsAnimation = 0;
 
@@ -1334,6 +1403,41 @@
             return Math.max(mapWrapper.clientWidth, mapWrapper.clientHeight) / MAP_SIZE * 1.18;
         }
 
+        function paintMapFog(width = mapWrapper.clientWidth, height = mapWrapper.clientHeight) {
+            if (fogCanvas.hidden || !mapScale) return;
+            mapFog.draw(width, height, mapScale,
+                (width - MAP_SIZE * mapScale) / 2 + posX * mapScale,
+                (height - MAP_SIZE * mapScale) / 2 + posY * mapScale);
+        }
+
+        function refreshMapFog() {
+            const home = homePoint();
+            const active = Boolean(home) && !document.body.matches('.dev-mode, .housing-select-mode');
+            if (active) {
+                const epoch = window.gameData.epochLevel || 1;
+                const { radiusX, radiusY } = mapExploration(epoch);
+                const landmarks = ['#time-tower.positioned', '#pin-lib', '#pin-garden', '#pin-tent', '#grown-bush.active'];
+                if (epoch >= 2) landmarks.push('#pin-hall');
+                if (epoch >= 10) landmarks.push('#pin-mpso');
+                if (mapAdmin) landmarks.push('#boat');
+                const areas = [...mapContainer.querySelectorAll(landmarks.join(','))]
+                    .filter(element => element.offsetWidth && element.offsetHeight)
+                    .map(element => ({
+                        x: element.offsetLeft, y: element.offsetTop - 8,
+                        radiusX: Math.max(100, element.offsetWidth * .72),
+                        radiusY: Math.max(92, element.offsetHeight * .74)
+                    }));
+                mapFog.setOpenings([{ x: home.offsetLeft, y: home.offsetTop + 18, radiusX, radiusY }, ...areas]);
+            }
+            fogCanvas.hidden = !active;
+            for (const element of mapContainer.querySelectorAll('.other-player-home-card, .other-player-name, #pin-hall, #pin-mpso')) {
+                const hidden = active && !mapFog.contains(element.offsetLeft, element.offsetTop);
+                element.classList.toggle('map-object-obscured', hidden);
+                element.inert = hidden;
+            }
+            paintMapFog();
+        }
+
         function updateTransform() {
             const fw = mapWrapper.clientWidth, fh = mapWrapper.clientHeight, cw = WORLD_SIZE, ch = WORLD_SIZE;
             const minScale = minimumMapScale();
@@ -1350,6 +1454,7 @@
             mapContainer.style.setProperty('--map-label-scale', labelScale.toFixed(3));
             extendedWorldContainer.style.transform = mapTransform;
             drawGroundDots();
+            paintMapFog(fw, fh);
             updateOwnHomeIndicator();
             positionPlayerHomePanel();
         }
@@ -1462,8 +1567,8 @@
             const home = ownHomeTarget();
             const duration = reduceMapMotion.matches ? 0 : 950;
             if (home) {
-                const target = { ...mapCenterFor(home, .66), scale: mapScale * 1.4 };
-                target.x -= 36;
+                const endScale = Math.max(mapScale, Math.min(mapScale * 1.4, (mapWrapper.clientWidth - 24) / 500));
+                const target = { ...mapCenterFor(home, .66), scale: endScale };
                 if (duration) {
                     posX = target.x + 56;
                     posY = target.y + 65;
@@ -1518,6 +1623,7 @@
             }
             updateDevSummary();
             updateOwnHomeIndicator();
+            refreshMapFog();
         };
         window.activeDragEl = null;
 
@@ -1684,6 +1790,55 @@
             if (value && typeof value.seconds === 'number') return value.seconds * 1000;
             return NaN;
         }
+
+        function createHomeBalloon(epoch, interactive) {
+            const balloon = document.createElement(interactive ? 'button' : 'span');
+            balloon.className = 'home-balloon';
+            const sprite = document.createElement('img');
+            sprite.src = 'shar.png';
+            sprite.alt = '';
+            sprite.draggable = false;
+            balloon.appendChild(sprite);
+            if (interactive) {
+                balloon.type = 'button';
+                balloon.setAttribute('aria-haspopup', 'dialog');
+                balloon.setAttribute('aria-controls', balloonDialog.id);
+                const lock = document.createElement('span');
+                lock.className = 'home-balloon-lock ui-icon';
+                lock.setAttribute('aria-hidden', 'true');
+                lock.textContent = 'lock';
+                balloon.appendChild(lock);
+                balloon.addEventListener('click', event => {
+                    if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
+                    event.stopPropagation();
+                    window.closePlayerHomePanel();
+                    const { level } = mapExploration(window.gameData.epochLevel);
+                    balloonStatus.textContent = level ? `Уровень разведки ${level}`
+                        : `Откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи.`;
+                    if (!balloonDialog.open) balloonDialog.showModal();
+                });
+            } else {
+                balloon.setAttribute('aria-hidden', 'true');
+                sprite.loading = 'lazy';
+            }
+            renderHomeBalloon(balloon, epoch);
+            return balloon;
+        }
+
+        function renderHomeBalloon(balloon, epoch) {
+            if (!balloon) return;
+            const { level } = mapExploration(epoch);
+            const lock = balloon.querySelector('.home-balloon-lock');
+            if (!lock) {
+                balloon.hidden = !level;
+                return;
+            }
+            lock.hidden = Boolean(level);
+            balloon.classList.toggle('is-locked', !level);
+            balloon.setAttribute('aria-label', level ? `Воздушный шар, уровень разведки ${level}`
+                : `Воздушный шар, откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи`);
+        }
+
         function makeOwnHomeInteractive(home) {
             home.setAttribute('role', 'button');
             home.setAttribute('aria-label', 'Мой дом. Открыть профиль города');
@@ -1719,6 +1874,8 @@
             homeTreePlot.setAttribute('aria-haspopup', 'dialog');
             home.before(ownershipRing);
             home.parentElement.appendChild(homeTreePlot);
+            ownBalloon = createHomeBalloon(window.gameData.epochLevel, true);
+            home.parentElement.appendChild(ownBalloon);
             homeTreePlot.addEventListener('click', event => {
                 if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
                 event.stopPropagation();
@@ -1739,7 +1896,7 @@
             const towerWidth = tower.offsetWidth / map.offsetWidth * 100;
             const towerHeight = tower.offsetHeight / map.offsetHeight * 100;
             const blockers = [...document.querySelectorAll(
-                '#housing-points-layer .housing-point.selected .territory-home, #other-homes-layer .other-player-home-card, #landscape-layer .landscape-feature, #landscape-layer .landscape-tree, #map-container > .map-pin, #map-container > .map-building:not(#time-tower)'
+                '#housing-points-layer .housing-point.selected .territory-home, #other-homes-layer .other-player-home-card, .home-balloon:not([hidden]), #landscape-layer .landscape-feature, #landscape-layer .landscape-tree, #map-container > .map-pin, #map-container > .map-building:not(#time-tower)'
             )].map(element => {
                 const rect = element.getBoundingClientRect();
                 return {
@@ -1747,7 +1904,7 @@
                     right: (rect.right - mapRect.left) / mapRect.width * 100,
                     top: (rect.top - mapRect.top) / mapRect.height * 100,
                     bottom: (rect.bottom - mapRect.top) / mapRect.height * 100,
-                    isHome: element.classList.contains('other-player-home-card') || element.classList.contains('territory-home')
+                    isHome: element.matches('.other-player-home-card, .territory-home, .home-balloon')
                 };
             });
             const storageKey = `clockTowerPosition:${userUid || 'default'}`;
@@ -1771,6 +1928,7 @@
                         tower.style.zIndex = String(Math.round(top * 10));
                         tower.classList.add('positioned');
                         updateOwnHomeIndicator();
+                        refreshMapFog();
                         return;
                     }
                 }
@@ -1804,6 +1962,7 @@
             tower.style.zIndex = String(Math.round(best.top * 10));
             tower.classList.add('positioned');
             updateOwnHomeIndicator();
+            refreshMapFog();
             try {
                 localStorage.setItem(storageKey, `${best.left},${best.top}`);
             } catch (error) {
@@ -1943,6 +2102,7 @@
                     const playerName = String(player.userName || player.username || player.name || `Игрок ${userSnap.id.slice(0, 6)}`);
                     const playerLevel = Number(player.epochLevel) || 1;
                     const treePlot = createHomeTreePlot(false);
+                    const balloon = createHomeBalloon(playerLevel, false);
                     renderHomeTreeSprite(treePlot, player.homeTreeLevel, player.homeTreeReplanted === true);
                     const showPlayerHome = async event => {
                         event.stopPropagation();
@@ -1956,6 +2116,7 @@
                         }
                         if (hasMovedMap) return;
                         renderHomeTreeSprite(treePlot, latestPlayer.homeTreeLevel, latestPlayer.homeTreeReplanted === true);
+                        renderHomeBalloon(balloon, latestPlayer.epochLevel || playerLevel);
                         const activeAt = getLastActiveTime(latestPlayer.lastActiveAt);
                         const age = Date.now() - activeAt;
                         const isOnline = Number.isFinite(activeAt) && age >= -30000 && age < 120000;
@@ -1979,7 +2140,7 @@
                     home.src = getHomeImageForLevel(playerLevel);
                     home.alt = '';
                     home.draggable = false;
-                    card.append(home, treePlot);
+                    card.append(home, treePlot, balloon);
                     layer.appendChild(card);
 
                     const name = document.createElement('div');
@@ -1993,6 +2154,7 @@
                 });
                 window.positionClockTower?.();
                 window.createLandscapeTrees?.(true);
+                refreshMapFog();
             } catch (error) {
                 console.error('Other player homes load error:', error);
                 window.positionClockTower?.();
@@ -2076,6 +2238,7 @@
             document.getElementById('dev-coord-box')?.classList.remove('collapsed');
             document.body.classList.remove('dev-mode');
             document.getElementById('dev-grid')?.classList.remove('visible');
+            refreshMapFog();
         };
 
         async function chooseHousingSlot(event, slotId) {
@@ -2123,6 +2286,7 @@
             document.getElementById('badges-layer').appendChild(name);
 
             document.getElementById('housing-select-hint')?.classList.remove('show');
+            refreshMapFog();
         }
 
         function updateDevSummary() {
@@ -2221,6 +2385,7 @@
             const grown = window.gameData.gardenWaterUsed >= 7;
             document.getElementById('grown-bush').classList.toggle('active', grown);
             if (grown) checkHarvest();
+            refreshMapFog();
         }
 
         function checkHarvest() {
@@ -2413,8 +2578,10 @@
             cardsShortcut.querySelector('.event-card-dot').hidden = !unreadCards;
             cardsShortcut.setAttribute('aria-label', unreadCards ? `Карточки из Врат. Новых: ${unreadCards}` : 'Карточки из Врат');
             renderHomeTree();
+            renderHomeBalloon(ownBalloon, window.gameData.epochLevel);
             renderXpProgress(window.gameData);
             updateBuildingBadges();
+            refreshMapFog();
         }
 
         window.editUserName = function(event) {
