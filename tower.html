@@ -120,7 +120,8 @@
     </div>
 
     <script type="module">
-        import { connectMinigame } from './minigame-save.js?v=admin-test-11';
+        import { connectMinigame } from './minigame-save.js?v=gate-reveal-1';
+        import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -131,15 +132,6 @@
         let towerScore = 0; let blockHeight = 40; let blockSpeed = 4;
         let mgLoopId; let mgState = 'idle'; 
         let towerCameraY = 0; let targetCameraY = 0; let shakeMagnitude = 0;
-
-        const towerBubbleSound = new Audio('https://actions.google.com/sounds/v1/water/large_bubbles_surfacing.ogg');
-        const towerStoneSound = new Audio('https://actions.google.com/sounds/v1/impacts/stone_drop.ogg');
-        const towerCoinSound = new Audio('https://actions.google.com/sounds/v1/foley/child_toy_chime_clinck_and_clanks.ogg');
-        towerBubbleSound.volume = 0.75; towerStoneSound.volume = 0.9; towerCoinSound.volume = 0.75;
-        function playTowerSound(sound, duration) {
-            sound.pause(); sound.currentTime = 0; sound.play().catch(() => {});
-            setTimeout(() => { sound.pause(); sound.currentTime = 0; }, duration);
-        }
 
         let finishMinigame;
         connectMinigame('tower', finish => {
@@ -185,7 +177,7 @@
 
         function dropBlock() {
             if (mgState !== 'playing' || !currBlock) return;
-            playTowerSound(towerBubbleSound, 1000);
+            gameAudio.play('card');
             mgState = 'waiting'; 
             
             let prev = towerBlocks[towerBlocks.length - 1];
@@ -205,7 +197,7 @@
                 towerScore += pts;
                 shakeMagnitude = 4; 
                 spawnPerfectSparks(currBlock.x, currBlock.y, currBlock.w);
-                playTowerSound(towerCoinSound, 900);
+                gameAudio.play('reward');
                 
                 perfectText.innerText = `ИДЕАЛЬНО! +${pts} XP`;
                 perfectText.classList.remove('show'); void perfectText.offsetWidth; perfectText.classList.add('show');
@@ -217,7 +209,7 @@
                 
                 shakeMagnitude = 6;
                 spawnDust(cutX, currBlock.y, cutW);
-                playTowerSound(towerStoneSound, 900);
+                gameAudio.play('drop');
                 // БАЛАНС: +5 XP за кривой блок
                 towerScore += 5;
             }

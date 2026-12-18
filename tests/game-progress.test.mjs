@@ -278,6 +278,23 @@ test('new cards accumulate and opening the archive does not clear a later reward
     assert.deepEqual(markEventCardsSeen(data, ['-1913']), { unreadEventCardIds: [], lastCollectedCard: null });
 });
 
+test('epic and miraculous cards join the archive after the whole Gate reward is claimed', () => {
+    const outcome = (id, rarity, extra = {}) => ({
+        event: { id, cardId: id, title: id, rarity, minigame: null, ...extra }, points: 10, bonus: 0
+    });
+    const data = normalizeSave({ sandCount: 60 });
+    const batch = commitGateSpins(data, [
+        outcome('42', 'common'), outcome('-1034', 'epic', { minigame: 'tower' }),
+        outcome('7777', 'legendary'), outcome('-1034', 'epic')
+    ]);
+    const pending = { ...data, ...batch };
+    assert.equal(claimGateBatch(pending, '42'), null);
+    const completed = recordMinigameScore(pending, '-1034', 'tower', 5);
+    const reward = claimGateBatch({ ...pending, ...completed }, '42');
+    assert.deepEqual(reward.eventCollection.map(({ id, rarity }) => [id, rarity]), [['-1034', 'epic'], ['7777', 'legendary']]);
+    assert.deepEqual(reward.unreadEventCardIds, ['-1034', '7777']);
+});
+
 test('legacy saves infer the minigame and fill missing gameplay data', () => {
     assert.equal(eventMinigame({ rarity: 'epic', desc: 'Начало строительства' }), 'tower');
     assert.equal(eventMinigame({ rarity: 'epic', desc: 'Воцарение' }), 'crown');

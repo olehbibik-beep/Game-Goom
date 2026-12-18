@@ -212,8 +212,12 @@
     background: var(--ui-surface);
     text-align: left;
 }
-.ui-library .library-card.new-card { background: var(--ui-honey); }
-.ui-library .card-new-label { color: var(--ui-gold); font-size: 10px; font-weight: 800; }
+.ui-library .library-card.gate-card { background: var(--card-face); }
+.ui-library .library-card.new-card { outline: 2px solid #d5a555; outline-offset: -2px; }
+.ui-library .card-new-label { justify-self: start; color: var(--card-accent); font-size: 10px; font-weight: 800; }
+.ui-library .library-card.gate-card :is(.card-year, .card-title) { color: var(--card-accent); }
+.ui-library .library-card.gate-card .card-desc { color: var(--card-muted); }
+.ui-library .library-card.gate-card :is(img, .ui-library-card-icon) { background: var(--card-cover); color: var(--card-accent); }
 .ui-library .library-card.placeholder {
     display: grid;
     min-height: 76px;

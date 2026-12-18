@@ -383,7 +383,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
+    <link rel="stylesheet" href="ui/game-ui.css?v=gate-reveal-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -517,6 +517,9 @@
                 <span class="ui-icon" aria-hidden="true">redeem</span>
                 <span class="notification-dot" data-daily-indicator aria-hidden="true"></span>
             </button>
+            <button type="button" class="ui-icon-btn event-card-shortcut" id="event-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
+                <span class="ui-icon" aria-hidden="true">style</span><span class="event-card-dot" aria-hidden="true" hidden></span>
+            </button>
             <button type="button" class="ui-icon-btn" onclick="openRatingModal()" aria-label="Рейтинг эпох" title="Рейтинг эпох"><span class="ui-icon" aria-hidden="true">emoji_events</span></button>
             <button type="button" class="ui-icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки"><span class="ui-icon" aria-hidden="true">settings</span></button>
         </div>
@@ -553,7 +556,8 @@
                     <button class="ui-icon-btn" type="button" aria-label="Редактировать профиль" title="Редактировать профиль" onclick="editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
                 </div>
                 <div class="ui-profile-actions">
-                    <button type="button" class="ui-button" id="sound-toggle-btn"><span class="ui-icon" aria-hidden="true">volume_up</span><span class="ui-control-label">Музыка: вкл.</span></button>
+                    <button type="button" class="ui-button" data-audio-channel="music"><span class="ui-icon" aria-hidden="true">music_note</span><span class="ui-control-label">Музыка</span></button>
+                    <button type="button" class="ui-button" data-audio-channel="effects"><span class="ui-icon" aria-hidden="true">volume_up</span><span class="ui-control-label">Звуки игры</span></button>
                     <button type="button" class="ui-button" id="link-google-btn" hidden onclick="linkGoogleAccount()"><span class="ui-icon" aria-hidden="true">account_circle</span><span>Привязать аккаунт Google</span></button>
                     <button type="button" class="ui-button ui-button-danger" onclick="window.logout()"><span class="ui-icon" aria-hidden="true">logout</span><span>Выйти из аккаунта</span></button>
                 </div>
@@ -620,146 +624,20 @@
         import { showNotice } from './ui/notice.js';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
+        import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
-        // ==========================================
-        // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ И ЭМБИЕНТОМ)
-        // ==========================================
-        window.SoundManager = {
-            musicMuted: localStorage.getItem('musicMuted') === 'true',
-            sfxMuted: localStorage.getItem('sfxMuted') === 'true',
-            
-            // Фоновая музыка и эмбиент (ветер/море/птицы)
-            bgMusic: new Audio('https://commons.wikimedia.org/wiki/Special:FilePath/Promise.ogg'),
-            ambient: new Audio('https://upload.wikimedia.org/wikipedia/commons/7/7b/Ocean_waves_and_birds.ogg'), 
-            
-            sfx: {
-                // Внешние звуки из Google Actions Sound Library
-                click: new Audio('https://actions.google.com/sounds/v1/water/large_bubbles_surfacing.ogg'),
-                coin: new Audio('https://actions.google.com/sounds/v1/foley/child_toy_chime_clinck_and_clanks.ogg'),
-                start: new Audio('https://actions.google.com/sounds/v1/household/wall_light_switch_close.ogg'),
-                birds: new Audio('https://actions.google.com/sounds/v1/animals/june_songbirds.ogg'),
-                activate: new Audio('https://actions.google.com/sounds/v1/alarms/winding_alarm_clock.ogg'),
-                clock: new Audio('https://actions.google.com/sounds/v1/household/clock_ticking.ogg'),
-                gong: new Audio('https://actions.google.com/sounds/v1/alarms/mechanical_clock_ring.ogg'),
-                pebbles: new Audio('https://actions.google.com/sounds/v1/impacts/stone_drop.ogg')
-            },
-            setupAudioButtons() {
-                const musicBtn = document.getElementById('sound-toggle-btn');
-                if (!musicBtn) return;
-                musicBtn.id = 'music-toggle-btn';
+        document.querySelectorAll('[data-audio-channel]').forEach(button => {
+            const channel = button.dataset.audioChannel;
+            const update = () => {
+                const muted = gameAudio.isMuted(channel);
+                button.setAttribute('aria-pressed', String(!muted));
+                button.querySelector('.ui-icon').textContent = channel === 'music'
+                    ? (muted ? 'music_off' : 'music_note') : (muted ? 'volume_off' : 'volume_up');
+            };
+            button.addEventListener('click', () => { gameAudio.toggle(channel); update(); });
+            update();
+        });
 
-                musicBtn.onclick = () => this.toggleMusic();
-                const sfxBtn = musicBtn.cloneNode(true);
-                sfxBtn.id = 'sfx-toggle-btn';
-
-                sfxBtn.onclick = () => this.toggleSFX();
-                musicBtn.parentNode.insertBefore(sfxBtn, musicBtn.nextSibling);
-            },
-            init() {
-                this.setupAudioButtons();
-                this.bgMusic.loop = true;
-                this.bgMusic.volume = 0.08;
-                this.ambient.loop = true;
-                this.ambient.volume = 0.06;
-                
-                for (let key in this.sfx) this.sfx[key].volume = key === 'click' ? 0.9 : (key === 'start' ? 0.3 : (key === 'birds' ? 0.22 : (key === 'pebbles' ? 0.85 : 0.8)));
-
-                let startAudioDone = false;
-                const startAudio = () => {
-                    if (startAudioDone) return;
-                    if (!this.musicMuted) {
-                        this.bgMusic.play().catch(e => {});
-                        this.ambient.play().catch(e => {});
-                    }
-                    if (!this.sfxMuted) {
-                        this.sfx.start.currentTime = 0;
-                        const startPromise = this.sfx.start.play();
-                        this.sfx.birds.currentTime = 0;
-                        this.sfx.birds.play().catch(e => {});
-                        setTimeout(() => this.stopSFX('birds'), 2200);
-                        if (startPromise && startPromise.then) {
-                            startPromise.then(() => {
-                                startAudioDone = true;
-                                document.removeEventListener('click', startAudio);
-                                document.removeEventListener('touchstart', startAudio);
-                            }).catch(() => {});
-                        }
-                    }
-                    if (startAudioDone) {
-                        document.removeEventListener('click', startAudio);
-                        document.removeEventListener('touchstart', startAudio);
-                    }
-                };
-                setTimeout(startAudio, 80);
-                document.addEventListener('click', startAudio);
-                document.addEventListener('touchstart', startAudio);
-            },
-            playSFX(name) {
-                if (this.sfxMuted || !this.sfx[name]) return;
-                this.sfx[name].currentTime = 0;
-                this.sfx[name].play().catch(e => {});
-                if (name === 'click' || name === 'coin') {
-                    clearTimeout(this.clickStopTimer);
-                    this.clickStopTimer = setTimeout(() => this.stopSFX(name), name === 'click' ? 1000 : 900);
-                }
-            },
-            stopSFX(name) {
-                if (!this.sfx[name]) return;
-                this.sfx[name].pause();
-                this.sfx[name].currentTime = 0;
-            },
-            toggleMusic() {
-                this.musicMuted = !this.musicMuted;
-                localStorage.setItem('musicMuted', this.musicMuted);
-                if (this.musicMuted) {
-                    this.bgMusic.pause();
-                    this.ambient.pause();
-                } else {
-                    this.bgMusic.play().catch(e => {});
-                    this.ambient.play().catch(e => {});
-                }
-                this.updateBtnUI();
-            },
-            toggleSFX() {
-                this.sfxMuted = !this.sfxMuted;
-                localStorage.setItem('sfxMuted', this.sfxMuted);
-                if (this.sfxMuted) {
-                    for (const sound of Object.values(this.sfx)) sound.pause();
-                } else {
-                    this.playSFX('click');
-                }
-                this.updateBtnUI();
-            },
-            toggleMute() {
-                this.isMuted = !this.isMuted;
-                localStorage.setItem('isMuted', this.isMuted);
-                if (this.isMuted) {
-                    this.bgMusic.pause();
-                    this.ambient.pause();
-                } else {
-                    this.bgMusic.play().catch(e => {});
-                    this.ambient.play().catch(e => {});
-                }
-                this.playSFX('click');
-                this.updateBtnUI();
-            },
-            updateAudioButtons() {
-                for (const [id, label, muted] of [
-                    ['music-toggle-btn', 'Музыка', this.musicMuted],
-                    ['sfx-toggle-btn', 'Звук игры', this.sfxMuted]
-                ]) {
-                    const button = document.getElementById(id);
-                    if (!button) continue;
-                    button.setAttribute('aria-pressed', String(!muted));
-                    button.querySelector('.ui-icon').textContent = muted ? 'volume_off' : 'volume_up';
-                    button.querySelector('.ui-control-label').textContent = label + (muted ? ': выкл.' : ': вкл.');
-                }
-            },
-            updateBtnUI() {
-                this.updateAudioButtons();
-            }
-        };
-        window.SoundManager.init();
 
         let userUid;
         let userDocRef;
@@ -842,7 +720,6 @@
             loading.style.display = 'none';
             startPresenceHeartbeat();
             updateUI();
-            window.SoundManager.updateBtnUI();
             checkDailyStatus();
             checkBushVisibility();
             createEnvironmentEffects();
@@ -1027,8 +904,7 @@
         window.showTooltip = function(e, title, text) {
             if(e) e.stopPropagation();
             if (document.body.classList.contains('dev-mode') || hasMovedMap) return;
-            
-            window.SoundManager.playSFX('click');
+
             
             const tt = document.getElementById('floating-tooltip');
             document.getElementById('ft-title').innerText = title;
@@ -1593,6 +1469,7 @@
             }
             campClouds.style.setProperty('--camp-cloud-time', `${duration}ms`);
             campClouds.classList.add('open');
+            gameAudio.play('clouds');
             return duration;
         }
 
@@ -1604,6 +1481,7 @@
             campClouds.style.setProperty('--camp-cloud-time', `${duration}ms`);
             campClouds.classList.add('leaving');
             campClouds.classList.remove('open');
+            gameAudio.play('clouds');
             travelMapCamera({ x: posX, y: posY, scale: minimumMapScale() * .85 }, duration);
             setTimeout(navigate, duration);
         }
@@ -1622,13 +1500,13 @@
         // DEV DRAG & DROP
         window.toggleDevPanel = function(event) {
             event?.preventDefault(); event?.stopPropagation();
-            window.SoundManager.playSFX('click');
+
             document.getElementById('dev-coord-box')?.classList.toggle('collapsed');
         };
         window.toggleDevMode = function(event) {
             if (!mapAdmin) return;
             event?.preventDefault(); event?.stopPropagation();
-            window.SoundManager.playSFX('click');
+
             document.body.classList.toggle('dev-mode');
             document.getElementById('dev-grid')?.classList.toggle('visible', document.body.classList.contains('dev-mode'));
             if (!document.body.classList.contains('dev-mode')) {
@@ -1939,6 +1817,7 @@
             if (!tower || !menu) return;
             const isOpen = menu.classList.toggle('show');
             tower.style.zIndex = isOpen ? '11000' : '';
+            if (isOpen) gameAudio.play('clock');
         };
 
         window.enterClockTower = function(event) {
@@ -2186,7 +2065,7 @@
         };
 
         window.startHousingSelectionFromDev = function() {
-            window.SoundManager.playSFX('click');
+
             document.getElementById('housing-points-layer')?.classList.add('active');
             document.body.classList.add('housing-select-mode');
             document.getElementById('housing-select-hint')?.classList.add('show');
@@ -2197,7 +2076,7 @@
 
         async function chooseHousingSlot(event, slotId) {
             event.stopPropagation();
-            window.SoundManager.playSFX('click');
+
             if (window.gameData.homeSlotId) return;
             const point = document.querySelector(`.housing-point[data-slot-id="${slotId}"]`);
             if (!point || point.classList.contains('occupied')) return;
@@ -2253,20 +2132,20 @@
         // МОДАЛКИ (НАСТРОЙКИ)
         window.openSettingsModal = function() {
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
-            window.SoundManager.playSFX('click');
+
             setCampDialog('settings-overlay', true);
             document.getElementById('link-google-btn').hidden = !auth.currentUser?.isAnonymous;
         };
         window.closeSettingsModal = function(e) {
             if (e && e.target !== document.getElementById('settings-overlay')) return;
-            window.SoundManager.playSFX('click');
+
             setCampDialog('settings-overlay', false);
         };
 
         // РЕЙТИНГ (ФИРСТОР)
         window.openRatingModal = async function() {
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
-            window.SoundManager.playSFX('click');
+
             setCampDialog('rating-overlay', true);
             const listEl = document.getElementById('rating-list');
             listEl.innerHTML = '<p class="ui-empty" role="status">Загрузка рейтинга…</p>';
@@ -2310,7 +2189,7 @@
         };
         window.closeRatingModal = function(e) {
             if (e && e.target !== document.getElementById('rating-overlay')) return;
-            window.SoundManager.playSFX('click');
+
             setCampDialog('rating-overlay', false);
         };
 
@@ -2433,7 +2312,7 @@
                 window.gameData = result.data;
                 updateUI();
                 if (result.changed) {
-                    window.SoundManager.playSFX('coin');
+                    gameAudio.play('reward');
                     void syncPublicProfile(userDocRef);
                 } else if (homeTreeStatus(result.data).level !== expectedLevel) {
                     homeTreeNote.textContent = 'Уровень дерева обновился.';
@@ -2467,8 +2346,8 @@
                 window.gameData = result.data;
                 updateUI();
                 if (result.changed) {
-                    window.SoundManager.playSFX('pebbles');
-                    window.SoundManager.playSFX('coin');
+                    gameAudio.play('sand');
+                    gameAudio.play('reward');
                     checkHarvest();
                 } else {
                     window.showTooltip(event, 'ОЖИДАНИЕ', 'Ваши кусты дают ' + rate + ' шт. в сутки.');
@@ -2515,6 +2394,10 @@
             document.getElementById('settings-level').innerText = window.gameData.epochLevel || 1;
             document.getElementById('level-display').innerText = window.gameData.epochLevel || 1;
             document.getElementById('sand-display').innerText = testMode ? '∞' : window.gameData.sandCount || 0;
+            const cardsShortcut = document.getElementById('event-card-shortcut');
+            const unreadCards = window.gameData.unreadEventCardIds.length;
+            cardsShortcut.querySelector('.event-card-dot').hidden = !unreadCards;
+            cardsShortcut.setAttribute('aria-label', unreadCards ? `Карточки из Врат. Новых: ${unreadCards}` : 'Карточки из Врат');
             renderHomeTree();
             renderXpProgress(window.gameData);
             updateBuildingBadges();
@@ -2599,7 +2482,7 @@
 
         window.linkGoogleAccount = function() {
             if (!auth.currentUser) return;
-            window.SoundManager.playSFX('click');
+
             const provider = new GoogleAuthProvider();
             linkWithPopup(auth.currentUser, provider).then(() => {
                 void showNotice("Аккаунт успешно привязан к Google!");
@@ -2617,14 +2500,14 @@
         }
         window.openDailyModal = function() { 
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return; 
-            window.SoundManager.playSFX('click');
+
             checkDailyStatus();
             renderDaysGrid(); 
             setCampDialog('daily-overlay', true);
         };
         window.closeDailyModal = function(e) { 
             if (e && e.target !== document.getElementById('daily-overlay')) return; 
-            window.SoundManager.playSFX('click');
+
             setCampDialog('daily-overlay', false);
         };
         
@@ -2667,7 +2550,8 @@
                     };
                 });
                 window.gameData = result.data;
-                window.SoundManager.playSFX('click');
+                if (result.changed) gameAudio.play('reward');
+
                 updateUI();
                 checkDailyStatus();
                 renderDaysGrid();
@@ -2682,7 +2566,7 @@
 
         window.goToLocation = function(url, { replace = true } = {}) {
             if (hasMovedMap || isLeavingMap || document.body.classList.contains('dev-mode')) return;
-            window.SoundManager.playSFX('click');
+
             leaveMap(() => {
                 if (replace) window.location.replace(url);
                 else window.location.assign(url);
@@ -2690,7 +2574,7 @@
         };
         window.logout = async function() {
             if (isLeavingMap) return;
-            window.SoundManager.playSFX('click');
+
             if (await showNotice('Выйти из аккаунта?', { title: 'Выход', confirmLabel: 'Выйти', cancelLabel: 'Остаться' })) {
                 await signOut(auth);
                 localStorage.removeItem('userUid');

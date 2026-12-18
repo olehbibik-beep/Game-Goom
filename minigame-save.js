@@ -1,5 +1,6 @@
 import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=admin-test-11';
 import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=admin-test-11';
+import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
 export async function connectMinigame(kind, start) {
     const result = document.getElementById('mg-result');
@@ -45,7 +46,8 @@ export async function connectMinigame(kind, start) {
                 await updateGameSave(player.reference, current => recordMinigameScore(current, eventId, kind, score));
                 sessionStorage.removeItem(scoreKey);
                 document.getElementById('clouds').classList.remove('open');
-                returnToGate();
+                gameAudio.play('clouds');
+                setTimeout(returnToGate, 450);
             } catch (error) {
                 console.error('Ошибка сохранения мини-игры:', error);
                 message.textContent = 'Результат не сохранился. Попробуйте ещё раз.';
@@ -76,6 +78,7 @@ export async function connectMinigame(kind, start) {
     }
 
     function showScore(score) {
+        gameAudio.play(score > 0 ? 'reward' : 'gate');
         result.classList.add('show');
         result.focus({ preventScroll: true });
         document.getElementById('mg-final-score').textContent = 'Заработано: ' + score + ' XP';

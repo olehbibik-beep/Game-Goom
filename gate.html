@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
+    <link rel="stylesheet" href="ui/game-ui.css?v=gate-reveal-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -175,7 +175,9 @@
 
     <div class="bottom-menu">
         <div class="menu-side-group" style="justify-content: flex-start; padding-left: 10px;">
-            <!-- Левая часть пустая -->
+            <button type="button" class="square-btn ui-icon-btn event-card-shortcut" id="gate-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
+                <span class="ui-icon" aria-hidden="true">style</span><span class="event-card-dot" aria-hidden="true" hidden></span>
+            </button>
         </div>
         
         <!-- Песчинки (ty.png) и счетчик -->
@@ -198,7 +200,8 @@
         <div id="ft-text"></div>
     </div>
 
-    <div class="event-overlay" id="event-overlay" role="dialog" aria-modal="true" aria-label="Результаты вращений" hidden>
+    <div class="event-overlay" id="event-overlay" role="dialog" aria-modal="true" aria-label="Результаты вращений" tabindex="-1" hidden>
+        <div class="gate-burst" id="gate-burst" aria-hidden="true" hidden></div>
         <div class="gate-event-content">
             <div class="gate-event-board" id="event-board">
                 <ol class="gate-result-grid" id="event-results" role="list"></ol>
@@ -241,94 +244,10 @@
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
-        } from './game-progress.js?v=admin-test-11';
+        } from './game-progress.js?v=gate-reveal-1';
         import { renderXpProgress } from './ui/xp-progress.js';
+        import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
-        // ==========================================
-        // МЕНЕДЖЕР ЗВУКА (С КАСТОМНЫМ КЛИКОМ)
-        // ==========================================
-        window.SoundManager = {
-            musicMuted: localStorage.getItem('musicMuted') === 'true',
-            sfxMuted: localStorage.getItem('sfxMuted') === 'true',
-            bgMusic: new Audio('https://commons.wikimedia.org/wiki/Special:FilePath/Reverie.ogg'),
-            sfx: {
-                // Внешние звуки из Google Actions Sound Library
-                click: new Audio('https://actions.google.com/sounds/v1/water/large_bubbles_surfacing.ogg'),
-                coin: new Audio('https://actions.google.com/sounds/v1/foley/child_toy_chime_clinck_and_clanks.ogg'),
-                activate: new Audio('https://actions.google.com/sounds/v1/alarms/winding_alarm_clock.ogg'),
-                start: new Audio('https://actions.google.com/sounds/v1/household/wall_light_switch_close.ogg'),
-                birds: new Audio('https://actions.google.com/sounds/v1/animals/june_songbirds.ogg'),
-                clock: new Audio('https://actions.google.com/sounds/v1/household/clock_ticking.ogg'),
-                gong: new Audio('https://actions.google.com/sounds/v1/alarms/mechanical_clock_ring.ogg'),
-                pebbles: new Audio('https://actions.google.com/sounds/v1/impacts/stone_drop.ogg')
-            },
-            init() {
-                this.bgMusic.loop = true;
-                this.bgMusic.volume = 0.09;
-                for (let key in this.sfx) this.sfx[key].volume = key === 'clock' ? 0.65 : (key === 'start' ? 0.3 : (key === 'birds' ? 0.22 : (key === 'pebbles' ? 0.85 : (key === 'click' ? 0.9 : 0.8))));
-                this.tickTimer = null;
-
-                let startAudioDone = false;
-                const startAudio = () => {
-                    if (startAudioDone) return;
-                    if (!this.musicMuted) {
-                        this.bgMusic.play().catch(e => {});
-                    }
-                    if (!this.sfxMuted) {
-                        this.sfx.start.currentTime = 0;
-                        const startPromise = this.sfx.start.play();
-                        this.sfx.birds.currentTime = 0;
-                        this.sfx.birds.play().catch(e => {});
-                        setTimeout(() => this.stopSFX('birds'), 2200);
-                        if (startPromise && startPromise.then) {
-                            startPromise.then(() => {
-                                startAudioDone = true;
-                                document.removeEventListener('click', startAudio);
-                                document.removeEventListener('touchstart', startAudio);
-                            }).catch(() => {});
-                        }
-                    }
-                    if (startAudioDone) {
-                        document.removeEventListener('click', startAudio);
-                        document.removeEventListener('touchstart', startAudio);
-                    }
-                };
-                setTimeout(startAudio, 80);
-                document.addEventListener('click', startAudio);
-                document.addEventListener('touchstart', startAudio);
-            },
-            playSFX(name) {
-                if (this.sfxMuted || !this.sfx[name]) return;
-                this.sfx[name].currentTime = 0;
-                this.sfx[name].play().catch(e => {});
-                if (name === 'click' || name === 'coin') {
-                    clearTimeout(this.clickStopTimer);
-                    this.clickStopTimer = setTimeout(() => this.stopSFX(name), name === 'click' ? 1000 : 900);
-                }
-            },
-            stopSFX(name) {
-                if (!this.sfx[name]) return;
-                this.sfx[name].pause();
-                this.sfx[name].currentTime = 0;
-            },
-            startClock() {
-                if (this.sfxMuted) return;
-                this.stopClock();
-                const tick = () => {
-                    if (this.sfxMuted) return;
-                    this.playSFX('clock');
-                    this.tickTimer = setTimeout(tick, 650);
-                };
-                tick();
-            },
-            stopClock() {
-                if (this.tickTimer) clearTimeout(this.tickTimer);
-                this.tickTimer = null;
-                this.sfx.clock.pause();
-                this.sfx.clock.currentTime = 0;
-            }
-        };
-        window.SoundManager.init();
 
         let spinCount = 1;
         let userDocRef;
@@ -365,10 +284,22 @@
         const eventResults = document.getElementById('event-results');
         const eventActionError = document.getElementById('event-action-error');
         const eventSandAmount = document.getElementById('event-sand-amount');
+        const eventBurst = document.getElementById('gate-burst');
+        const cardsShortcut = document.getElementById('gate-card-shortcut');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        eventBurst.replaceChildren(...Array.from({ length: 14 }, (_, index) => {
+            const spark = document.createElement('span');
+            spark.style.setProperty('--spark-angle', `${index * 360 / 14}deg`);
+            spark.style.setProperty('--spark-delay', `${index % 4 * 35}ms`);
+            return spark;
+        }));
         const cardsPerPage = 10;
         let resultsOffset = 0;
         let resultCards = [];
         let previewTrigger = null;
+        let resultsPresented = false;
+        let pageReveal;
+        let revealTimer;
         const clouds = document.getElementById('clouds');
         const gameFrame = document.getElementById('game-frame');
 
@@ -507,6 +438,7 @@
                 loading.style.display = 'none';
                 setTimeout(() => {
                     clouds.classList.add('open');
+                    gameAudio.play('clouds');
                     if (window.location.hash === '#minigame-complete') {
                         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
                     }
@@ -525,6 +457,9 @@
         function updateUI() {
             sandDisplay.innerText = testMode ? '∞' : window.gameData.sandCount || 0;
             levelText.innerText = window.gameData.epochLevel || 1;
+            const unreadCards = window.gameData.unreadEventCardIds.length;
+            cardsShortcut.querySelector('.event-card-dot').hidden = !unreadCards;
+            cardsShortcut.setAttribute('aria-label', unreadCards ? `Карточки из Врат. Новых: ${unreadCards}` : 'Карточки из Врат');
             renderXpProgress(window.gameData);
             updateSpinControls();
         }
@@ -544,7 +479,7 @@
         // --- УМНЫЕ ПОДСКАЗКИ (TOOLTIPS) ---
         window.showTooltip = function(e, title, text) {
             if(e) e.stopPropagation();
-            window.SoundManager.playSFX('click');
+
             
             const tt = document.getElementById('floating-tooltip');
             document.getElementById('ft-title').innerText = title;
@@ -590,14 +525,14 @@
         window.goToLocation = function(url) {
             if (isSpinning || isResolvingEvent || isLeavingGate) return;
             isLeavingGate = true;
-            window.SoundManager.playSFX('click');
+
+            gameAudio.play('clouds');
             clouds.classList.remove('open');
             setTimeout(() => window.location.replace(url), 600);
         };
 
         function flyXPToBar(amount) {
-            window.SoundManager.playSFX('pebbles');
-            window.SoundManager.playSFX('coin');
+            gameAudio.play('reward');
             const target = document.getElementById('progress-bar-container');
             const startRect = btn.getBoundingClientRect();
             const endRect = target.getBoundingClientRect();
@@ -683,6 +618,8 @@
 
         function showResultsPage() {
             const page = resultCards.slice(resultsOffset, resultsOffset + cardsPerPage);
+            clearTimeout(revealTimer);
+            pageReveal = resultsPresented ? null : { page, index: 0 };
             const dense = page.length > 6;
             const label = resultCards.length > cardsPerPage
                 ? `Результаты вращений, карточки с ${resultsOffset + 1} по ${resultsOffset + page.length} из ${resultCards.length}`
@@ -692,7 +629,9 @@
             eventResults.replaceChildren(...page.map(({ event: result, points }) => {
                 const item = document.createElement('li');
                 const card = document.createElement('button');
+                item.classList.toggle('is-unrevealed', Boolean(pageReveal));
                 card.type = 'button';
+                card.disabled = Boolean(pageReveal);
                 card.className = 'gate-card gate-result-card';
                 card.dataset.rarity = result.rarity || 'common';
                 card.setAttribute('aria-controls', 'event-preview');
@@ -736,22 +675,50 @@
             }));
             eventBoard.hidden = false;
             eventPreview.hidden = true;
+            eventBurst.hidden = true;
+            eventPreview.classList.remove('is-spotlight');
             previewTrigger = null;
             eventOverlay.removeAttribute('aria-labelledby');
-            eventAction.focus({ preventScroll: true });
+            eventAction.disabled = Boolean(pageReveal);
+            (pageReveal ? eventOverlay : eventAction).focus({ preventScroll: true });
+            if (pageReveal) revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 80);
+        }
+
+        function revealNextCard() {
+            if (!pageReveal || eventOverlay.hidden || isLeavingGate) return;
+            const index = pageReveal.index++;
+            const entry = pageReveal.page[index];
+            if (!entry) {
+                pageReveal = null;
+                eventResults.querySelectorAll('button').forEach(button => { button.disabled = false; });
+                eventAction.disabled = false;
+                eventAction.focus({ preventScroll: true });
+                return;
+            }
+            const { event, points } = entry;
+            const item = eventResults.children[index];
+            item.classList.remove('is-unrevealed');
+            item.classList.add('is-arriving');
+            if (event.rarity === 'epic' || event.rarity === 'legendary') {
+                showEventPreview(event, points, null, true);
+                return;
+            }
+            if (!reducedMotion.matches) gameAudio.play(event.rarity === 'rare' ? 'rare' : 'card');
+            revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 155);
         }
 
         function showGateResults() {
             const { pendingEventObj: event, pendingPoints: points, pendingGateBatch: batch } = window.gameData;
             resultCards = [{ event, points }, ...(batch?.remaining || [])];
-            resultsOffset = 0;
+            resultsPresented = resultCards.some(({ event }) => event.minigameCompleted);
+            resultsOffset = resultsPresented ? Math.floor((resultCards.length - 1) / cardsPerPage) * cardsPerPage : 0;
             eventActionError.textContent = '';
             eventAction.disabled = false;
             eventOverlay.hidden = false;
             showResultsPage();
         }
 
-        function showEventPreview(event, points, trigger) {
+        function showEventPreview(event, points, trigger, spotlight = false) {
             if (isLeavingGate || isResolvingEvent) return;
             previewTrigger = trigger;
             updateEventArtwork(event);
@@ -766,15 +733,31 @@
             eventSandAmount.hidden = !bonus;
             eventBoard.hidden = true;
             eventPreview.hidden = false;
+            if (spotlight) {
+                eventPreview.classList.add('is-spotlight');
+                eventBurst.dataset.rarity = event.rarity;
+                eventBurst.hidden = false;
+                eventAction.disabled = false;
+                gameAudio.play(event.rarity);
+            }
             eventOverlay.setAttribute('aria-labelledby', 'event-title');
-            previewClose.focus({ preventScroll: true });
+            (spotlight ? eventAction : previewClose).focus({ preventScroll: true });
         }
 
         function closeEventPreview() {
+            const spotlight = eventPreview.classList.contains('is-spotlight');
             eventPreview.hidden = true;
+            eventPreview.classList.remove('is-spotlight');
+            eventBurst.hidden = true;
             eventBoard.hidden = false;
             eventOverlay.removeAttribute('aria-labelledby');
-            (previewTrigger || eventAction).focus({ preventScroll: true });
+            if (spotlight) {
+                eventAction.disabled = true;
+                eventOverlay.focus({ preventScroll: true });
+                revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : 155);
+            } else {
+                (previewTrigger || eventAction).focus({ preventScroll: true });
+            }
             previewTrigger = null;
         }
 
@@ -786,11 +769,11 @@
             } else if (event.key === 'Tab') {
                 const controls = [...eventOverlay.querySelectorAll('button:not(:disabled)')]
                     .filter(button => button.getClientRects().length);
+                event.preventDefault();
                 if (!controls.length) return;
                 const current = controls.indexOf(document.activeElement);
                 const next = current < 0 ? (event.shiftKey ? controls.length - 1 : 0)
                     : (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
-                event.preventDefault();
                 controls[next].focus();
             }
         });
@@ -814,12 +797,17 @@
         async function continueGateResults() {
             const event = window.gameData?.pendingEventObj;
             if (!event || isResolvingEvent || isSpinning || isLeavingGate) return;
-            if (startPendingMinigame()) return;
+            if (!eventPreview.hidden) {
+                closeEventPreview();
+                return;
+            }
+            if (pageReveal) return;
             if (resultsOffset + cardsPerPage < resultCards.length) {
                 resultsOffset += cardsPerPage;
                 showResultsPage();
                 return;
             }
+            if (startPendingMinigame()) return;
             isResolvingEvent = true;
             eventAction.disabled = true;
             eventActionError.textContent = '';
@@ -827,6 +815,7 @@
                 const queuedPoints = window.gameData.pendingGateBatch?.remaining.reduce((total, item) => total + item.points, 0) || 0;
                 const points = window.gameData.pendingPoints + queuedPoints;
                 const previousLevel = window.gameData.epochLevel;
+                const previousSand = window.gameData.sandCount;
                 const result = await updateGameSave(userDocRef, data => claimGateBatch(data, event.id));
                 window.gameData = result.data;
                 btn.disabled = result.data.pendingPoints > 0;
@@ -838,6 +827,7 @@
                 }
                 eventOverlay.hidden = true;
                 btn.focus({ preventScroll: true });
+                if (result.data.sandCount > previousSand) gameAudio.play('sand');
                 if (result.changed) flyXPToBar(points);
             } catch (error) {
                 console.error('Ошибка получения награды:', error);
@@ -874,9 +864,8 @@
                 window.showTooltip(event, 'ВНИМАНИЕ', message);
                 return;
             }
-            
-            window.SoundManager.playSFX('click');
-            window.SoundManager.startClock();
+
+            gameAudio.startClock();
             const startRect = document.getElementById('sand-counter-ui').getBoundingClientRect();
             const endRect = btn.getBoundingClientRect();
             const frameRect = gameFrame.getBoundingClientRect();
@@ -886,7 +875,7 @@
             let endX = endRect.left - frameRect.left + endRect.width/2;
             let endY = endRect.top - frameRect.top + endRect.height/2;
 
-            window.SoundManager.playSFX('pebbles');
+            gameAudio.play('sand');
             for (let i = 0; i < 12; i++) {
                 setTimeout(() => {
                     let particle = document.createElement('div'); particle.className = 'sand-particle';
@@ -990,9 +979,8 @@
             startTime = Date.now(); cancelAnimationFrame(animationFrameId); requestAnimationFrame(renderPhysics);
 
             setTimeout(() => {
-                window.SoundManager.stopClock();
-                window.SoundManager.playSFX('gong');
-                setTimeout(() => window.SoundManager.stopSFX('gong'), 1400);
+                gameAudio.stopClock();
+                gameAudio.play('gate');
                 wrapper.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary');
                 isSpinning = false;
                 showGateResults();

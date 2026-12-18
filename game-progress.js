@@ -240,14 +240,15 @@ export function claimEvent(data, id) {
         ...awardProgress(data, data.pendingPoints, event.sandBonus),
         ...advanceGateBatch(data.pendingGateBatch)
     };
-    if (event.rarity === 'rare' && !data.eventCollection.some(card => String(card?.id) === event.cardId)) {
+    if (['rare', 'epic', 'legendary'].includes(event.rarity) &&
+        !data.eventCollection.some(card => String(card?.id) === event.cardId)) {
         patch.eventCollection = [...data.eventCollection, {
             id: event.cardId,
             year: Number(event.cardId),
             title: event.title,
             description: event.desc,
             image: event.img,
-            rarity: 'rare'
+            rarity: event.rarity
         }];
         patch.unreadEventCardIds = [...new Set([...data.unreadEventCardIds, event.cardId])];
         patch.lastCollectedCard = null;

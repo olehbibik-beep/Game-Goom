@@ -148,6 +148,7 @@
 <script type="module">
     import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=admin-test-11';
     import { waterGarden } from './game-progress.js';
+    import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
     const button = document.getElementById('water-btn');
     const status = document.getElementById('garden-status');
@@ -192,6 +193,7 @@
         drop.style.animation = 'none';
         void drop.offsetWidth;
         drop.style.animation = 'drop-fall 0.8s ease-in forwards';
+        gameAudio.play('sand');
         try {
             const now = Date.now();
             const [result] = await Promise.all([
@@ -203,7 +205,10 @@
                 const seed = document.getElementById('seed');
                 seed.classList.add('pulse');
                 setTimeout(() => seed.classList.remove('pulse'), 300);
-                if (gameData.gardenWaterUsed % 7 === 0) showTreeAlert();
+                if (gameData.gardenWaterUsed % 7 === 0) {
+                    gameAudio.play('reward');
+                    showTreeAlert();
+                }
             }
         } catch (error) {
             console.error('Ошибка сохранения полива:', error);
