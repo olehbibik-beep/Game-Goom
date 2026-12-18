@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Лагерь Времени</title>
-    <link rel="preload" as="image" href="homeopen1.png">
-    <link rel="preload" as="image" href="homeopen5.png">
     <style>
         /* СБРОС И БАЗОВЫЕ НАСТРОЙКИ (APPLE STYLE) */
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -1772,11 +1770,10 @@
             let value = (Number(slotId) * 2654435761) >>> 0;
             return { left: 4 + (value % 9200) / 100, top: 8 + ((value >>> 8) % 8400) / 100 };
         }
-        function getHomeImageForLevel(level) {
-            return Number(level) >= 5 ? 'home5.png' : 'home1.png';
-        }
-        function getOpenHomeImageForLevel(level) {
-            return Number(level) >= 5 ? 'homeopen5.png' : 'homeopen1.png';
+        function getHomeImageForLevel(level, open = false) {
+            const epoch = Number(level);
+            const stage = [20, 15, 10, 5].find(firstLevel => epoch >= firstLevel) ?? 1;
+            return `home${open ? 'open' : ''}${stage}.png?v=home-stages-1`;
         }
         function getLastActiveTime(value) {
             if (typeof value?.toMillis === 'function') return value.toMillis();
@@ -1795,7 +1792,8 @@
             home.draggable = false;
             const openHome = document.createElement('img');
             openHome.className = 'territory-home-open';
-            openHome.src = getOpenHomeImageForLevel(window.gameData.epochLevel);
+            openHome.fetchPriority = 'low';
+            openHome.src = getHomeImageForLevel(window.gameData.epochLevel, true);
             openHome.alt = '';
             openHome.draggable = false;
             openHome.setAttribute('aria-hidden', 'true');
@@ -2486,7 +2484,7 @@
                 ownHomeImage.src = getHomeImageForLevel(window.gameData.epochLevel);
                 const openHomeImage = ownHomeImage.nextElementSibling;
                 if (openHomeImage?.classList.contains('territory-home-open')) {
-                    openHomeImage.src = getOpenHomeImageForLevel(window.gameData.epochLevel);
+                    openHomeImage.src = getHomeImageForLevel(window.gameData.epochLevel, true);
                 }
             }
             if (ownHomeImage && window.gameData.avatar) ownHomeImage.dataset.avatar = window.gameData.avatar;
