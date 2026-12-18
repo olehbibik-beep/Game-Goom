@@ -434,7 +434,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-dialogs-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -577,12 +577,11 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="rating-overlay" onclick="closeRatingModal(event)">
-        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="rating-title">
+    <div class="modal-overlay" id="rating-overlay">
+        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="rating-title" tabindex="-1">
             <header class="ui-dialog-heading">
                 <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">emoji_events</span></span>
                 <h2 id="rating-title">Рейтинг эпох</h2>
-                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeRatingModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
             </header>
             <div class="modal-body-padding">
                 <div class="rating-list" id="rating-list" aria-live="polite"></div>
@@ -590,12 +589,11 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="settings-overlay" onclick="closeSettingsModal(event)">
-        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-overlay" id="settings-overlay">
+        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
             <header class="ui-dialog-heading">
                 <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">settings</span></span>
                 <h2 id="settings-title">Настройки</h2>
-                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeSettingsModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
             </header>
             <div class="modal-body-padding">
                 <div class="ui-profile-summary">
@@ -617,26 +615,22 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="daily-overlay" onclick="closeDailyModal(event)">
-        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="daily-title">
+    <div class="modal-overlay" id="daily-overlay">
+        <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="daily-title" tabindex="-1">
             <header class="ui-dialog-heading">
                 <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">redeem</span></span>
                 <h2 id="daily-title">Ежедневные награды</h2>
-                <button class="ui-icon-btn" type="button" aria-label="Закрыть" onclick="closeDailyModal()"><span class="ui-icon" aria-hidden="true">close</span></button>
             </header>
             <div class="modal-body-padding">
                 <div class="days-grid" id="days-grid"></div>
-                <button type="button" class="ui-button ui-button-primary" id="claim-btn" onclick="claimDailyReward()">Забрать награду</button>
+                <p class="daily-status" id="daily-status" role="status"></p>
             </div>
         </div>
     </div>
     <dialog id="home-tree-dialog" class="ui-native-dialog" aria-labelledby="home-tree-title">
         <header class="ui-dialog-heading">
             <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">eco</span></span>
-            <h2 id="home-tree-title">Дерево времени</h2>
-            <form method="dialog">
-                <button class="ui-icon-btn" type="submit" aria-label="Закрыть" autofocus><span class="ui-icon" aria-hidden="true">close</span></button>
-            </form>
+            <h2 id="home-tree-title" tabindex="-1" autofocus>Дерево времени</h2>
         </header>
         <div class="ui-native-content">
             <div class="home-tree-summary" aria-live="polite">
@@ -656,10 +650,7 @@
     </dialog>
     <dialog id="balloon-dialog" class="ui-native-dialog" aria-labelledby="balloon-title">
         <header class="ui-dialog-heading">
-            <h2 id="balloon-title">Воздушный шар</h2>
-            <form method="dialog">
-                <button type="submit" class="ui-icon-btn" aria-label="Закрыть" autofocus><span class="ui-icon" aria-hidden="true">close</span></button>
-            </form>
+            <h2 id="balloon-title" tabindex="-1" autofocus>Воздушный шар</h2>
         </header>
         <div class="ui-native-content"><p id="balloon-status"></p></div>
     </dialog>
@@ -686,7 +677,8 @@
             avatarImage, canPlantNextHomeTree, collectHarvest, harvestRate, HOME_TREE_MAX_LEVEL,
             homeTreeStage, homeTreeStatus, nonNegativeInteger, plantNextHomeTree, settleHomeTree, upgradeHomeTree
         } from './game-progress.js?v=veyra-archive-1';
-        import { showNotice } from './ui/notice.js';
+        import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
+        import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
@@ -720,6 +712,8 @@
         const homeTreeNote = document.getElementById('home-tree-note');
         const balloonDialog = document.getElementById('balloon-dialog');
         const balloonStatus = document.getElementById('balloon-status');
+        dismissOnBackdrop(homeTreeDialog);
+        dismissOnBackdrop(balloonDialog);
         let homeTreePlot;
         let ownBalloon;
         let upgradingHomeTree = false;
@@ -862,9 +856,18 @@
             const overlay = document.getElementById(id);
             if (open) dialogStarter = document.activeElement;
             overlay.classList.toggle('show', open);
-            if (open) overlay.querySelector('button').focus();
+            if (open) {
+                const target = overlay.querySelector('.day-card.active:not(:disabled)') || overlay.querySelector('[role="dialog"]');
+                target.focus({ preventScroll: true });
+            }
             else if (dialogStarter?.isConnected) dialogStarter.focus();
         }
+
+        document.querySelectorAll('.modal-overlay').forEach(backdrop => {
+            dismissOnBackdrop(backdrop.querySelector('[role="dialog"]'), {
+                backdrop, close: () => setCampDialog(backdrop.id, false)
+            });
+        });
 
         document.addEventListener('keydown', event => {
             if (document.querySelector('dialog[open]')) return;
@@ -877,9 +880,13 @@
             if (event.key === 'Tab') {
                 const controls = [...overlay.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled)')]
                     .filter(element => element.getClientRects().length);
+                if (!controls.length) {
+                    event.preventDefault();
+                    return;
+                }
                 const first = controls[0];
                 const last = controls.at(-1);
-                if (event.shiftKey && document.activeElement === first) {
+                if (event.shiftKey && (document.activeElement === first || !controls.includes(document.activeElement))) {
                     event.preventDefault();
                     last.focus();
                 } else if (!event.shiftKey && document.activeElement === last) {
@@ -2304,11 +2311,6 @@
             setCampDialog('settings-overlay', true);
             document.getElementById('link-google-btn').hidden = !auth.currentUser?.isAnonymous;
         };
-        window.closeSettingsModal = function(e) {
-            if (e && e.target !== document.getElementById('settings-overlay')) return;
-
-            setCampDialog('settings-overlay', false);
-        };
 
         // РЕЙТИНГ (ФИРСТОР)
         window.openRatingModal = async function() {
@@ -2354,11 +2356,6 @@
                 console.error(e);
                 listEl.innerHTML = '<p class="ui-empty ui-error" role="alert">Рейтинг не загрузился</p>';
             }
-        };
-        window.closeRatingModal = function(e) {
-            if (e && e.target !== document.getElementById('rating-overlay')) return;
-
-            setCampDialog('rating-overlay', false);
         };
 
         document.querySelectorAll('.map-pin[role="button"]').forEach(pin => {
@@ -2505,7 +2502,7 @@
                 upgradingHomeTree = false;
                 renderHomeTree();
                 if (homeTreeDialog.open && (homeTreeUpgrade.disabled || homeTreeUpgrade.parentElement.hidden)) {
-                    homeTreeDialog.querySelector('button').focus();
+                    document.getElementById('home-tree-title').focus();
                 }
             }
         });
@@ -2597,7 +2594,6 @@
                 <header class="ui-dialog-heading">
                     <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">edit</span></span>
                     <h2 id="profile-editor-title">Профиль города</h2>
-                    <button class="ui-icon-btn" data-close-editor type="button" aria-label="Закрыть"><span class="ui-icon" aria-hidden="true">close</span></button>
                 </header>
                 <form class="ui-native-content">
                     <label class="ui-field">Имя игрока<input id="name-editor-input" type="text" maxlength="15" required></label>
@@ -2608,11 +2604,11 @@
                     </fieldset>
                     <p class="ui-error" id="profile-save-error" role="alert" hidden></p>
                     <div class="ui-native-actions">
-                        <button class="ui-button" id="name-editor-cancel" data-close-editor type="button">Отмена</button>
                         <button class="ui-button ui-button-primary" id="name-editor-save" type="submit">Сохранить</button>
                     </div>
                 </form>`;
             panel.addEventListener('click', event => event.stopPropagation());
+            dismissOnBackdrop(panel);
             panel.addEventListener('close', () => {
                 panel.remove();
                 if (starter?.isConnected) starter.focus();
@@ -2658,7 +2654,6 @@
                 }
             };
             panel.querySelector('form').addEventListener('submit', saveName);
-            panel.querySelectorAll('[data-close-editor]').forEach(button => button.addEventListener('click', () => panel.close()));
         };
 
         window.linkGoogleAccount = function() {
@@ -2683,13 +2678,9 @@
             if (hasMovedMap || document.body.classList.contains('dev-mode')) return; 
 
             checkDailyStatus();
+            document.getElementById('daily-status').textContent = '';
             renderDaysGrid(); 
             setCampDialog('daily-overlay', true);
-        };
-        window.closeDailyModal = function(e) { 
-            if (e && e.target !== document.getElementById('daily-overlay')) return; 
-
-            setCampDialog('daily-overlay', false);
         };
         
         function renderDaysGrid() {
@@ -2699,51 +2690,60 @@
             const days = dailyRewards.length;
             const claimedCount = loginStreak % days || (!available && loginStreak ? days : 0);
             grid.replaceChildren(...dailyRewards.map((sand, index) => {
-                const card = document.createElement('div');
+                const active = available && index === claimedCount;
+                const card = document.createElement(active ? 'button' : 'div');
                 const claimed = index < claimedCount;
                 card.className = 'day-card';
                 card.classList.toggle('claimed', claimed);
-                card.classList.toggle('active', available && index === claimedCount);
-                card.innerHTML = `<div class="day-title">День ${index + 1}</div><div class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_empty</span>${sand}</div>`;
+                card.classList.toggle('active', active);
+                card.innerHTML = `<span class="day-title">День ${index + 1}</span><span class="day-reward"><span class="ui-icon" aria-hidden="true">hourglass_empty</span>${sand}</span>`;
+                if (active) {
+                    card.type = 'button';
+                    card.disabled = claimingDaily;
+                    card.setAttribute('aria-label', `День ${index + 1}, забрать ${sand} песчинок`);
+                    card.addEventListener('click', () => claimDailyReward(index, card));
+                }
                 if (claimed) {
                     card.setAttribute('role', 'group');
                     card.setAttribute('aria-label', `День ${index + 1}, получено ${sand} песчинок`);
                 }
                 return card;
             }));
-            const button = document.getElementById('claim-btn');
-            button.disabled = !available;
-            button.textContent = available ? 'Забрать награду' : 'Приходите завтра';
         }
         let claimingDaily = false;
-        window.claimDailyReward = async function() {
+        async function claimDailyReward(index, dayCard) {
             const today = new Date().toDateString();
             if (claimingDaily || window.gameData.lastClaimDate === today) return;
+            const restoreFocus = document.activeElement === dayCard;
             claimingDaily = true;
+            dayCard.disabled = true;
             try {
                 const result = await updateGameSave(userDocRef, data => {
-                    if (data.lastClaimDate === today) return null;
-                    const reward = dailyRewards[data.loginStreak % dailyRewards.length];
+                    if (data.lastClaimDate === today || index !== data.loginStreak % dailyRewards.length) return null;
                     return {
-                        sandCount: data.sandCount + reward,
+                        sandCount: data.sandCount + dailyRewards[index],
                         lastClaimDate: today,
                         loginStreak: data.loginStreak + 1
                     };
                 });
                 window.gameData = result.data;
-                if (result.changed) gameAudio.play('reward');
-
+                if (result.changed) {
+                    gameAudio.play('reward');
+                    document.getElementById('daily-status').textContent = 'Награда получена.';
+                }
                 updateUI();
                 checkDailyStatus();
-                renderDaysGrid();
-                setCampDialog('daily-overlay', false);
             } catch (error) {
                 console.error('Ошибка сохранения ежедневной награды:', error);
                 void showNotice('Не удалось сохранить ежедневную награду. Попробуйте ещё раз.');
             } finally {
                 claimingDaily = false;
+                renderDaysGrid();
+                if (restoreFocus && document.activeElement === document.body) {
+                    document.querySelector('#daily-overlay.show [role="dialog"]')?.focus({ preventScroll: true });
+                }
             }
-        };
+        }
 
         window.goToLocation = function(url, { replace = true } = {}) {
             if (hasMovedMap || isLeavingMap || document.body.classList.contains('dev-mode')) return;
@@ -2756,7 +2756,7 @@
         window.logout = async function() {
             if (isLeavingMap) return;
 
-            if (await showNotice('Выйти из аккаунта?', { title: 'Выход', confirmLabel: 'Выйти', cancelLabel: 'Остаться' })) {
+            if (await showNotice('Выйти из аккаунта?', { actionLabel: 'Выйти' })) {
                 await signOut(auth);
                 localStorage.removeItem('userUid');
                 setCampDialog('settings-overlay', false);

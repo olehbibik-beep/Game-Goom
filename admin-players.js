@@ -3,7 +3,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 import { auth, db, isMapAdmin, publicPlayerProfile } from './game-save.js?v=veyra-archive-1';
 import { awardProgress, normalizeSave } from './game-progress.js?v=veyra-archive-1';
-import { showNotice } from './ui/notice.js';
+import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
 
 const byId = id => document.getElementById(id);
 const search = byId('admin-player-search');
@@ -203,7 +203,7 @@ ban.addEventListener('click', () => {
     void perform(async () => {
         const unban = selected.status === 'banned';
         if (!unban && !await showNotice(`Заблокировать доступ игроку «${selected.userName}»?`, {
-            title: 'Блокировка игрока', confirmLabel: 'Забанить', cancelLabel: 'Отмена'
+            title: 'Блокировка игрока', actionLabel: 'Заблокировать', danger: true
         })) return '';
         setSelected(await changeModeration(selected, unban ? 'unban' : 'ban'));
         return unban ? 'Блокировка снята.' : 'Игрок заблокирован.';
@@ -213,7 +213,7 @@ remove.addEventListener('click', () => {
     if (!selected) return;
     void perform(async () => {
         if (!await showNotice(`Удалить игрока «${selected.userName}» и его игровое сохранение навсегда?`, {
-            title: 'Удаление игрока', confirmLabel: 'Удалить', cancelLabel: 'Отмена'
+            title: 'Удаление игрока', actionLabel: 'Удалить игрока', danger: true
         })) return '';
         setSelected(await changeModeration(selected, 'remove'));
         return 'Игрок удалён.';

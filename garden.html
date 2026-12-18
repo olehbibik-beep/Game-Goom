@@ -84,20 +84,9 @@
         .water-btn:disabled { background: #333; border-color: #555; box-shadow: none; cursor: not-allowed; filter: grayscale(100%); }
         .drops-count { background: #fff; color: #000; padding: 4px 12px; border-radius: 15px; font-weight: bold; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.8); }
 
-        .tree-alert {
-            position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(0.5);
-            background: rgba(10,12,14,0.95); border: 2px solid #a6ff4d; padding: 25px; border-radius: 15px;
-            text-align: center; z-index: 100; opacity: 0; visibility: hidden; transition: 0.3s cubic-bezier(0.2, 0.9, 0.2, 1);
-            width: 85%; max-width: 380px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-        }
-        .tree-alert.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
-        .tree-alert h2 { color: #a6ff4d; margin-bottom: 10px; text-shadow: 0 0 10px #a6ff4d; font-size: 24px; }
-        .tree-alert p { color: #fff; font-size: 14px; margin-bottom: 20px; line-height: 1.4; }
-        .tree-alert button { background: #a6ff4d; color: #000; border: none; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
-
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=admin-test-11">
-    <link rel="stylesheet" href="ui/screens.css">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-dialogs-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-dialogs-1">
 </head>
 <body class="ui-shell ui-frame ui-garden">
 
@@ -136,12 +125,13 @@
         <div id="garden-status" role="status"></div>
     </div>
 
-    <div class="tree-alert" id="tree-alert" role="dialog" aria-modal="true" aria-labelledby="tree-title">
-        <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">eco</span></span>
-        <h2 id="tree-title">Росток пробился</h2>
-        <p>В лагере появился новый куст для добычи песчинок.</p>
-        <button type="button" class="ui-button ui-button-primary" onclick="closeAlert()">Продолжить</button>
-    </div>
+    <dialog class="ui-native-dialog" id="tree-alert" aria-labelledby="tree-title">
+        <header class="ui-dialog-heading">
+            <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">eco</span></span>
+            <h2 id="tree-title" tabindex="-1" autofocus>Росток пробился</h2>
+        </header>
+        <div class="ui-native-content"><p>В лагере появился куст с песчинками.</p></div>
+    </dialog>
 
 </div>
 
@@ -149,11 +139,13 @@
     import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-archive-1';
     import { waterGarden } from './game-progress.js?v=veyra-archive-1';
     import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
+    import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
 
     const button = document.getElementById('water-btn');
     const status = document.getElementById('garden-status');
     const stem = document.getElementById('stem');
     const treeAlert = document.getElementById('tree-alert');
+    dismissOnBackdrop(treeAlert);
     let reference;
     let gameData;
     let watering = false;
@@ -163,7 +155,7 @@
         const available = Math.max(0, gameData.epochLevel - used);
         document.getElementById('drops-display').textContent = available;
         document.getElementById('trees-count').textContent = Math.floor(used / 7);
-        button.disabled = watering || available === 0;
+        button.disabled = watering || available === 0 || treeAlert.open;
         stem.style.height = ((used % 7) / 7 * 100) + '%';
     }
 
@@ -216,29 +208,17 @@
         } finally {
             watering = false;
             updateUI();
-            if (treeAlert.classList.contains('show')) button.disabled = true;
         }
     };
 
     function showTreeAlert() {
-        treeAlert.classList.add('show');
-        button.disabled = true;
-        treeAlert.querySelector('button').focus();
+        if (!treeAlert.open) treeAlert.showModal();
+        updateUI();
     }
 
-    window.closeAlert = function() {
-        treeAlert.classList.remove('show');
+    treeAlert.addEventListener('close', () => {
         updateUI();
         (button.disabled ? document.querySelector('.back-btn') : button).focus();
-    };
-
-    document.addEventListener('keydown', event => {
-        if (!treeAlert.classList.contains('show')) return;
-        if (event.key === 'Escape') window.closeAlert();
-        if (event.key === 'Tab') {
-            event.preventDefault();
-            treeAlert.querySelector('button').focus();
-        }
     });
 
     loadGarden();

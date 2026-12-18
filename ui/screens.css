@@ -294,21 +294,6 @@
 .ui-garden .water-btn:disabled { background: #e4e6dd; color: var(--ui-muted); filter: none; }
 .ui-garden .drops-count { display: flex; align-items: center; gap: 5px; padding: 5px 11px; background: var(--ui-honey); color: var(--ui-gold); box-shadow: var(--ui-shadow); font-size: 12px; --ui-icon-size: 16px; }
 .ui-garden #garden-status:not(:empty) { padding: 8px 10px; border-radius: 12px; background: var(--ui-surface); color: var(--ui-danger); font-size: 13px; line-height: 1.4; text-align: center; }
-.ui-garden .tree-alert {
-    width: min(calc(100% - 26px), 372px);
-    padding: 23px;
-    border: 0;
-    border-radius: var(--ui-radius);
-    background: var(--ui-surface);
-    color: var(--ui-ink);
-    box-shadow: 0 0 0 100vmax var(--ui-backdrop), var(--ui-panel-shadow);
-    transform: translate(-50%, calc(-50% + 7px));
-    transition: opacity var(--ui-fade), transform var(--ui-fade), visibility 0s 200ms;
-}
-.ui-garden .tree-alert.show { transform: translate(-50%, -50%); transition-delay: 0s; }
-.ui-garden .tree-alert h2 { margin: 7px 0; color: var(--ui-ink); font-size: 24px; font-weight: 800; letter-spacing: -.045em; text-shadow: none; }
-.ui-garden .tree-alert p { margin-bottom: 15px; color: var(--ui-muted); line-height: 1.55; }
-.ui-garden .tree-alert .ui-button { width: 100%; background: var(--ui-accent); color: #fffef8; box-shadow: none; }
 
 /* Minigames keep their playfields and share the same controls and results. */
 .ui-tower { background: radial-gradient(ellipse at 50% 91%, #b4cbb8, #e0ebe0 68%, #edf1e8); }
@@ -376,7 +361,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ui-garden :is(.tree-alert, .tree-alert.show) { transition: none; }
     .ui-minigame .mg-result.show { animation: none; }
 }
 .ui-crown :is(.game-item, .flying-crown).is-crown::before {

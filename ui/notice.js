@@ -1,41 +1,45 @@
+import { dismissOnBackdrop } from './dialog-dismiss.js?v=veyra-dialogs-1';
+
 let noticeNumber = 0;
 
-export function showNotice(message, { title = 'Сообщение', confirmLabel = 'Понятно', cancelLabel } = {}) {
+export function showNotice(message, { title, actionLabel, danger = false } = {}) {
     const dialog = document.createElement('dialog');
     const headingId = 'notice-heading-' + ++noticeNumber;
     const messageId = 'notice-message-' + noticeNumber;
     dialog.className = 'ui-native-dialog';
-    dialog.setAttribute('aria-labelledby', headingId);
     dialog.setAttribute('aria-describedby', messageId);
     dialog.innerHTML = `
         <div class="ui-dialog-heading">
-            <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">flag</span></span>
             <h2></h2>
         </div>
         <form class="ui-native-content" method="dialog">
-            <p></p>
-            <div class="ui-native-actions"></div>
+            <p tabindex="-1" autofocus></p>
         </form>`;
     const heading = dialog.querySelector('h2');
     heading.id = headingId;
-    heading.textContent = title;
+    if (title) {
+        heading.textContent = title;
+        dialog.setAttribute('aria-labelledby', headingId);
+    } else {
+        heading.parentElement.remove();
+        dialog.setAttribute('aria-label', 'Сообщение');
+    }
     const description = dialog.querySelector('p');
     description.id = messageId;
     description.textContent = message;
 
-    const actions = dialog.querySelector('.ui-native-actions');
-    const confirm = document.createElement('button');
-    confirm.className = 'ui-button ui-button-primary';
-    confirm.value = 'confirm';
-    confirm.textContent = confirmLabel;
-    if (cancelLabel) {
-        const cancel = document.createElement('button');
-        cancel.className = 'ui-button';
-        cancel.textContent = cancelLabel;
-        cancel.autofocus = true;
-        actions.append(cancel);
+    if (actionLabel) {
+        const actions = document.createElement('div');
+        actions.className = 'ui-native-actions';
+        const action = document.createElement('button');
+        action.type = 'submit';
+        action.className = `ui-button ${danger ? 'ui-button-danger' : 'ui-button-primary'}`;
+        action.value = 'confirm';
+        action.textContent = actionLabel;
+        actions.append(action);
+        dialog.querySelector('form').append(actions);
     }
-    actions.append(confirm);
+    dismissOnBackdrop(dialog);
 
     return new Promise(resolve => {
         const previousFocus = document.activeElement;

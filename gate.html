@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-rust-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-dialogs-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -206,12 +206,9 @@
             <div class="gate-event-board" id="event-board">
                 <ol class="gate-result-grid" id="event-results" role="list"></ol>
             </div>
-            <article class="gate-card gate-event-preview" id="event-preview" hidden>
+            <article class="gate-card gate-event-preview" id="event-preview" tabindex="-1" hidden>
                 <header class="gate-preview-header">
                     <span class="ui-event-rarity" id="event-rarity"></span>
-                    <button class="ui-icon-btn" id="event-preview-close" type="button" aria-label="Свернуть карточку">
-                        <span class="ui-icon" aria-hidden="true">close</span>
-                    </button>
                 </header>
                 <img id="event-img" class="event-img" alt="" hidden>
                 <span class="ui-event-symbol" id="event-symbol" aria-hidden="true"><span class="ui-icon" aria-hidden="true">schedule</span></span>
@@ -249,6 +246,7 @@
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
         import { dissolveCardBack } from './ui/card-dissolve.js?v=veyra-rust-1';
+        import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
 
         Object.values(cardBacks).forEach(source => { new Image().src = source; });
 
@@ -284,7 +282,7 @@
         const eventAction = document.getElementById('event-action');
         const eventBoard = document.getElementById('event-board');
         const eventPreview = document.getElementById('event-preview');
-        const previewClose = document.getElementById('event-preview-close');
+        const eventFooter = eventAction.closest('footer');
         const eventResults = document.getElementById('event-results');
         const eventActionError = document.getElementById('event-action-error');
         const eventSandAmount = document.getElementById('event-sand-amount');
@@ -687,6 +685,7 @@
             }));
             eventBoard.hidden = false;
             eventPreview.hidden = true;
+            eventFooter.hidden = false;
             eventBurst.hidden = true;
             eventPreview.classList.remove('is-spotlight');
             previewTrigger = null;
@@ -753,6 +752,7 @@
             eventSandAmount.hidden = !bonus;
             eventBoard.hidden = true;
             eventPreview.hidden = false;
+            eventFooter.hidden = true;
             if (spotlight) {
                 eventPreview.classList.add('is-spotlight');
                 eventBurst.dataset.rarity = event.rarity;
@@ -761,7 +761,7 @@
                 gameAudio.play(event.rarity);
             }
             eventOverlay.setAttribute('aria-labelledby', 'event-title');
-            (spotlight ? eventAction : previewClose).focus({ preventScroll: true });
+            eventPreview.focus({ preventScroll: true });
         }
 
         function closeEventPreview() {
@@ -770,6 +770,7 @@
             eventPreview.classList.remove('is-spotlight');
             eventBurst.hidden = true;
             eventBoard.hidden = false;
+            eventFooter.hidden = false;
             eventOverlay.removeAttribute('aria-labelledby');
             if (spotlight) {
                 eventAction.disabled = true;
@@ -798,12 +799,10 @@
             }
         });
 
-        previewClose.addEventListener('click', closeEventPreview);
+        dismissOnBackdrop(eventPreview, { backdrop: eventOverlay, close: closeEventPreview });
         eventAction.addEventListener('click', continueGateResults);
         eventOverlay.addEventListener('click', event => {
-            if (event.target.closest('button')) return;
-            if (!eventPreview.hidden) closeEventPreview();
-            else void continueGateResults();
+            if (eventPreview.hidden && !event.target.closest('button')) void continueGateResults();
         });
 
         function startPendingMinigame() {
