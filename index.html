@@ -269,9 +269,10 @@
             position: absolute;
             left: 50%;
             top: 66px;
-            width: calc(var(--home-width) + 10px);
+            width: calc(var(--home-width) + 90px);
             aspect-ratio: 1;
-            transform: translate(-50%, -50%) scaleY(.37);
+            transform: translate(-50%, -50%) scaleY(.36);
+            filter: drop-shadow(0 1px 2px rgb(46 57 37 / 32%));
             pointer-events: none;
         }
         .own-home-ring::before {
@@ -279,8 +280,8 @@
             position: absolute;
             inset: 0;
             border-radius: 50%;
-            background: repeating-conic-gradient(#30343b 0deg 5deg, transparent 5deg 8deg, #30343b 8deg 9.5deg, transparent 9.5deg 15deg);
-            mask-image: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px) calc(100% - 1px), transparent 100%);
+            background: repeating-conic-gradient(#fff 0deg 5deg, transparent 5deg 8deg, #fff 8deg 9.5deg, transparent 9.5deg 15deg);
+            mask-image: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px) calc(100% - 1px), transparent 100%);
             animation: own-home-ring-rotate 18s linear infinite;
         }
         @keyframes own-home-ring-rotate { to { transform: rotate(1turn); } }
@@ -321,7 +322,6 @@
             pointer-events: auto;
         }
         button.home-tree-plot:hover { filter: brightness(1.05); }
-        .home-tree-plot:focus-visible { outline: 2px solid #fffdf6; outline-offset: 3px; }
         .home-tree-plot img {
             position: absolute;
             left: 50%;
@@ -366,7 +366,7 @@
             top: -14px;
             left: 50%;
             transform: translateX(-50%);
-            color: #23332d;
+            color: var(--ui-glyph);
             filter: drop-shadow(0 1px 2px #fff9);
             --ui-icon-size: 22px;
         }
@@ -490,7 +490,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-dialogs-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-papyrus-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -583,7 +583,7 @@
             <span class="ui-icon" aria-hidden="true">home</span>
         </button>
         <button id="time-tower-indicator" class="map-target-indicator" type="button" aria-label="Перейти к часам времени" title="Перейти к часам времени" onclick="window.centerOnClockTower?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <span class="ui-icon" aria-hidden="true">schedule</span>
+            <span class="ui-icon" aria-hidden="true">hourglass_empty</span>
             <span id="time-tower-indicator-distance"></span>
         </button>
         <div id="player-home-panel" role="status" aria-live="polite">
@@ -618,7 +618,7 @@
                 <img src="boy1.png" class="boy-avatar" id="player-avatar-main" alt="" onerror="this.style.display='none'">
             </button>
             <div class="epoch-sand-counter ui-hover-hint" tabindex="0" aria-describedby="sand-hint">
-                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span><span class="ui-count-label">Песчинки</span>
+                <span class="ui-icon" aria-hidden="true">hourglass_empty</span><span id="sand-display">0</span>
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Их можно тратить во Вратах.</span>
             </div>
             <button type="button" class="ui-icon-btn" id="daily-rewards-button" onclick="openDailyModal()" aria-label="Ежедневные награды" aria-haspopup="dialog" aria-controls="daily-overlay" title="Ежедневные награды">
@@ -636,7 +636,7 @@
     <div class="modal-overlay" id="rating-overlay">
         <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="rating-title" tabindex="-1">
             <header class="ui-dialog-heading">
-                <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">emoji_events</span></span>
+                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">emoji_events</span></span>
                 <h2 id="rating-title">Рейтинг эпох</h2>
             </header>
             <div class="modal-body-padding">
@@ -674,7 +674,7 @@
     <div class="modal-overlay" id="daily-overlay">
         <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="daily-title" tabindex="-1">
             <header class="ui-dialog-heading">
-                <span class="ui-dialog-symbol ui-symbol-gold"><span class="ui-icon" aria-hidden="true">redeem</span></span>
+                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">redeem</span></span>
                 <h2 id="daily-title">Ежедневные награды</h2>
             </header>
             <div class="modal-body-padding">
@@ -752,7 +752,7 @@
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
-        import { createMapFog } from './ui/map-fog.js?v=veyra-people-1';
+        import { createMapFog } from './ui/map-fog.js?v=veyra-papyrus-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;

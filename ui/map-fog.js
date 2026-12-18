@@ -45,16 +45,36 @@ function fogTexture() {
     return tile;
 }
 
+function edgeNoise(count, phase) {
+    const samples = Float32Array.from({ length: count }, (_, index) => {
+        const sample = Math.sin((index + 1) * 127.1 + phase * 311.7) * 43758.5453;
+        return (sample - Math.floor(sample)) * 2 - 1;
+    });
+    return progress => {
+        const position = progress * count;
+        const index = Math.floor(position);
+        const fraction = position - index;
+        const blend = fraction * fraction * (3 - 2 * fraction);
+        return samples[index] * (1 - blend) + samples[(index + 1) % count] * blend;
+    };
+}
+
 function erodedOval(x, y, radiusX, radiusY, rotation, phase) {
     const outline = new Path2D();
     const across = Math.cos(rotation);
     const down = Math.sin(rotation);
-    for (let step = 0; step < 120; step++) {
-        const angle = step * (Math.PI * 2 / 120);
-        const jagged = 1 + .058 * Math.sin(7 * angle + phase) + .043 * Math.sin(17 * angle + phase * 2) +
-            .025 * Math.sin(29 * angle + phase) + .011 * Math.sin(57 * angle - phase);
-        const dx = Math.cos(angle) * radiusX * jagged;
-        const dy = Math.sin(angle) * radiusY * jagged;
+    const circumference = Math.PI * Math.hypot(radiusX, radiusY) * Math.SQRT2;
+    const tears = edgeNoise(Math.ceil(circumference / 10), phase);
+    const fibers = edgeNoise(Math.ceil(circumference / 3.9), phase + .6);
+    const steps = Math.min(1800, Math.ceil(circumference / 2.4));
+    for (let step = 0; step < steps; step++) {
+        const progress = step / steps;
+        const angle = progress * Math.PI * 2;
+        const shape = 1 + .023 * Math.sin(6 * angle + phase) + .015 * Math.sin(13 * angle - phase) +
+            .009 * Math.sin(23 * angle + phase);
+        const edge = 5 * tears(progress) + 2.4 * fibers(progress);
+        const dx = Math.cos(angle) * (radiusX * shape + edge);
+        const dy = Math.sin(angle) * (radiusY * shape + edge);
         const px = x + dx * across - dy * down;
         const py = y + dx * down + dy * across;
         if (step === 0) outline.moveTo(px, py);
@@ -76,15 +96,25 @@ function makeOpening({ x, y, radiusX, radiusY, rotation = -.19 }) {
 export function createMapFog(canvas) {
     const context = canvas.getContext('2d');
     const texture = context?.createPattern(fogTexture(), 'repeat');
-    let openings = [];
+    let openings = new Map();
 
     return {
         setOpenings(sources) {
-            openings = context ? sources.map(makeOpening) : [];
+            if (!context) return;
+            const next = new Map();
+            for (const source of sources) {
+                const key = [source.x, source.y, source.radiusX, source.radiusY, source.rotation].join(',');
+                next.set(key, openings.get(key) ?? makeOpening(source));
+            }
+            openings = next;
         },
         contains(x, y) {
-            return !context || openings.some(opening => Math.abs(x - opening.x) < opening.extentX &&
-                Math.abs(y - opening.y) < opening.extentY && context.isPointInPath(opening.outline, x, y));
+            if (!context) return true;
+            for (const opening of openings.values()) {
+                if (Math.abs(x - opening.x) < opening.extentX && Math.abs(y - opening.y) < opening.extentY &&
+                    context.isPointInPath(opening.outline, x, y)) return true;
+            }
+            return false;
         },
         draw(width, height, scale, originX, originY) {
             if (!context || !width || !height || !scale) return;
@@ -98,7 +128,7 @@ export function createMapFog(canvas) {
             const right = left + width / scale;
             const bottom = top + height / scale;
             context.setTransform(dpi * scale, 0, 0, dpi * scale, dpi * originX, dpi * originY);
-            const visible = openings.filter(({ x, y, extentX, extentY }) => x + extentX >= left &&
+            const visible = [...openings.values()].filter(({ x, y, extentX, extentY }) => x + extentX >= left &&
                 x - extentX <= right && y + extentY >= top && y - extentY <= bottom);
             context.fillStyle = texture || '#dfdace';
             context.fillRect(left - 1, top - 1, right - left + 2, bottom - top + 2);
@@ -109,8 +139,8 @@ export function createMapFog(canvas) {
             context.fill(lowerLayer);
             context.globalCompositeOperation = 'destination-out';
             context.fillStyle = '#000';
-            context.shadowColor = 'rgb(0 0 0 / 56%)';
-            context.shadowBlur = dpi * 10;
+            context.shadowColor = 'rgb(0 0 0 / 34%)';
+            context.shadowBlur = dpi * 2.5;
             for (const { outline } of visible) context.fill(outline);
             context.resetTransform();
             context.globalCompositeOperation = 'source-over';
