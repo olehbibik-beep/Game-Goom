@@ -59,7 +59,7 @@ function edgeNoise(count, phase) {
     };
 }
 
-function erodedOval(x, y, radiusX, radiusY, rotation, phase) {
+function erodedOval(x, y, radiusX, radiusY, rotation, phase, warp) {
     const outline = new Path2D();
     const across = Math.cos(rotation);
     const down = Math.sin(rotation);
@@ -72,7 +72,7 @@ function erodedOval(x, y, radiusX, radiusY, rotation, phase) {
         const angle = progress * Math.PI * 2;
         const shape = 1 + .023 * Math.sin(6 * angle + phase) + .015 * Math.sin(13 * angle - phase) +
             .009 * Math.sin(23 * angle + phase);
-        const edge = 5 * tears(progress) + 2.4 * fibers(progress);
+        const edge = 5 * tears(progress) + 2.4 * fibers(progress) + (warp?.(angle) ?? 0);
         const dx = Math.cos(angle) * (radiusX * shape + edge);
         const dy = Math.sin(angle) * (radiusY * shape + edge);
         const px = x + dx * across - dy * down;
@@ -87,9 +87,14 @@ function erodedOval(x, y, radiusX, radiusY, rotation, phase) {
 function makeOpening({ x, y, radiusX, radiusY, rotation = -.19 }) {
     const phase = ((x * 3 + y * 7) % 31) / 5;
     const outline = erodedOval(x, y, radiusX, radiusY, rotation, phase);
-    const shadow = erodedOval(x + 12, y + 15, radiusX + 40, radiusY + 35, rotation, phase + .6);
-    const extentX = Math.hypot((radiusX + 40) * Math.cos(rotation), (radiusY + 35) * Math.sin(rotation)) * 1.18 + 12;
-    const extentY = Math.hypot((radiusX + 40) * Math.sin(rotation), (radiusY + 35) * Math.cos(rotation)) * 1.18 + 15;
+    // Broad folds let the lower paper protrude in places and disappear under the upper edge elsewhere.
+    const fold = angle => 22 * Math.sin(2 * angle + phase) + 17 * Math.cos(3 * angle - phase) +
+        7 * Math.sin(5 * angle + 2 * phase);
+    const shadow = erodedOval(x + 8, y + 13, radiusX + 9, radiusY + 9, rotation, phase + 2.1, fold);
+    const reachX = radiusX * 1.05 + 64;
+    const reachY = radiusY * 1.05 + 64;
+    const extentX = Math.hypot(reachX * Math.cos(rotation), reachY * Math.sin(rotation)) + 8;
+    const extentY = Math.hypot(reachX * Math.sin(rotation), reachY * Math.cos(rotation)) + 13;
     return { x, y, outline, shadow, extentX, extentY };
 }
 

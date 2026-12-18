@@ -125,7 +125,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-papyrus-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-folds-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -625,12 +625,15 @@
             const page = resultCards.slice(resultsOffset, resultsOffset + cardsPerPage);
             clearTimeout(revealTimer);
             pageReveal = resultsPresented ? null : { page, index: 0 };
-            const dense = page.length > 6;
+            const dense = page.length > 4;
             const label = resultCards.length > cardsPerPage
                 ? `Результаты вращений, карточки с ${resultsOffset + 1} по ${resultsOffset + page.length} из ${resultCards.length}`
                 : 'Результаты вращений';
             eventOverlay.setAttribute('aria-label', label);
             eventResults.classList.toggle('is-dense', dense);
+            eventResults.style.setProperty('--standard-rows', Math.ceil(page.length / (dense ? 3 : 2)));
+            eventResults.style.setProperty('--compact-rows', Math.ceil(page.length / 4));
+            eventResults.style.setProperty('--wide-rows', Math.ceil(page.length / 5));
             eventResults.replaceChildren(...page.map(({ event: result, points }) => {
                 const item = document.createElement('li');
                 const card = document.createElement('button');
@@ -669,9 +672,13 @@
                 if (bonus) {
                     const sand = document.createElement('span');
                     sand.className = 'gate-result-sand';
-                    sand.textContent = '+' + bonus + ' песчинок';
+                    const icon = document.createElement('span');
+                    icon.className = 'ui-icon';
+                    icon.setAttribute('aria-hidden', 'true');
+                    icon.textContent = 'hourglass_empty';
+                    sand.append(icon, '+' + bonus);
                     reward.append(sand);
-                    accessibleLabel.push(sand.textContent);
+                    accessibleLabel.push(`+${bonus} песчинок`);
                 }
                 card.setAttribute('aria-label', accessibleLabel.join(', '));
                 const back = document.createElement('img');

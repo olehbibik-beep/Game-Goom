@@ -760,6 +760,7 @@ body.ui-camp #loading-screen { background: #fff; }
     z-index: 100;
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
+    overflow: clip;
     background: linear-gradient(180deg, rgb(15 23 25 / 40%), rgb(15 23 25 / 18%) 48%, rgb(15 23 25 / 65%));
     cursor: pointer;
 }
@@ -767,17 +768,14 @@ body.ui-camp #loading-screen { background: #fff; }
 
 .gate-event-content {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: 14px 12px;
+    display: grid;
+    place-items: center;
+    container-type: size;
+    min-block-size: 0;
+    overflow: clip;
+    padding: clamp(8px, 2dvh, 18px) 12px;
 }
-.gate-event-content > * { flex: 0 0 auto; margin-block: auto; }
-.gate-event-board { width: min(100%, 410px); }
-.gate-event-board:has(.is-dense) { width: min(100%, 340px); }
+.gate-event-board { width: 100%; }
 
 .gate-card {
     --card-face: #30343b;
@@ -866,7 +864,7 @@ body.ui-camp #loading-screen { background: #fff; }
 .gate-event-preview .event-img {
     display: block;
     width: 100%;
-    max-height: min(32dvh, 240px);
+    max-height: min(32cqh, 240px);
     object-fit: contain;
     border-radius: 12px;
 }
@@ -927,47 +925,54 @@ body.ui-camp #loading-screen { background: #fff; }
     opacity: .8;
 }
 .ui-gate .event-action::after { rotate: 180deg; }
-.ui-gate .event-action:focus-visible { background: rgb(255 254 249 / 18%); }
+.ui-gate .event-action:focus-visible {
+    color: #ffe2aa;
+    filter: none;
+}
+.ui-gate .event-action:focus-visible::before,
+.ui-gate .event-action:focus-visible::after { opacity: 1; }
 .ui-gate .event-action:disabled { opacity: .6; cursor: wait; }
 .ui-gate .event-action-error { margin: 0; color: #ffd1c2; font-size: 13px; font-weight: 750; }
 .ui-gate .event-action-error:empty { display: none; }
 .gate-result-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: max-content;
-    gap: clamp(7px, 2vw, 11px);
-    margin: 0;
+    --card-columns: 2;
+    --card-rows: var(--standard-rows);
+    --card-gap: clamp(5px, 2cqw, 11px);
+    --row-height: calc((100cqh - (var(--card-rows) - 1) * var(--card-gap)) / var(--card-rows));
+    --card-width: min(185px, calc(var(--row-height) * .75),
+        calc((100cqw - 1px - (var(--card-columns) - 1) * var(--card-gap)) / var(--card-columns)));
+    --card-height: min(var(--row-height), calc(var(--card-width) * 689 / 412));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--card-gap);
+    max-width: calc(var(--card-columns) * var(--card-width) + (var(--card-columns) - 1) * var(--card-gap) + 1px);
+    margin: 0 auto;
     padding: 0;
     list-style: none;
 }
-.gate-result-grid.is-dense { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.gate-result-grid > li { display: flex; min-width: 0; }
+.gate-result-grid.is-dense { --card-columns: 3; }
+.gate-result-grid > li { flex: 0 0 var(--card-width); min-width: 0; }
 .gate-result-grid > .is-unrevealed { visibility: hidden; }
 .gate-result-grid > .is-arriving { animation: gate-card-arrival .34s ease-out both; }
 @keyframes gate-card-arrival {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: none; }
 }
-.gate-result-grid.is-dense > li:last-child:nth-child(3n + 1) { grid-column: 2; }
-.gate-result-grid > li:only-child {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(100%, 200px);
-}
 .gate-result-card {
     position: relative;
     display: grid;
-    aspect-ratio: 412 / 689;
     overflow: hidden;
     grid-template-rows: auto 1fr auto;
-    gap: 4px;
+    gap: clamp(2px, calc(var(--card-height) * .02), 4px);
     min-width: 0;
     width: 100%;
-    padding: 8px;
+    height: var(--card-height);
+    padding: clamp(4px, calc(var(--card-height) * .04), 8px);
     border: 0;
     border-radius: 14px;
-    font-size: clamp(13px, 3.6vw, 15px);
-    line-height: 1.25;
+    font-size: clamp(10px, calc(var(--card-width) * .12), 15px);
+    line-height: 1.16;
     text-align: left;
     box-shadow: 0 5px 15px rgb(13 23 24 / 47%);
     cursor: zoom-in;
@@ -989,19 +994,19 @@ body.ui-camp #loading-screen { background: #fff; }
 .gate-result-card.is-face-down .gate-card-back { opacity: 1; }
 .gate-card-erosion { z-index: 1; }
 .gate-result-card:focus-visible { transform: translateY(-4px); }
+.gate-result-card strong { overflow-wrap: anywhere; }
 @media (hover: hover) {
     .gate-result-card:hover { transform: translateY(-2px); }
 }
 .gate-result-cover {
     display: grid;
     place-items: center;
-    height: clamp(38px, 7dvh, 56px);
-    margin-bottom: 3px;
+    height: clamp(15px, calc(var(--card-height) * .25), 56px);
     overflow: hidden;
     border-radius: 8px;
     background: var(--card-cover);
     color: var(--card-accent);
-    --ui-icon-size: 25px;
+    --ui-icon-size: clamp(12px, calc(var(--card-height) * .18), 25px);
 }
 .gate-result-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: center 22%; }
 .gate-result-reward {
@@ -1014,10 +1019,30 @@ body.ui-camp #loading-screen { background: #fff; }
     font-weight: 800;
 }
 .gate-result-sand { color: #ffe1a1; }
+.gate-result-card .gate-result-reward {
+    gap: 2px 6px;
+    margin: 0;
+    font-size: clamp(9px, calc(var(--card-width) * .105), 12px);
+}
+.gate-result-card .gate-result-sand {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    --ui-icon-size: 1em;
+}
 .gate-preview-reward { justify-content: center; gap: 6px 12px; font-size: 14px; }
-.is-dense .gate-result-card { gap: 3px; padding: 6px; font-size: clamp(11px, 3.3vw, 13px); }
-.is-dense .gate-result-cover { height: clamp(25px, 5dvh, 36px); margin-bottom: 1px; --ui-icon-size: 19px; }
-.is-dense .gate-result-reward { font-size: 10px; }
+@container (max-height: 370px) {
+    .gate-result-grid.is-dense { --card-columns: 4; --card-rows: var(--compact-rows); }
+}
+@container (min-width: 380px) and (max-height: 395px) {
+    .gate-result-grid.is-dense { --card-columns: 5; --card-rows: var(--wide-rows); }
+}
+@container (max-height: 420px) {
+    .gate-event-preview { gap: 4px; padding-block: 8px 12px; }
+    .gate-event-preview .event-img { max-height: 28cqh; }
+    .gate-event-preview .ui-event-symbol { width: 51px; height: 51px; border-radius: 15px; --ui-icon-size: 27px; }
+    .gate-event-preview .timeline-container { margin-bottom: 2px; }
+}
 .ui-event-rarity {
     padding: 4px 9px;
     border-radius: 999px;
