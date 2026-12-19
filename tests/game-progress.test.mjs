@@ -4,7 +4,7 @@ import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
-    KINGDOM_MEETING_MS, KINGDOM_READING_MS, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
+    KINGDOM_MEETING_MS, KINGDOM_READING_MS, claimOnlineMineIncome, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
     recordMinigameScore, resetPlayerLevels, settleHomeTree, settleKingdomHall, startKingdomSession, upgradeHomeTree, upgradePickaxe, waterGarden
 } from '../game-progress.js';
 
@@ -56,8 +56,10 @@ test('a kingdom meeting is offered once per Thursday and Saturday and attendance
 
 test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
     const save = normalizeSave({ sandCount: 0 });
-    assert.deepEqual(miningStatus(save), { level: 0, hitPercent: 45, nextCost: 450 });
+    assert.deepEqual(miningStatus(save), { level: 0, hitPercent: 45, doubleHitPercent: 5, automaticSand: 0, nextCost: 450 });
     assert.deepEqual(mineSand(save, .449), { sandCount: 1 });
+    assert.deepEqual(mineSand(save, .449, .049), { sandCount: 2 });
+    assert.deepEqual(mineSand(save, .449, .05), { sandCount: 1 });
     assert.equal(mineSand(save, .45), null);
     assert.equal(mineSand(save, NaN), null);
 });
@@ -68,14 +70,39 @@ test('pickaxe prices double, each upgrade improves accuracy, and the next level 
     const first = upgradePickaxe({ ...save, sandCount: 1350 }, 0);
     assert.deepEqual(first, { miningLevel: 1, sandCount: 900 });
     const upgraded = { ...save, ...first };
-    assert.deepEqual(miningStatus(upgraded), { level: 1, hitPercent: 50, nextCost: 900 });
+    assert.deepEqual(miningStatus(upgraded), { level: 1, hitPercent: 50, doubleHitPercent: 5, automaticSand: 0, nextCost: 900 });
     assert.equal(upgradePickaxe(upgraded, 0), null);
     assert.deepEqual(upgradePickaxe(upgraded, 1), { miningLevel: 2, sandCount: 0 });
     assert.deepEqual(mineSand(upgraded, .47), { sandCount: 901 });
-    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 90, nextCost: 230400 });
+    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 90, doubleHitPercent: 45, automaticSand: 3, nextCost: 230400 });
     assert.deepEqual(upgradePickaxe({ miningLevel: 9 }, 9, { free: true }), { miningLevel: 10 });
-    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 95, nextCost: null });
+    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 95, doubleHitPercent: 50, automaticSand: 3, nextCost: null });
     assert.equal(upgradePickaxe({ miningLevel: 10 }, 10, { free: true }), null);
+});
+
+test('powered pickaxes continue manual swings after exhaustion and can give two sand', () => {
+    const now = Date.parse('2026-12-17T10:00:00Z');
+    const save = { miningLevel: 8, sandCount: 12, mineDay: '2026-12-17', mineSwingsToday: 1200, mineFatigue: 1200 };
+    assert.equal(mineSwing({ ...save, miningLevel: 7 }, now, .1, .1), null);
+    const hit = mineSwing(save, now, .849, .399);
+    assert.deepEqual(hit, { mineLastSwingAt: now, sandCount: 14 });
+    assert.equal(mineSwing({ ...save, ...hit }, now + 999, .1, .1), null);
+    assert.deepEqual(mineSwing(save, now, .85, .01), { mineLastSwingAt: now });
+});
+
+test('online mining gives three sand on a successful second and deduplicates overlapping saves', () => {
+    const attempts = [
+        { second: 7890, roll: .84 }, { second: 7891, roll: .89 }, { second: 7892, roll: .94 }
+    ];
+    const source = { sandCount: 100, mineFatigue: 1200, mineSwingsToday: 1200 };
+    const now = 7893000;
+    assert.equal(claimOnlineMineIncome({ ...source, miningLevel: 7 }, now, attempts), null);
+    const first = claimOnlineMineIncome({ ...source, miningLevel: 8 }, now, attempts);
+    assert.deepEqual(first, { mineIncomeThrough: 7892, sandCount: 103 });
+    assert.deepEqual(claimOnlineMineIncome({ ...source, miningLevel: 9 }, now, attempts), { mineIncomeThrough: 7892, sandCount: 106 });
+    assert.deepEqual(claimOnlineMineIncome({ ...source, miningLevel: 10 }, now, attempts), { mineIncomeThrough: 7892, sandCount: 109 });
+    assert.equal(claimOnlineMineIncome({ ...source, ...first, miningLevel: 8 }, now, attempts), null);
+    assert.equal(claimOnlineMineIncome({ ...source, miningLevel: 8 }, now, [{ second: 7894, roll: 0 }]), null);
 });
 
 test('the seventh watering starts harvesting and a second tab cannot spend an extra drop', () => {

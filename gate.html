@@ -244,7 +244,7 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-people-1';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-powered-1';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
@@ -475,6 +475,13 @@
             renderXpProgress(window.gameData);
             updateSpinControls();
         }
+
+        document.addEventListener('veyra:mine-balance', event => {
+            if (!window.gameData) return;
+            window.gameData.sandCount = event.detail;
+            sandDisplay.textContent = testMode ? '∞' : event.detail;
+            updateSpinControls();
+        });
 
         function updateSpinControls() {
             const choices = affordableSpins();

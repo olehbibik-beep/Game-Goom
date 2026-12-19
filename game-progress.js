@@ -8,6 +8,8 @@ export const BALLOON_UNLOCK_EPOCH = 5;
 export const BALLOON_SEARCH_COST = 250;
 export const MAX_DAILY_MINE_SWINGS = 1200;
 export const MINE_SWING_INTERVAL = 1000;
+const AUTO_MINE_LEVEL = 8;
+const AUTO_MINE_SAND = 3;
 export const KINGDOM_READING_MS = 45 * 60 * 1000;
 export const KINGDOM_MEETING_MS = 105 * 60 * 1000;
 const MAX_EXPLORATION_LEVEL = 10;
@@ -56,13 +58,40 @@ export function miningStatus(data) {
     return {
         level,
         hitPercent: 45 + level * 5,
+        doubleHitPercent: Math.max(1, level) * 5,
+        automaticSand: level >= AUTO_MINE_LEVEL ? AUTO_MINE_SAND : 0,
         nextCost: level < 10 ? 450 * 2 ** level : null
     };
 }
 
-export function mineSand(data, roll) {
-    if (!Number.isFinite(roll) || roll < 0 || roll >= miningStatus(data).hitPercent / 100) return null;
-    return { sandCount: nonNegativeInteger(data.sandCount) + 1 };
+function winsMineRoll(roll, percent) {
+    return Number.isFinite(roll) && roll >= 0 && roll < percent / 100;
+}
+
+export function mineReward(data, roll, doubleRoll = 1) {
+    const { hitPercent, doubleHitPercent } = miningStatus(data);
+    if (!winsMineRoll(roll, hitPercent)) return 0;
+    return winsMineRoll(doubleRoll, doubleHitPercent) ? 2 : 1;
+}
+
+export function mineSand(data, roll, doubleRoll) {
+    const reward = mineReward(data, roll, doubleRoll);
+    return reward ? { sandCount: nonNegativeInteger(data.sandCount) + reward } : null;
+}
+
+export function claimOnlineMineIncome(data, now, attempts) {
+    const { hitPercent, automaticSand } = miningStatus(data);
+    if (!automaticSand) return null;
+    let through = nonNegativeInteger(data.mineIncomeThrough);
+    const currentSecond = Math.floor(now / 1000);
+    let earned = 0;
+    for (const { second, roll } of attempts) {
+        if (!Number.isSafeInteger(second) || second <= through || second > currentSecond) continue;
+        if (winsMineRoll(roll, hitPercent)) earned += automaticSand;
+        through = second;
+    }
+    if (through === nonNegativeInteger(data.mineIncomeThrough)) return null;
+    return { mineIncomeThrough: through, sandCount: nonNegativeInteger(data.sandCount) + earned };
 }
 
 function kingdomDay(now) {
@@ -120,16 +149,15 @@ export function startKingdomSession(data, now, kind) {
     return settled;
 }
 
-export function mineSwing(data, now, roll) {
+export function mineSwing(data, now, roll, doubleRoll) {
     const state = miningEnergy(data, now);
-    if (!state.energy || !state.dailyRemaining || state.cooldown) return null;
+    const powered = Boolean(miningStatus(data).automaticSand);
+    if (state.cooldown || (!powered && (!state.energy || !state.dailyRemaining))) return null;
     return {
         ...settleKingdomHall(data, now),
-        mineDay: state.day,
-        mineSwingsToday: state.used + 1,
-        mineFatigue: state.fatigue + 1,
+        ...(powered ? {} : { mineDay: state.day, mineSwingsToday: state.used + 1, mineFatigue: state.fatigue + 1 }),
         mineLastSwingAt: now,
-        ...mineSand(data, roll)
+        ...mineSand(data, roll, doubleRoll)
     };
 }
 

@@ -60,10 +60,19 @@ html, body { margin: 0; height: 100%; }
     /* The button and the pivot share the end of the handle. */
     --grip-x: 94%;
     --grip-y: 91%;
+    --contact-x: -4%;
+    --contact-y: -97%;
     position: absolute;
     width: clamp(88px, min(34cqw, 30cqh), 165px);
     aspect-ratio: 476 / 294;
-    transform: translate(-4%, -97%);
+    transform: translate(var(--contact-x), var(--contact-y));
+}
+
+.mine-tool-position:has(.mine-pickaxe[data-sprite="10"]) {
+    --grip-x: 94%;
+    --grip-y: 48%;
+    --contact-x: -1%;
+    --contact-y: -84%;
 }
 
 .mine-pickaxe {

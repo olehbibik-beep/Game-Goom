@@ -1,7 +1,7 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-people-1';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-powered-1';
 import {
-    miningStatus, mineSand, upgradePickaxe, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
-} from '../game-progress.js?v=veyra-stamina-1';
+    miningStatus, mineReward, upgradePickaxe, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
+} from '../game-progress.js?v=veyra-powered-1';
 import { gameAudio } from './game-audio.js?v=gate-reveal-1';
 import { renderXpProgress } from './xp-progress.js';
 
@@ -15,7 +15,6 @@ const toolKit = upgradeButton.closest('.mine-tool-kit');
 const upgradeStatus = document.getElementById('mine-upgrade-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const numbers = new Intl.NumberFormat('ru');
-const pickaxeSprites = ['kirka1.png', 'kirka2.png'];
 let reference;
 let testMode;
 let save;
@@ -25,16 +24,16 @@ let heldInput = null;
 let repeatTimer;
 
 function render() {
-    const { level, hitPercent, nextCost } = miningStatus(save);
+    const { level, hitPercent, doubleHitPercent, automaticSand, nextCost } = miningStatus(save);
     document.getElementById('level-text').textContent = save.epochLevel;
     document.getElementById('mine-sand').textContent = testMode ? '∞' : numbers.format(save.sandCount);
     const levelLabel = document.getElementById('pickaxe-level');
     const label = `Ур. ${level}`;
     if (levelLabel.textContent !== label) levelLabel.textContent = label;
-    const sprite = Math.min(Math.max(1, level), pickaxeSprites.length);
+    const sprite = Math.max(1, level);
     if (Number(pickaxe.dataset.sprite) !== sprite) {
         pickaxe.dataset.sprite = sprite;
-        pickaxe.src = pickaxeSprites[sprite - 1];
+        pickaxe.src = `kirka${sprite}.png`;
     }
     renderXpProgress(save);
 
@@ -42,13 +41,16 @@ function render() {
     const stamina = document.getElementById('mine-stamina');
     stamina.max = MAX_DAILY_MINE_SWINGS;
     stamina.value = state.energy;
+    stamina.parentElement.hidden = Boolean(automaticSand);
     stamina.parentElement.toggleAttribute('data-empty', !state.energy || !state.dailyRemaining);
     const staminaHint = [`Силы: ${numbers.format(state.energy)} / ${numbers.format(MAX_DAILY_MINE_SWINGS)}`];
     if (!state.energy) staminaHint.push('Восстанови силы чтением в Зале Царства');
     if (!state.dailyRemaining) staminaHint.push('Суточный лимит исчерпан до полуночи');
     else if (state.dailyRemaining < state.energy) staminaHint.push(`Сегодня осталось ${numbers.format(state.dailyRemaining)} взмахов`);
     document.getElementById('mine-stamina-hint').textContent = staminaHint.join('. ');
-    strikeButton.disabled = !state.energy || !state.dailyRemaining;
+    strikeButton.disabled = !automaticSand && (!state.energy || !state.dailyRemaining);
+    if (automaticSand) strikeButton.removeAttribute('aria-describedby');
+    else strikeButton.setAttribute('aria-describedby', 'mine-stamina-hint');
     if (strikeButton.disabled) stopHolding();
     const insufficient = nextCost !== null && !testMode && save.sandCount < nextCost;
     upgradeButton.disabled = busy || nextCost === null || insufficient;
@@ -57,8 +59,10 @@ function render() {
     if (nextCost === null) upgradeLabel = 'У кирки максимальный уровень';
     else if (!testMode) upgradeLabel += ` за ${numbers.format(nextCost)} песчинок`;
     upgradeButton.setAttribute('aria-label', upgradeLabel);
-    document.getElementById('mine-chance').textContent = `${upgradeLabel}. ${hitPercent}% попаданий` +
-        (insufficient ? '. Недостаточно песчинок.' : '.');
+    const toolHint = [upgradeLabel, `${hitPercent}% попаданий`, `${doubleHitPercent}% на две песчинки при попадании`];
+    if (automaticSand) toolHint.push(`Автодобыча: ${automaticSand} песчинки при успехе, шанс ${hitPercent}% каждую секунду`);
+    if (insufficient) toolHint.push('Недостаточно песчинок');
+    document.getElementById('mine-chance').textContent = toolHint.join('. ');
     document.getElementById('pickaxe-price').hidden = testMode || nextCost === null;
     document.getElementById('pickaxe-cost').textContent = nextCost === null ? '' : numbers.format(nextCost);
 }
@@ -129,7 +133,7 @@ function stopHolding(input = heldInput) {
 async function strikeRock() {
     if (busy || !save) return;
     const state = miningEnergy(save, Date.now());
-    if (!state.energy || !state.dailyRemaining) {
+    if (!miningStatus(save).automaticSand && (!state.energy || !state.dailyRemaining)) {
         render();
         return;
     }
@@ -144,19 +148,20 @@ async function strikeRock() {
     sparks.replaceChildren();
     upgradeStatus.textContent = '';
     const roll = Math.random();
+    const doubleRoll = Math.random();
     try {
         const [result] = await Promise.all([
-            updateGameSave(reference, (data, now) => mineSwing(data, now, roll)),
+            updateGameSave(reference, (data, now) => mineSwing(data, now, roll, doubleRoll)),
             movePickaxe(true)
         ]);
         save = result.data;
         if (result.changed) {
-            const hit = Boolean(mineSand(save, roll));
-            if (hit) {
+            const reward = mineReward(save, roll, doubleRoll);
+            if (reward) {
                 flashSparks(miningStatus(save).level);
                 gameAudio.play('sand');
             }
-            showFeedback(hit ? '+1' : 'Промах', hit);
+            showFeedback(reward ? `+${reward}` : 'Промах', Boolean(reward));
         }
     } catch (error) {
         stopHolding();
@@ -254,4 +259,9 @@ async function refreshMine() {
 }
 
 setInterval(() => { if (save && !busy && !document.hidden) render(); }, 5000);
+document.addEventListener('veyra:mine-balance', event => {
+    if (!save) return;
+    save.sandCount = event.detail;
+    if (!busy) render();
+});
 void loadMine();

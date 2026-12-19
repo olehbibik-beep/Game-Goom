@@ -3,7 +3,8 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-people-1';
+import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-powered-1';
+import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-powered-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -59,6 +60,17 @@ export async function playerSaveLocation(user) {
 }
 
 let moderationListener;
+let activeSavePath;
+let miningIncomeStarted = false;
+
+function enableMiningIncome(reference, data) {
+    if (miningIncomeStarted || reference.path !== activeSavePath || !miningStatus(data).automaticSand) return;
+    miningIncomeStarted = true;
+    startOnlineMineIncome(reference, updateGameSave, sandCount => {
+        document.dispatchEvent(new CustomEvent('veyra:mine-balance', { detail: sandCount }));
+    });
+}
+
 export async function activePlayer() {
     await auth.authStateReady();
     const user = auth.currentUser;
@@ -77,6 +89,7 @@ export async function activePlayer() {
         }
     }, error => console.error('Ошибка проверки доступа к игре:', error));
     const location = await playerSaveLocation(user);
+    activeSavePath = location.reference.path;
     if (location.testMode && !document.getElementById('admin-test-return')) {
         const link = document.createElement('a');
         link.id = 'admin-test-return';
@@ -96,13 +109,16 @@ export async function readGameSave(reference) {
         return null;
     }
     const data = normalizeSave(snapshot.data());
-    if (!settleHomeTree(data, Date.now())) return data;
+    if (!settleHomeTree(data, Date.now())) {
+        enableMiningIncome(reference, data);
+        return data;
+    }
     return (await updateGameSave(reference, () => null)).data;
 }
 
 export async function updateGameSave(reference, edit) {
     const now = Date.now();
-    return runTransaction(db, async transaction => {
+    const result = await runTransaction(db, async transaction => {
         const snapshot = await transaction.get(reference);
         if (!snapshot.exists()) throw new Error('Сохранение не найдено.');
         const data = normalizeSave(snapshot.data());
@@ -114,6 +130,8 @@ export async function updateGameSave(reference, edit) {
         if (payout || patch) transaction.update(reference, { ...payout, ...patch, ...planting });
         return { data: planting ? { ...updated, ...planting } : updated, changed: Boolean(patch) };
     });
+    enableMiningIncome(reference, result.data);
+    return result;
 }
 
 export function discoverPlayerHome(reference, playerId, expectedEpoch) {

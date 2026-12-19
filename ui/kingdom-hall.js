@@ -1,4 +1,4 @@
-import { updateGameSave } from '../game-save.js?v=veyra-people-1';
+import { updateGameSave } from '../game-save.js?v=veyra-powered-1';
 import {
     KINGDOM_READING_MS, KINGDOM_MEETING_MS, kingdomHallStatus, startKingdomSession, settleKingdomHall
 } from '../game-progress.js?v=veyra-stamina-1';
