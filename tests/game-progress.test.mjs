@@ -5,7 +5,8 @@ import {
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
     KINGDOM_MEETING_MS, KINGDOM_READING_MS, claimOnlineMineIncome, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
-    recordMinigameScore, resetPlayerLevels, settleHomeTree, settleKingdomHall, startKingdomSession, upgradeHomeTree, upgradePickaxe, waterGarden
+    newPlayerSave, recordMinigameScore, resetMineProgress, resetPlayerLevels, settleHomeTree, settleKingdomHall, startKingdomSession,
+    upgradeHomeTree, upgradePickaxe, waterGarden
 } from '../game-progress.js';
 
 test('mining counts both outcomes and stops at 1200 swings in the Berlin calendar day', () => {
@@ -66,7 +67,10 @@ test('a kingdom meeting is offered once per Thursday and Saturday and attendance
 
 test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
     const save = normalizeSave({ sandCount: 0 });
-    assert.deepEqual(miningStatus(save), { level: 0, hitPercent: 45, doubleHitPercent: 5, automaticSand: 0, nextCost: 450 });
+    assert.equal(newPlayerSave().miningLevel, 1);
+    assert.equal(normalizeSave({ miningLevel: 0 }).miningLevel, 1);
+    assert.equal(resetMineProgress().miningLevel, 1);
+    assert.deepEqual(miningStatus(save), { level: 1, hitPercent: 45, doubleHitPercent: 5, automaticSand: 0, nextCost: 900, swingInterval: 1000 });
     assert.deepEqual(mineSand(save, .449), { sandCount: 1 });
     assert.deepEqual(mineSand(save, .449, .049), { sandCount: 2 });
     assert.deepEqual(mineSand(save, .449, .05), { sandCount: 1 });
@@ -75,19 +79,34 @@ test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
 });
 
 test('pickaxe prices double, each upgrade improves accuracy, and the next level can only be purchased once', () => {
-    const save = normalizeSave({ sandCount: 449 });
-    assert.equal(upgradePickaxe(save, 0), null);
-    const first = upgradePickaxe({ ...save, sandCount: 1350 }, 0);
-    assert.deepEqual(first, { miningLevel: 1, sandCount: 900 });
+    const save = normalizeSave({ sandCount: 899, miningLevel: 0 });
+    assert.equal(upgradePickaxe(save, 1), null);
+    const first = upgradePickaxe({ ...save, sandCount: 2700 }, 1);
+    assert.deepEqual(first, { miningLevel: 2, sandCount: 1800 });
     const upgraded = { ...save, ...first };
-    assert.deepEqual(miningStatus(upgraded), { level: 1, hitPercent: 50, doubleHitPercent: 5, automaticSand: 0, nextCost: 900 });
-    assert.equal(upgradePickaxe(upgraded, 0), null);
-    assert.deepEqual(upgradePickaxe(upgraded, 1), { miningLevel: 2, sandCount: 0 });
-    assert.deepEqual(mineSand(upgraded, .47), { sandCount: 901 });
-    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 90, doubleHitPercent: 45, automaticSand: 3, nextCost: 230400 });
+    assert.deepEqual(miningStatus(upgraded), { level: 2, hitPercent: 55, doubleHitPercent: 10, automaticSand: 0, nextCost: 1800, swingInterval: 930 });
+    assert.equal(upgradePickaxe(upgraded, 1), null);
+    assert.deepEqual(upgradePickaxe(upgraded, 2), { miningLevel: 3, sandCount: 0 });
+    assert.deepEqual(mineSand(upgraded, .47), { sandCount: 1801 });
+    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 90, doubleHitPercent: 45, automaticSand: 3, nextCost: 230400, swingInterval: 1000 });
     assert.deepEqual(upgradePickaxe({ miningLevel: 9 }, 9, { free: true }), { miningLevel: 10 });
-    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 95, doubleHitPercent: 50, automaticSand: 3, nextCost: null });
+    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 95, doubleHitPercent: 50, automaticSand: 3, nextCost: null, swingInterval: 1000 });
     assert.equal(upgradePickaxe({ miningLevel: 10 }, 10, { free: true }), null);
+});
+
+test('pickaxe swings speed up through level seven and powered tools use the starting tempo', () => {
+    const now = Date.parse('2026-12-17T10:00:00Z');
+    let previousInterval = Infinity;
+    for (let level = 1; level <= 10; level++) {
+        const save = { miningLevel: level, mineLastSwingAt: now };
+        const { swingInterval } = miningStatus(save);
+        if (level === 1 || level >= 8) assert.equal(swingInterval, 1000);
+        else assert.ok(swingInterval < previousInterval);
+        assert.equal(miningEnergy(save, now + swingInterval - 1).cooldown, 1);
+        assert.equal(mineSwing(save, now + swingInterval - 1, .1), null);
+        assert.ok(mineSwing(save, now + swingInterval, .1));
+        previousInterval = swingInterval;
+    }
 });
 
 test('powered pickaxes continue manual swings after exhaustion and can give two sand', () => {

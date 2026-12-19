@@ -237,7 +237,7 @@
         selectAdminTest, syncPublicProfile, updateGameSave
     } from './game-save.js?v=veyra-shell-1';
     import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
-    import { AVATAR_IMAGES, newPlayerSave, resetMineProgress, resetPlayerLevels } from './game-progress.js?v=veyra-shell-1';
+    import { AVATAR_IMAGES, newPlayerSave, resetMineProgress, resetPlayerLevels } from './game-progress.js?v=veyra-mine-controls-1';
     import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
 
     let finalAvatarFile = null;
@@ -454,7 +454,7 @@
         if (!mapAdmin || !user) return;
         const test = adminTestSelected(user.uid);
         const target = test ? 'тестовом сохранении' : 'основном сохранении';
-        const mineReset = test ? ' Кирка вернётся к ур. 0, силы восстановятся.' : '';
+        const mineReset = test ? ' Кирка вернётся к ур. 1, силы восстановятся.' : '';
         const confirmed = await showNotice(`Вернуть эпоху и дерево к первому уровню в ${target}? Текущий XP обнулится.${mineReset}`, {
             title: 'Сброс уровней', actionLabel: 'Сбросить уровни', danger: true
         });
@@ -469,7 +469,7 @@
             }));
             await syncPublicProfile(save.reference);
             void showNotice(test
-                ? 'Эпоха и дерево сброшены до первого уровня. Кирка сброшена до ур. 0, силы восстановлены.'
+                ? 'Эпоха и дерево сброшены до первого уровня. Кирка сброшена до ур. 1, силы восстановлены.'
                 : 'Эпоха и дерево сброшены до первого уровня.');
         } catch (error) {
             console.error('Ошибка сброса уровней:', error);

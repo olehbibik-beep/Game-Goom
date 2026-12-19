@@ -33,21 +33,21 @@ html, body { margin: 0; height: 100%; }
     position: absolute;
     top: 27.2%;
     left: 75.6%;
-    width: 31%;
+    width: 44%;
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
-    background: radial-gradient(ellipse, #ffe09f88 0%, #ffc87244 24%, #ef962426 43%, transparent 70%);
+    background: radial-gradient(ellipse, #fff4cac2 0%, #ffcf7899 14%, #f9ac4b65 31%, #ef962426 52%, transparent 73%);
     mix-blend-mode: screen;
     pointer-events: none;
-    animation: mine-lantern-glow 4.2s ease-in-out infinite;
+    animation: mine-lantern-glow 3.8s ease-in-out infinite;
 }
 
 @keyframes mine-lantern-glow {
-    0%, 100% { opacity: .48; }
-    21% { opacity: .66; }
-    39% { opacity: .44; }
-    61% { opacity: .76; }
-    78% { opacity: .58; }
+    0%, 100% { opacity: .56; transform: translate(-50%, -50%) scale(.94); }
+    23% { opacity: .88; transform: translate(-50%, -50%) scale(1.06); }
+    42% { opacity: .62; transform: translate(-50%, -50%) scale(.98); }
+    67% { opacity: .96; transform: translate(-50%, -50%) scale(1.09); }
+    84% { opacity: .71; transform: translate(-50%, -50%) scale(1.01); }
 }
 
 .mine-impact {
@@ -91,8 +91,8 @@ html, body { margin: 0; height: 100%; }
     left: var(--grip-x);
     display: grid;
     place-items: center;
-    width: 55px;
-    height: 55px;
+    width: 70px;
+    height: 70px;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -104,22 +104,19 @@ html, body { margin: 0; height: 100%; }
     cursor: pointer;
 }
 
-#mine-strike::before, #mine-strike::after {
+#mine-strike::before {
     content: '';
     grid-area: 1 / 1;
     border-radius: 50%;
     pointer-events: none;
-}
-
-#mine-strike::before {
-    width: 39px;
-    height: 39px;
+    width: 54px;
+    height: 54px;
     border: 2px solid #fff2ce;
     background: #31251bd9;
     box-shadow: 0 2px 7px #160e0cc2;
 }
 
-#mine-strike::after { width: 5px; height: 5px; background: #fff2ce; }
+#mine-strike img { grid-area: 1 / 1; position: relative; pointer-events: none; }
 #mine-strike[data-holding]::before, #mine-strike:focus-visible::before { background: #986d36; }
 #mine-strike:focus-visible { filter: none; }
 #mine-strike:disabled { opacity: .6; cursor: default; }
@@ -290,7 +287,7 @@ html, body { margin: 0; height: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mine-scene::before { animation: none; opacity: .48; }
+    .mine-scene::before { animation: none; opacity: .7; }
     .mine-sparks i {
         animation: none;
         transform: translate(calc(var(--spark-x) * .35), calc(var(--spark-y) * .35));

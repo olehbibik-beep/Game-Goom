@@ -7,7 +7,8 @@ export const HOME_TREE_MAX_LEVEL = 19;
 export const BALLOON_UNLOCK_EPOCH = 5;
 export const BALLOON_SEARCH_COST = 250;
 export const MAX_DAILY_MINE_SWINGS = 1200;
-export const MINE_SWING_INTERVAL = 1000;
+const BASE_MINE_SWING_INTERVAL = 1000;
+const MINE_SWING_STEP = 70;
 const AUTO_MINE_LEVEL = 8;
 const AUTO_MINE_SAND = 3;
 const LEGACY_KINGDOM_READING_MS = 45 * 60 * 1000;
@@ -37,6 +38,7 @@ export function newPlayerSave(avatar) {
         epochLevel: 1,
         currentXP: 0,
         targetXP: 50,
+        miningLevel: 1,
         loginStreak: 0,
         lastClaimDate: null,
         gardenWaterUsed: 0,
@@ -54,13 +56,18 @@ export function mapExploration(epoch) {
     return { level, radiusX: 352 + level * 63, radiusY: 210 + level * 45 };
 }
 
+function pickaxeLevel(data) {
+    return Math.max(1, Math.min(10, nonNegativeInteger(data.miningLevel)));
+}
+
 export function miningStatus(data) {
-    const level = Math.min(10, nonNegativeInteger(data.miningLevel));
+    const level = pickaxeLevel(data);
     return {
         level,
-        hitPercent: 45 + level * 5,
-        doubleHitPercent: Math.max(1, level) * 5,
+        hitPercent: level === 1 ? 45 : 45 + level * 5,
+        doubleHitPercent: level * 5,
         automaticSand: level >= AUTO_MINE_LEVEL ? AUTO_MINE_SAND : 0,
+        swingInterval: BASE_MINE_SWING_INTERVAL - (level < AUTO_MINE_LEVEL ? (level - 1) * MINE_SWING_STEP : 0),
         nextCost: level < 10 ? 450 * 2 ** level : null
     };
 }
@@ -112,11 +119,13 @@ export function miningEnergy(data, now) {
     const readingEnd = kingdomReadingEnd(data);
     const recovered = readingEnd > 0 && readingEnd <= now;
     const fatigue = recovered ? 0 : Math.min(MAX_DAILY_MINE_SWINGS, nonNegativeInteger(data.mineFatigue));
+    const { swingInterval } = miningStatus(data);
     return {
         day, used, fatigue,
         energy: MAX_DAILY_MINE_SWINGS - fatigue,
         dailyRemaining: Math.max(0, MAX_DAILY_MINE_SWINGS - used),
-        cooldown: Math.max(0, nonNegativeInteger(data.mineLastSwingAt) + MINE_SWING_INTERVAL - now)
+        swingInterval,
+        cooldown: Math.max(0, nonNegativeInteger(data.mineLastSwingAt) + swingInterval - now)
     };
 }
 
@@ -181,7 +190,7 @@ export function upgradePickaxe(data, expectedLevel, { free = false } = {}) {
 }
 
 export function resetMineProgress() {
-    return { miningLevel: 0, mineLastSwingAt: 0, mineFatigue: 0, mineSwingsToday: 0, mineDay: null };
+    return { miningLevel: 1, mineLastSwingAt: 0, mineFatigue: 0, mineSwingsToday: 0, mineDay: null };
 }
 
 function isPlayerId(id) {
@@ -205,6 +214,7 @@ export function normalizeSave(data) {
         ...data,
         avatar: avatarImage(data.avatar),
         epochLevel,
+        miningLevel: pickaxeLevel(data),
         sandCount: nonNegativeInteger(data.sandCount),
         currentXP: nonNegativeInteger(data.currentXP),
         targetXP: nonNegativeInteger(data.targetXP) || 50 * epochLevel,

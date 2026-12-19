@@ -1,7 +1,7 @@
 import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-shell-1';
 import {
-    miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
-} from '../game-progress.js?v=veyra-hall-1';
+    miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS
+} from '../game-progress.js?v=veyra-mine-controls-1';
 import { gameAudio } from './game-audio.js?v=gate-reveal-1';
 import { renderXpProgress } from './xp-progress.js';
 
@@ -31,16 +31,15 @@ function render() {
     const levelLabel = document.getElementById('pickaxe-level');
     const label = `Ур. ${level}`;
     if (levelLabel.textContent !== label) levelLabel.textContent = label;
-    const sprite = Math.max(1, level);
-    if (Number(pickaxe.dataset.sprite) !== sprite) {
-        pickaxe.dataset.sprite = sprite;
-        pickaxe.src = `kirka${sprite}.png${sprite === 10 ? '?v=veyra-hall-1' : ''}`;
+    if (Number(pickaxe.dataset.sprite) !== level) {
+        pickaxe.dataset.sprite = level;
+        pickaxe.src = `kirka${level}.png${level === 10 ? '?v=veyra-hall-1' : ''}`;
     }
     renderXpProgress(save);
 
     const state = miningEnergy(save, Date.now());
     resetButton.hidden = !testMode;
-    resetButton.disabled = busy || (!level && !state.fatigue && !state.used);
+    resetButton.disabled = busy || (level === 1 && !state.fatigue && !state.used);
     const stamina = document.getElementById('mine-stamina');
     stamina.max = MAX_DAILY_MINE_SWINGS;
     stamina.value = state.energy;
@@ -70,7 +69,7 @@ function render() {
     document.getElementById('pickaxe-cost').textContent = nextCost === null ? '' : numbers.format(nextCost);
 }
 
-function movePickaxe(striking) {
+function movePickaxe(striking, interval) {
     const from = getComputedStyle(pickaxe).transform;
     pickaxe.getAnimations().forEach(animation => animation.cancel());
     pickaxe.style.transform = striking ? 'rotate(0deg)' : '';
@@ -83,7 +82,7 @@ function movePickaxe(striking) {
             { transform: to }
         ]
         : [{ transform: from, easing: 'cubic-bezier(.24,.62,.48,1)' }, { transform: to }];
-    return pickaxe.animate(motion, { duration: striking ? 270 : 170 }).finished;
+    return pickaxe.animate(motion, { duration: interval * (striking ? .27 : .17) }).finished;
 }
 
 function showFeedback(text, hit = false) {
@@ -155,7 +154,7 @@ async function strikeRock() {
     try {
         const [result] = await Promise.all([
             updateGameSave(reference, (data, now) => mineSwing(data, now, roll, doubleRoll)),
-            movePickaxe(true)
+            movePickaxe(true, state.swingInterval)
         ]);
         save = result.data;
         if (result.changed) {
@@ -171,10 +170,10 @@ async function strikeRock() {
         console.error('Ошибка добычи песчинок:', error);
         showFeedback('Удар не сохранён');
     } finally {
-        await movePickaxe(false);
+        await movePickaxe(false, state.swingInterval);
         busy = false;
         render();
-        scheduleRepeat(Math.max(0, MINE_SWING_INTERVAL - (performance.now() - started)));
+        scheduleRepeat(Math.max(0, state.swingInterval - (performance.now() - started)));
     }
 }
 
