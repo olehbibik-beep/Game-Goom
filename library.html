@@ -4,49 +4,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Veyra · Библиотека событий</title>
-    <style>
-        * { box-sizing: border-box; }
-        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-        body { display: flex; justify-content: center; align-items: center; }
-        .library { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; max-width: 540px; max-height: 960px; overflow: hidden; }
-        .library-home { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; }
-        .library-archive { flex: 1; display: flex; flex-direction: column; }
-        .library-home.hidden, .library-archive.hidden { display: none; }
-        .library-top { display: flex; align-items: center; gap: 10px; }
-        .library-title { flex: 1; margin: 0; }
-        .library-grid { flex: 1; min-height: 0; display: grid; align-content: start; align-items: start; overflow-y: auto; scrollbar-width: thin; }
-    </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-shell-1">
+    <link rel="preload" href="Bibilioteka.jpg" as="image">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-time-tower-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-library-1">
 </head>
 <body class="ui-shell ui-library">
-    <main class="library">
-    <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
-        <section class="library-home" id="library-home">
-            <button type="button" class="back-btn ui-icon-btn" onclick="goBack()" aria-label="В лагерь"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
-            <div class="library-welcome">
-                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">menu_book</span></span>
-                <h1 class="library-home-title">Библиотека событий</h1>
-                <button type="button" class="ui-icon-btn ui-button-primary" aria-label="Годы и карточки" title="Годы и карточки" onclick="openArchive()"><span class="ui-icon" aria-hidden="true">stacks</span></button>
+    <main class="library" id="game-frame">
+        <header class="library-top">
+            <h1 class="library-title">Библиотека</h1>
+            <div class="library-count" id="library-count" aria-label="Найдено карточек"></div>
+            <div class="library-filters" id="library-rarity" role="group" aria-label="Редкость карточек">
+                <button type="button" data-rarity="all" aria-pressed="true" aria-label="Все карточки" title="Все карточки">
+                    <span class="library-filter-stack" aria-hidden="true"><img src="steel_card.png" alt=""><img src="golden_card.png" alt=""></span>
+                </button>
+                <button type="button" data-rarity="rare" aria-pressed="false" aria-label="Редкие карточки" title="Редкие карточки">
+                    <img src="steel_card.png" alt="">
+                </button>
+                <button type="button" data-rarity="epic" aria-pressed="false" aria-label="Эпические карточки" title="Эпические карточки">
+                    <img src="golden_card.png" alt="">
+                </button>
+                <button type="button" data-rarity="legendary" aria-pressed="false" aria-label="Чудесные карточки" title="Чудесные карточки">
+                    <img src="Legend_card.png" alt="">
+                </button>
             </div>
-        </section>
-        <section class="library-archive hidden" id="library-archive">
-            <header class="library-top">
-                <button type="button" class="back-btn ui-icon-btn" onclick="showHome()" aria-label="Назад к библиотеке"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
-                <h1 class="library-title">Годы и карточки</h1>
-                <div class="library-count" id="library-count" aria-label="Найдено карточек">0/0</div>
-            </header>
-            <label class="library-sort">
-                <span>Редкость</span>
-                <select id="library-rarity">
-                    <option value="all">Все карточки</option>
-                    <option value="legendary">Чудесные</option>
-                    <option value="epic">Эпические</option>
-                    <option value="rare">Редкие</option>
-                </select>
-            </label>
-            <section class="library-grid" id="library-grid" aria-label="Карточки событий"></section>
-        </section>
+        </header>
+        <section class="library-grid" id="library-grid" aria-label="Карточки событий" tabindex="0"></section>
+        <a class="ui-icon-btn library-back" href="index.html" aria-label="Вернуться в лагерь" title="В лагерь">
+            <span class="ui-icon" aria-hidden="true">arrow_back</span>
+        </a>
+        <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
     </main>
     <dialog class="ui-native-dialog library-detail" id="library-detail" aria-labelledby="library-detail-title">
         <header class="ui-dialog-heading">
@@ -60,7 +46,7 @@
     </dialog>
 
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-date-card-1';
+        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-time-tower-1';
         import { markEventCardsSeen } from './game-progress.js?v=veyra-date-card-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
@@ -68,8 +54,7 @@
 
         const eventYears = [-3791,-3566,-3404,-3339,-3152,-3039,-2970,-2490,-2470,-2468,-2368,-2269,-2018,-2008,-1943,-1933,-1932,-1919,-1918,-1913,-1878,-1858,-1818,-1781,-1774,-1767,-1761,-1739,-1737,-1728,-1600,-1597,-1593,-1560,-1553,-1552,-1513,-1512,-1500,-1474,-1473,-1467,-1450,-1424,-1180,-1173,-1117,-1107,-1100,-1090,-1077,-1070,-1040,-1027,-1026,-1020,-1000,-997,-993,-980,-978,-967,-952,-947,-940,-936,-905,-898,-844,-829,-777,-762,-740,-732,-632,-539,-537,-515,-332,-63,-2,-1,7,12,15,26,30,32,33,34,36,41,46,47,49,50,52,55,56,61,64,66,70,73,96,130,325,1455,1492,1516,1525,1618,1804,1870,1879,1881,1884,1886,1914,1919,1922,1931,1935,1942,1943,1945,1961,1971,1985,1992,1997,2000,2001,2020,2022,2025];
         const grid = document.getElementById('library-grid');
-        const archive = document.getElementById('library-archive');
-        const rarityFilter = document.getElementById('library-rarity');
+        const rarityFilters = document.getElementById('library-rarity');
         const detail = document.getElementById('library-detail');
         dismissOnBackdrop(detail);
         const detailTitle = document.getElementById('library-detail-title');
@@ -80,6 +65,7 @@
         const rarityOrder = Object.keys(rarityLabels);
         let entries = [];
         let unread = new Set();
+        let rarityFilter = 'all';
         let playerSave;
 
         function yearLabel(year) {
@@ -109,8 +95,7 @@
         }
 
         function renderCards() {
-            const filter = rarityFilter.value;
-            const visible = filter === 'all' ? entries : entries.filter(entry => entry.rarity === filter);
+            const visible = rarityFilter === 'all' ? entries : entries.filter(entry => entry.rarity === rarityFilter);
             document.getElementById('library-count').textContent = `${visible.filter(entry => entry.card).length}/${visible.length}`;
             const content = document.createDocumentFragment();
             for (const entry of visible) {
@@ -175,25 +160,20 @@
             }
         }
 
-        rarityFilter.addEventListener('change', renderCards);
+        rarityFilters.addEventListener('click', event => {
+            const filter = event.target.closest('button[data-rarity]');
+            if (!filter || filter.dataset.rarity === rarityFilter) return;
+            rarityFilters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+            filter.setAttribute('aria-pressed', 'true');
+            rarityFilter = filter.dataset.rarity;
+            renderCards();
+        });
         detailImage.addEventListener('error', () => { detailImage.hidden = true; });
         grid.addEventListener('click', event => {
             const trigger = event.target.closest('button[data-card-id]');
             if (trigger) void openCard(trigger, entries.find(entry => entry.id === trigger.dataset.cardId));
         });
 
-        window.goBack = function() { window.location.replace('index.html'); };
-        window.openArchive = function() {
-            document.getElementById('library-home').classList.add('hidden');
-            archive.classList.remove('hidden');
-            archive.querySelector('button').focus();
-        };
-        window.showHome = function() {
-            archive.classList.add('hidden');
-            const home = document.getElementById('library-home');
-            home.classList.remove('hidden');
-            home.querySelector('.ui-button-primary').focus();
-        };
         async function loadLibrary() {
             const loading = document.getElementById('loading-screen');
             try {
@@ -203,8 +183,6 @@
                 if (!data) return;
                 playerSave = player.reference;
                 renderLibrary(data);
-                const params = new URLSearchParams(location.search);
-                if (params.get('cards') === '1' || (player.testMode && params.get('preview') === 'archive')) window.openArchive();
                 loading.hidden = true;
             } catch (error) {
                 console.error('Ошибка загрузки библиотеки:', error);

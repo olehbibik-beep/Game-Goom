@@ -1,4 +1,4 @@
-import { epochLevelRewards, nonNegativeInteger } from '../game-progress.js?v=veyra-level-rewards-1';
+import { epochLevelRewards } from '../game-progress.js?v=veyra-level-rewards-1';
 import { dismissOnBackdrop } from './dialog-dismiss.js?v=veyra-dialogs-1';
 
 const sandFormat = new Intl.NumberFormat('ru');
@@ -13,15 +13,14 @@ export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
     let displayedLevel;
     dismissOnBackdrop(dialog);
 
-    function render() {
-        const save = getSave();
-        const rewards = epochLevelRewards(save);
-        const available = rewards.some(reward => reward.available);
+    function render(resetPosition = false) {
+        const rewards = epochLevelRewards(getSave());
+        const available = rewards.find(reward => reward.available);
         indicator.hidden = !available;
         button.setAttribute('aria-label', available ? 'Награды за уровень, доступна награда' : 'Награды за уровень');
         if (!dialog.open) return;
 
-        const currentLevel = Math.max(1, Math.min(rewards.length, nonNegativeInteger(save.epochLevel)));
+        const topLevel = (available || rewards.find(reward => !reward.claimed) || rewards.at(-1)).level;
         const previousScroll = scrollport.scrollTop;
         list.replaceChildren(...rewards.map(reward => {
             const item = document.createElement('li');
@@ -47,12 +46,12 @@ export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
             item.append(label, card);
             return item;
         }));
-        const row = list.children[currentLevel - 1];
+        const row = list.children[topLevel - 1];
         list.style.paddingBottom = '0';
         const scrollSpace = Math.max(0, scrollport.clientHeight - (list.offsetHeight - row.offsetTop));
         list.style.paddingBottom = `${scrollSpace}px`;
-        scrollport.scrollTop = currentLevel === displayedLevel ? previousScroll : row.offsetTop;
-        displayedLevel = currentLevel;
+        scrollport.scrollTop = resetPosition || topLevel !== displayedLevel ? row.offsetTop : previousScroll;
+        displayedLevel = topLevel;
     }
 
     button.addEventListener('click', () => {
@@ -70,17 +69,18 @@ export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
         claiming = true;
         errorText.textContent = '';
         list.querySelectorAll('button:enabled').forEach(button => { button.disabled = true; });
+        let claimed = false;
         try {
             await claim(level);
+            claimed = true;
         } catch (error) {
             console.error('Ошибка сохранения награды за уровень:', error);
             errorText.textContent = 'Не удалось сохранить награду. Попробуй ещё раз.';
         } finally {
             claiming = false;
-            render();
+            render(claimed);
             if (dialog.open) {
-                const available = [...list.querySelectorAll('button:enabled')];
-                const next = available.find(button => Number(button.dataset.rewardLevel) >= level) || available.at(-1);
+                const next = list.querySelector('button:enabled');
                 (next || heading).focus({ preventScroll: true });
             }
         }
