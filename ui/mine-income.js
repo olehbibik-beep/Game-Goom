@@ -1,4 +1,4 @@
-import { claimOnlineMineIncome } from '../game-progress.js?v=veyra-powered-1';
+import { claimOnlineMineIncome } from '../game-progress.js?v=veyra-shell-1';
 
 const secondsPerBatch = 5;
 const maximumPending = 30;
@@ -18,6 +18,7 @@ export function startOnlineMineIncome(reference, commit, onBalance) {
 
     let next = document.hidden ? null : nowSecond() + 1;
     let saving = false;
+    let enabled = true;
 
     function rememberPending() {
         try {
@@ -63,7 +64,7 @@ export function startOnlineMineIncome(reference, commit, onBalance) {
     }
 
     function resume() {
-        if (!document.hidden && next === null) next = nowSecond() + 1;
+        if (enabled && !document.hidden && next === null) next = nowSecond() + 1;
     }
 
     document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume());
@@ -75,4 +76,15 @@ export function startOnlineMineIncome(reference, commit, onBalance) {
         if (pending.length >= secondsPerBatch) void flush();
     }, 1000);
     if (!document.hidden && pending.length) void flush();
+
+    return active => {
+        if (active === enabled) return;
+        enabled = active;
+        if (enabled) resume();
+        else {
+            next = null;
+            pending = [];
+            rememberPending();
+        }
+    };
 }

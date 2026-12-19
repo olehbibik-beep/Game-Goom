@@ -142,21 +142,21 @@
         .building-badge { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); z-index: 20000; overflow: hidden; padding: 5px 9px; border: 1px solid #dcb254; border-radius: 10px; background: #252628; color: #fcebbb; font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; pointer-events: none; }
         .building-badge.is-locked { color: #888; border-color: #666; opacity: 0.65; }
 
-        #pin-hall { top: 54.3%; left: 42.6%; width: 190px; height: 122px; z-index: 543; }
+        #pin-hall { --badge-art-top: 10.7%; top: 54.3%; left: 42.6%; width: 190px; height: 122px; z-index: 543; }
         #pin-hall img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
         #pin-lib { top: 54.6%; left: 67.1%; width: 150px; height: 150px; z-index: 546; }
         #pin-mpso { top: 61.2%; left: 61.1%; width: 150px; height: 140px; z-index: 612; }
-        #time-tower { top: 43%; left: 50%; width: 220px; height: 274px; z-index: 430; transform: translate(-50%, -50%); display: block; visibility: hidden; }
+        #time-tower { --badge-art-top: 4.5%; top: 43%; left: 50%; width: 220px; height: 274px; z-index: 430; transform: translate(-50%, -50%); display: block; visibility: hidden; }
         #time-tower.positioned { visibility: visible; }
         #time-tower img { filter: none !important; }
         #time-tower-menu { position: absolute; top: 53%; left: 50%; z-index: 11001; display: none; width: 86%; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border: 0; border-radius: 9px; background: rgba(28,29,30,0.96); color: #eee; font: 18px/1.25 Arial, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); pointer-events: auto; }
         #time-tower-menu.show { display: flex; }
         #time-tower-menu-title { color: #f2d18a; font-size: 18px; font-weight: 600; }
-        #time-tower-enter { width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: #dcb254; color: #1c1d1e; font: 700 17px/1.2 Arial, sans-serif; cursor: pointer; }
+        #time-tower-enter { width: 44px; padding: 0; border: 0; border-radius: 6px; background: #dcb254; color: #1c1d1e; font: 700 17px/1.2 Arial, sans-serif; cursor: pointer; }
         #time-tower-enter:hover { background: #f2d18a; }
         #pin-tent { top: 58.4%; left: 51.9%; width: 120px; height: 100px; z-index: 584; }
         #pin-garden { top: 50.6%; left: 52.9%; width: 120px; height: 120px; z-index: 506; }
-        #pin-mine { top: 46%; left: 65%; width: 174px; height: 112px; z-index: 460; }
+        #pin-mine { --badge-art-top: 1.5%; top: 46%; left: 65%; width: 174px; height: 112px; z-index: 460; }
         #pin-mine img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 
         .notification-dot { position: absolute; top: 0px; right: 0px; width: 28px; height: 28px; background: #ff0055; border: 2px solid #fff; border-radius: 50%; display: none; justify-content: center; align-items: center; color: #fff; font-weight: 900; font-size: 16px; z-index: 20001; }
@@ -258,18 +258,17 @@
         .rating-name { flex-grow: 1; font-size: 15px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .rating-level { font-size: 14px; font-weight: bold; color: #dcb254; white-space: nowrap; }
 
-        #loading-screen { position: absolute; top:0; left:0; width:100%; height:100%; background:#000; z-index:99999; display:flex; justify-content:center; align-items:center; color:#888; font-weight:bold; font-size:14px; text-transform: uppercase; letter-spacing: 2px; }
 
         /* DEV MODE */
         body.dev-mode .top-status-container { display: none; } 
         body.dev-mode .map-pin, body.dev-mode .boat-container, body.dev-mode .grown-bush-container, 
-        body.dev-mode .surf-wave, body.dev-mode .smoke-container, body.dev-mode .night-light, body.dev-mode .flock-container, body.dev-mode .map-building { border: 2px dashed #ff0055 !important; background: rgba(255, 0, 85, 0.4) !important; pointer-events: auto !important; cursor: move !important; animation: none !important; display: block !important; }
+        body.dev-mode .surf-wave, body.dev-mode .smoke-container, body.dev-mode .night-light, body.dev-mode .flock-container, body.dev-mode .map-building { border: 2px dashed #ff0055 !important; background: rgba(255, 0, 85, 0.4) !important; pointer-events: auto !important; animation: none !important; display: block !important; }
         body.dev-mode .map-pin::after, body.dev-mode .boat-container::after, body.dev-mode .grown-bush-container::after, 
         body.dev-mode .surf-wave::after, body.dev-mode .smoke-container::after, body.dev-mode .night-light::after, body.dev-mode .flock-container::after { content: attr(id) !important; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; background: #000; padding: 2px 6px; font-size: 12px; font-weight: bold; border-radius: 4px; pointer-events: none; z-index: 100; }
         .map-tree { position: absolute; width: 80px; height: 100px; pointer-events: none; }
         .map-tree img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
         body.dev-mode .map-tree::after { content: attr(id); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #fff; background: #000; padding: 2px 6px; font-size: 12px; font-weight: bold; border-radius: 4px; pointer-events: none; z-index: 100; }
-        body.dev-mode #map-container > *:not(#dev-grid):not(#housing-points-layer):not(#other-homes-layer):not(#stars-layer):not(#water-glow-layer):not(#landscape-layer):not(#badges-layer) { pointer-events: auto !important; cursor: move !important; touch-action: none; }
+        body.dev-mode #map-container > *:not(#dev-grid):not(#housing-points-layer):not(#other-homes-layer):not(#stars-layer):not(#water-glow-layer):not(#landscape-layer):not(#badges-layer) { pointer-events: auto !important; touch-action: none; }
         body.dev-mode #map-container > *:not(#dev-grid):not(#housing-points-layer):not(#other-homes-layer):not(#stars-layer):not(#water-glow-layer):not(#landscape-layer):not(#badges-layer):active { z-index: 999 !important; }
         .dev-delete-control { display: none; position: absolute; top: -13px; right: -13px; width: 28px; height: 28px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #e32645; color: #fff; font: 900 21px/22px Arial, sans-serif; text-align: center; cursor: pointer; pointer-events: auto; z-index: 1001; box-shadow: 0 2px 5px rgba(0,0,0,0.55); }
         body.dev-mode .dev-delete-control { display: block; }
@@ -417,18 +416,6 @@
             margin-top: 20px;
         }
         #balloon-search-actions[hidden], #balloon-search-price[hidden] { display: none; }
-        #balloon-search {
-            flex: 0 0 44px;
-            height: 44px;
-            padding: 0;
-            background: #e4e9e1;
-            color: var(--ui-glyph);
-        }
-        #balloon-search:disabled {
-            background: #f0f0ec;
-            color: #777b77;
-            opacity: 1;
-        }
         .balloon-binoculars {
             position: relative;
             display: flex;
@@ -517,15 +504,8 @@
             font-size: 13px;
         }
         .home-tree-summary strong { color: var(--ui-ink); font-size: 17px; }
-        #home-tree-note, #home-tree-plant-offer { margin: 12px 0 0; }
-        #home-tree-upgrade { width: 100%; justify-content: space-between; }
-        #home-tree-upgrade[aria-describedby]:disabled {
-            background: #e7e9e3;
-            color: #5e675f;
-            --ui-icon-color: #5e675f;
-            opacity: 1;
-        }
-        #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 13px; }
+        #home-tree-note { margin: 12px 0 0; }
+        #home-tree-actions { width: max-content; }
         .other-player-home-card { position: absolute; width: var(--home-width); aspect-ratio: 1034 / 727; transform: translate(-50%, calc(var(--home-ground-y) - 100%)); pointer-events: auto; cursor: pointer; }
         .other-player-home { pointer-events: auto; }
         #player-home-panel { position: absolute; left: 0; top: 0; z-index: 11001; display: none; align-items: center; gap: 0; max-width: min(88vw, 280px); box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: 6px; background: rgba(28,29,30,0.94); color: #eee; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.2; font-weight: 400; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transform: translate(-50%, 0); pointer-events: none; }
@@ -546,8 +526,8 @@
         #player-home-panel.own-profile .player-home-panel-action:hover { color: #f2d18a; }
 
         /* БЕЙДЖИ ПЕРЕНЕСЕНЫ В ОТДЕЛЬНЫЙ СЛОЙ, КОТОРЫЙ ВСЕГДА СВЕРХУ */
-        .other-player-name { position: absolute; transform: translate(-50%, -100%); margin-top: -140px; max-width: 250px; padding: 4px 10px; border: none; border-radius: 6px; background: #1c1d1e; color: #ddd; font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; box-shadow: none; pointer-events: auto; }
-        .my-home-name-badge { position: absolute; transform: translate(-50%, -100%); margin-top: -80px; max-width: 250px; padding: 4px 10px; border: none; border-radius: 6px; background: #e6e8ea; color: #1c1d1e; font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; box-shadow: none; pointer-events: auto; }
+        .other-player-name { position: absolute; transform: translate(-50%, -100%); max-width: 250px; padding: 4px 10px; border: none; border-radius: 6px; background: #1c1d1e; color: #ddd; font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; box-shadow: none; pointer-events: auto; }
+        .my-home-name-badge { position: absolute; transform: translate(-50%, -100%); max-width: 250px; padding: 4px 10px; border: none; border-radius: 6px; background: #e6e8ea; color: #1c1d1e; font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; box-shadow: none; pointer-events: auto; }
 
         #housing-select-hint { display: none; position: absolute; top: 86px; left: 50%; transform: translateX(-50%); z-index: 92; padding: 9px 13px; border: 1px solid #dcb254; border-radius: 9px; background: rgba(20,24,25,0.92); color: #fcebbb; font-size: 12px; font-weight: 800; text-align: center; pointer-events: auto; white-space: nowrap; }
         #housing-select-hint button { display: block; margin: 7px auto 0; padding: 7px 12px; border: 0; border-radius: 7px; background: #dcb254; color: #151515; font-weight: 900; cursor: pointer; }
@@ -564,12 +544,12 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
   <div id="game-frame">
-    <div id="loading-screen">ЗАГРУЗКА...</div>
+    <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
 
     <!-- ПАНЕЛЬ РАЗРАБОТЧИКА (DEV) -->
     <div id="dev-coord-box">
@@ -645,9 +625,10 @@
             <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
             <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
                 <img src="time-tower-web.png" srcset="time-tower-web.png 573w, Time.png 1537w" sizes="220px" alt="Башня часов времени" draggable="false">
+                <span class="building-badge"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span>Врата</span></span>
                 <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
                     <span id="time-tower-menu-title">Часы времени</span>
-                    <button id="time-tower-enter" type="button" class="ui-button ui-button-primary" onclick="window.enterClockTower(event)"><span class="ui-icon" aria-hidden="true">arrow_outward</span><span>Войти</span></button>
+                    <button id="time-tower-enter" type="button" class="ui-icon-btn ui-button-primary" aria-label="Войти во Врата" title="Войти во Врата" onclick="window.enterClockTower(event)"><span class="ui-icon" aria-hidden="true">arrow_outward</span></button>
                 </div>
             </div>
             <div class="map-pin" id="pin-tent" role="button" tabindex="0" onclick="handleBuildingClick(event, 'tent')">
@@ -762,10 +743,10 @@
                     <button class="ui-icon-btn" type="button" aria-label="Редактировать профиль" title="Редактировать профиль" onclick="editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
                 </div>
                 <div class="ui-profile-actions">
-                    <button type="button" class="ui-button" data-audio-channel="music"><span class="ui-icon" aria-hidden="true">music_note</span><span class="ui-control-label">Музыка</span></button>
-                    <button type="button" class="ui-button" data-audio-channel="effects"><span class="ui-icon" aria-hidden="true">volume_up</span><span class="ui-control-label">Звуки игры</span></button>
-                    <button type="button" class="ui-button" id="link-google-btn" hidden onclick="linkGoogleAccount()"><span class="ui-icon" aria-hidden="true">account_circle</span><span>Привязать аккаунт Google</span></button>
-                    <button type="button" class="ui-button ui-button-danger" onclick="window.logout()"><span class="ui-icon" aria-hidden="true">logout</span><span>Выйти из аккаунта</span></button>
+                    <button type="button" class="ui-icon-btn" data-audio-channel="music" aria-label="Музыка" title="Музыка"><span class="ui-icon" aria-hidden="true">music_note</span></button>
+                    <button type="button" class="ui-icon-btn" data-audio-channel="effects" aria-label="Звуки игры" title="Звуки игры"><span class="ui-icon" aria-hidden="true">volume_up</span></button>
+                    <button type="button" class="ui-icon-btn" id="link-google-btn" aria-label="Привязать аккаунт Google" title="Привязать аккаунт Google" hidden onclick="linkGoogleAccount()"><span class="ui-icon" aria-hidden="true">account_circle</span></button>
+                    <button type="button" class="ui-icon-btn ui-button-danger" aria-label="Выйти из аккаунта" title="Выйти из аккаунта" onclick="window.logout()"><span class="ui-icon" aria-hidden="true">logout</span></button>
                 </div>
             </div>
         </div>
@@ -793,14 +774,14 @@
                 <strong id="home-tree-level"></strong>
                 <span id="home-tree-income"></span>
             </div>
-            <p id="home-tree-plant-offer" hidden>Дерево выросло. Посади новый росток, чтобы начать стадию 1b.</p>
+
             <p id="home-tree-note" aria-live="polite" hidden></p>
             <div class="ui-native-actions ui-hover-hint ui-hover-hint-up" id="home-tree-actions" aria-describedby="home-tree-funds">
-                <button class="ui-button ui-button-primary" id="home-tree-upgrade" type="button">
-                    <span id="home-tree-upgrade-label"></span>
-                    <span id="home-tree-price" aria-hidden="true"><span class="ui-icon">hourglass_full</span><span id="home-tree-price-value"></span></span>
+                <button class="ui-button" id="home-tree-new-seed" type="button" hidden>Новый саженец</button>
+                <button class="ui-icon-btn ui-resource-action" id="home-tree-upgrade" type="button" aria-describedby="home-tree-funds" hidden>
+                    <span class="ui-sprout" aria-hidden="true"></span>
                 </button>
-                <span id="home-tree-funds" class="ui-hover-tip" role="tooltip" hidden>Недостаточно песчинок для улучшения.</span>
+                <span id="home-tree-funds" class="ui-hover-tip" role="tooltip" hidden></span>
             </div>
         </div>
     </dialog>
@@ -811,7 +792,7 @@
         <div class="ui-native-content">
             <p id="balloon-status"></p>
             <div id="balloon-search-actions" class="ui-hover-hint ui-hover-hint-up" aria-describedby="balloon-search-hint" hidden>
-                <button type="button" class="ui-button" id="balloon-search" aria-label="Поиск людей" aria-describedby="balloon-search-hint">
+                <button type="button" class="ui-icon-btn ui-resource-action" id="balloon-search" aria-label="Поиск людей" aria-describedby="balloon-search-hint">
                     <span class="balloon-binoculars" aria-hidden="true"><span></span><span></span></span>
                 </button>
                 <div class="balloon-search-caption">
@@ -868,7 +849,7 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-powered-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-shell-1';
         import {
             avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
@@ -880,7 +861,7 @@
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-mine-1';
-        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-powered-1';
+        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-shell-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -916,6 +897,8 @@
         const homeTreeDialog = document.getElementById('home-tree-dialog');
         const homeTreeUpgrade = document.getElementById('home-tree-upgrade');
         const homeTreeNote = document.getElementById('home-tree-note');
+        const homeTreeNewSeed = document.getElementById('home-tree-new-seed');
+        let plantingSelected = false;
         const balloonDialog = document.getElementById('balloon-dialog');
         const balloonStatus = document.getElementById('balloon-status');
         const balloonSearch = document.getElementById('balloon-search');
@@ -926,7 +909,8 @@
         let homeTreePlot;
         let ownBalloon;
         let searchingForPeople = false;
-        let unsubscribeOtherHomes;
+        let otherHomesReady;
+        const homeBadgeAnchors = new WeakMap();
         let otherHomesLayoutKey;
         let upgradingHomeTree = false;
         let syncingHomeTree = false;
@@ -992,7 +976,6 @@
             }
 
             window.setupHousingPoints();
-            loading.style.display = 'none';
             startPresenceHeartbeat();
             updateUI();
             checkDailyStatus();
@@ -1001,8 +984,12 @@
             createBirdsFlock();
             window.createLandscapeTrees();
             window.createExtendedLandscape();
-            if (!window.gameData.peopleSearchUnlocked) setTimeout(loadOtherPlayerHomes, 140);
-            setTimeout(() => window.applyDevLayout?.(), 180);
+            if (window.gameData.peopleSearchUnlocked) await watchOtherPlayerHomes();
+            else await loadOtherPlayerHomes();
+            window.positionClockTower();
+            window.applyDevLayout();
+            const initialArt = document.querySelectorAll('.housing-point.selected img[src], #player-avatar-main, #pin-mine img, #pin-hall img, #time-tower img');
+            await Promise.allSettled([...initialArt].map(image => image.decode()));
             setInterval(() => {
                 checkHarvest();
                 checkDailyStatus();
@@ -1011,6 +998,7 @@
             document.addEventListener('visibilitychange', syncHomeTreeIncome);
             requestAnimationFrame(() => {
                 const travelTime = revealMapAtHome();
+                loading.hidden = true;
                 setTimeout(() => {
                     if (!isLeavingMap && !openCampTestPreview()) showLevelIllustration(window.gameData.epochLevel);
                 }, travelTime + 160);
@@ -1676,7 +1664,8 @@
             }
             fogCanvas.hidden = !active;
             for (const element of mapContainer.querySelectorAll('.other-player-home-card, .other-player-name, #pin-mpso')) {
-                const hidden = active && !mapFog.contains(element.offsetLeft, element.offsetTop);
+                const anchor = homeBadgeAnchors.get(element) || element;
+                const hidden = active && !mapFog.contains(anchor.offsetLeft, anchor.offsetTop);
                 element.classList.toggle('map-object-obscured', hidden);
                 element.inert = hidden;
             }
@@ -2026,9 +2015,19 @@
             let value = (Number(slotId) * 2654435761) >>> 0;
             return { left: 4 + (value % 9200) / 100, top: 8 + ((value >>> 8) % 8400) / 100 };
         }
-        function getHomeImageForLevel(level, open = false) {
+        function getHomeStage(level) {
             const epoch = Number(level);
-            const stage = epoch >= 5 ? Math.min(45, Math.floor(epoch / 5) * 5) : 1;
+            return epoch >= 5 ? Math.min(45, Math.floor(epoch / 5) * 5) : 1;
+        }
+
+        function positionHomeBadge(badge, level) {
+            const roofTops = [296, 248, 220, 194, 180, 124, 128, 122, 62, 88];
+            const roofTop = roofTops[Math.floor(getHomeStage(level) / 5)];
+            badge.style.setProperty('--badge-art-top', (116 + (roofTop - 727) * 340 / 1034) + 'px');
+        }
+
+        function getHomeImageForLevel(level, open = false) {
+            const stage = getHomeStage(level);
             return `home${open ? 'open' : ''}${stage}.png?v=veyra-1`;
         }
         function getLastActiveTime(value) {
@@ -2172,6 +2171,7 @@
                 if (hasMovedMap || document.body.classList.contains('dev-mode')) return;
                 event.stopPropagation();
                 homeTreeNote.hidden = true;
+                plantingSelected = false;
                 renderHomeTree();
                 homeTreeDialog.showModal();
                 void syncHomeTreeIncome();
@@ -2320,7 +2320,8 @@
                     name.className = 'my-home-name-badge';
                     name.textContent = 'Мой дом';
                     name.style.left = `${slot.left}%`;
-                    name.style.top = `${slot.top}%`;
+                    name.style.top = slot.top + '%';
+                    positionHomeBadge(name, window.gameData.epochLevel);
                     document.getElementById('badges-layer').appendChild(name);
                 } else {
                     point.type = 'button';
@@ -2443,7 +2444,9 @@
                 name.className = 'other-player-name';
                 name.textContent = playerName;
                 name.style.left = `${position.left}%`;
-                name.style.top = `${position.top}%`;
+                name.style.top = position.top + '%';
+                positionHomeBadge(name, playerLevel);
+                homeBadgeAnchors.set(name, card);
                 name.title = `Уровень эпохи: ${playerLevel}`;
                 name.addEventListener('click', showPlayerHome);
                 document.getElementById('badges-layer').appendChild(name);
@@ -2470,11 +2473,18 @@
         }
 
         function watchOtherPlayerHomes() {
-            if (!window.gameData.peopleSearchUnlocked || unsubscribeOtherHomes) return;
-            unsubscribeOtherHomes = onSnapshot(collection(db, 'publicPlayers'), renderOtherPlayerHomes, error => {
-                unsubscribeOtherHomes = null;
-                showOtherHomesLoadError(error);
+            if (!window.gameData.peopleSearchUnlocked) return;
+            if (!otherHomesReady) otherHomesReady = new Promise(resolve => {
+                onSnapshot(collection(db, 'publicPlayers'), snapshot => {
+                    renderOtherPlayerHomes(snapshot);
+                    resolve();
+                }, error => {
+                    otherHomesReady = null;
+                    showOtherHomesLoadError(error);
+                    resolve();
+                });
             });
+            return otherHomesReady;
         }
 
         let selectedPlayerCard = null;
@@ -2598,7 +2608,8 @@
             name.className = 'my-home-name-badge';
             name.textContent = 'Мой дом';
             name.style.left = `${slotPos.left}%`;
-            name.style.top = `${slotPos.top}%`;
+            name.style.top = slotPos.top + '%';
+            positionHomeBadge(name, window.gameData.epochLevel);
             document.getElementById('badges-layer').appendChild(name);
 
             document.getElementById('housing-select-hint')?.classList.remove('show');
@@ -2754,22 +2765,28 @@
             }
             document.getElementById('home-tree-level').textContent = `Уровень ${stage}`;
             document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
-            document.getElementById('home-tree-plant-offer').hidden = !offerPlanting;
+            if (!offerPlanting) plantingSelected = false;
+            const chooseSeed = offerPlanting && !plantingSelected;
             const actions = document.getElementById('home-tree-actions');
+            const hint = document.getElementById('home-tree-funds');
             actions.hidden = !offerPlanting && !upgradeCost;
+            homeTreeNewSeed.hidden = !chooseSeed;
+            homeTreeUpgrade.hidden = chooseSeed || actions.hidden;
             const insufficient = !testMode && window.gameData.sandCount < upgradeCost;
-            const action = offerPlanting ? 'Посадить новое дерево' : `Улучшить до уровня ${homeTreeStage(level + 1)}`;
-            const label = upgradingHomeTree ? 'Сохраняем…' : action;
-            document.getElementById('home-tree-funds').hidden = !insufficient;
-            actions.tabIndex = insufficient ? 0 : -1;
-            if (insufficient) homeTreeUpgrade.setAttribute('aria-describedby', 'home-tree-funds');
-            else homeTreeUpgrade.removeAttribute('aria-describedby');
-            document.getElementById('home-tree-upgrade-label').textContent = label;
-            document.getElementById('home-tree-price-value').textContent = upgradeCost;
-            document.getElementById('home-tree-price').hidden = testMode || offerPlanting;
-            homeTreeUpgrade.setAttribute('aria-label', testMode || offerPlanting || upgradingHomeTree ? label : `${label} за ${upgradeCost} песчинок`);
+            const action = offerPlanting ? 'Посадить новый саженец' : 'Улучшить до уровня ' + homeTreeStage(level + 1);
+            const label = testMode || offerPlanting ? action : action + ' за ' + upgradeCost + ' песчинок';
+            homeTreeUpgrade.setAttribute('aria-label', label);
             homeTreeUpgrade.disabled = upgradingHomeTree || syncingHomeTree || insufficient;
+            hint.textContent = insufficient ? label + '. Недостаточно песчинок.' : label;
+            hint.hidden = homeTreeUpgrade.hidden;
+            actions.tabIndex = !hint.hidden && homeTreeUpgrade.disabled ? 0 : -1;
         }
+
+        homeTreeNewSeed.addEventListener('click', () => {
+            plantingSelected = true;
+            renderHomeTree();
+            (homeTreeUpgrade.disabled ? homeTreeUpgrade.parentElement : homeTreeUpgrade).focus();
+        });
 
         async function syncHomeTreeIncome() {
             if (document.visibilityState !== 'visible' || !userDocRef || syncingHomeTree ||
@@ -2790,7 +2807,8 @@
 
         homeTreeUpgrade.addEventListener('click', async () => {
             if (upgradingHomeTree || syncingHomeTree) return;
-            const planting = canPlantNextHomeTree(window.gameData);
+            if (homeTreeUpgrade.hidden || homeTreeUpgrade.disabled) return;
+            const planting = plantingSelected && canPlantNextHomeTree(window.gameData);
             const expectedLevel = homeTreeStatus(window.gameData).level;
             upgradingHomeTree = true;
             homeTreeNote.hidden = true;
@@ -2812,8 +2830,10 @@
             } finally {
                 upgradingHomeTree = false;
                 renderHomeTree();
-                if (homeTreeDialog.open && (homeTreeUpgrade.disabled || homeTreeUpgrade.parentElement.hidden)) {
-                    document.getElementById('home-tree-title').focus();
+                if (homeTreeDialog.open) {
+                    if (!homeTreeNewSeed.hidden) homeTreeNewSeed.focus();
+                    else if (homeTreeUpgrade.hidden) document.getElementById('home-tree-title').focus();
+                    else (homeTreeUpgrade.disabled ? homeTreeUpgrade.parentElement : homeTreeUpgrade).focus();
                 }
             }
         });
@@ -2874,6 +2894,8 @@
             const ownHomeImage = document.querySelector('.housing-point.selected .territory-home');
             if (ownHomeImage) {
                 ownHomeImage.src = getHomeImageForLevel(window.gameData.epochLevel);
+                const badge = document.getElementById('my-home-badge');
+                if (badge) positionHomeBadge(badge, window.gameData.epochLevel);
                 const openHomeImage = ownHomeImage.nextElementSibling;
                 if (openHomeImage?.classList.contains('territory-home-open')) {
                     openHomeImage.src = getHomeImageForLevel(window.gameData.epochLevel, true);
@@ -2925,7 +2947,7 @@
                     </fieldset>
                     <p class="ui-error" id="profile-save-error" role="alert" hidden></p>
                     <div class="ui-native-actions">
-                        <button class="ui-button ui-button-primary" id="name-editor-save" type="submit">Сохранить</button>
+                        <button class="ui-icon-btn ui-button-primary" id="name-editor-save" type="submit" aria-label="Сохранить профиль" title="Сохранить профиль"><span class="ui-icon" aria-hidden="true">check</span></button>
                     </div>
                 </form>`;
             panel.addEventListener('click', event => event.stopPropagation());

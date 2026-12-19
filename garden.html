@@ -85,15 +85,16 @@
         .drops-count { background: #fff; color: #000; padding: 4px 12px; border-radius: 15px; font-weight: bold; font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.8); }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-frame ui-garden">
 
 <div id="game-frame">
+    <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
     
     <div class="top-bar">
-        <button type="button" class="ui-button back-btn" onclick="window.location.replace('index.html')"><span class="ui-icon" aria-hidden="true">arrow_back</span><span>В лагерь</span></button>
+        <button type="button" class="ui-icon-btn back-btn" aria-label="В лагерь" title="В лагерь" onclick="window.location.replace('index.html')"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
         <div class="info-box">
             <span class="ui-icon" aria-hidden="true">eco</span><span>Кусты</span>
             <strong id="trees-count">0</strong>
@@ -121,7 +122,7 @@
 
     <div class="water-btn-wrapper">
         <div class="drops-count"><span class="ui-icon" aria-hidden="true">water_drop</span><span>Капли</span><strong id="drops-display">0</strong></div>
-        <button type="button" class="water-btn ui-button" id="water-btn" onclick="waterPlant()" disabled><span class="ui-icon" aria-hidden="true">water_drop</span><span>Полить росток</span></button>
+        <button type="button" class="water-btn ui-icon-btn ui-resource-action" id="water-btn" aria-label="Полить росток" title="Полить росток" onclick="waterPlant()" disabled><span class="ui-icon" aria-hidden="true">water_drop</span></button>
         <div id="garden-status" role="status"></div>
     </div>
 
@@ -136,13 +137,14 @@
 </div>
 
 <script type="module">
-    import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-powered-1';
+    import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-shell-1';
     import { waterGarden } from './game-progress.js?v=veyra-people-1';
     import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
     import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
 
     const button = document.getElementById('water-btn');
     const status = document.getElementById('garden-status');
+    const loading = document.getElementById('loading-screen');
     const stem = document.getElementById('stem');
     const treeAlert = document.getElementById('tree-alert');
     dismissOnBackdrop(treeAlert);
@@ -170,10 +172,11 @@
             gameData = data;
             status.textContent = '';
             updateUI();
+            loading.hidden = true;
             if (player.testMode && new URLSearchParams(location.search).get('preview') === 'sprout') showTreeAlert();
         } catch (error) {
             console.error('Ошибка загрузки огорода:', error);
-            showLoadError(status, loadGarden);
+            showLoadError(loading, loadGarden);
         }
     }
 

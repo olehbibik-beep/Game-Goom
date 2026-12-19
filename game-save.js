@@ -3,8 +3,8 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-powered-1';
-import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-powered-1';
+import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-shell-1';
+import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-shell-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -61,12 +61,17 @@ export async function playerSaveLocation(user) {
 
 let moderationListener;
 let activeSavePath;
-let miningIncomeStarted = false;
+let setMiningIncomeEnabled;
 
-function enableMiningIncome(reference, data) {
-    if (miningIncomeStarted || reference.path !== activeSavePath || !miningStatus(data).automaticSand) return;
-    miningIncomeStarted = true;
-    startOnlineMineIncome(reference, updateGameSave, sandCount => {
+function updateMiningIncome(reference, data) {
+    if (reference.path !== activeSavePath) return;
+    const enabled = Boolean(miningStatus(data).automaticSand);
+    if (setMiningIncomeEnabled) {
+        setMiningIncomeEnabled(enabled);
+        return;
+    }
+    if (!enabled) return;
+    setMiningIncomeEnabled = startOnlineMineIncome(reference, updateGameSave, sandCount => {
         document.dispatchEvent(new CustomEvent('veyra:mine-balance', { detail: sandCount }));
     });
 }
@@ -110,7 +115,7 @@ export async function readGameSave(reference) {
     }
     const data = normalizeSave(snapshot.data());
     if (!settleHomeTree(data, Date.now())) {
-        enableMiningIncome(reference, data);
+        updateMiningIncome(reference, data);
         return data;
     }
     return (await updateGameSave(reference, () => null)).data;
@@ -130,7 +135,7 @@ export async function updateGameSave(reference, edit) {
         if (payout || patch) transaction.update(reference, { ...payout, ...patch, ...planting });
         return { data: planting ? { ...updated, ...planting } : updated, changed: Boolean(patch) };
     });
-    enableMiningIncome(reference, result.data);
+    updateMiningIncome(reference, result.data);
     return result;
 }
 
@@ -187,15 +192,24 @@ export function showLoadError(container, retry) {
     message.textContent = 'Не удалось загрузить сохранение.';
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'ui-button ui-button-primary';
-    button.textContent = 'Повторить';
+    button.className = 'ui-icon-btn ui-button-primary';
+    button.title = 'Повторить';
+    button.setAttribute('aria-label', button.title);
+    const icon = document.createElement('span');
+    icon.className = 'ui-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = 'replay';
+    button.append(icon);
+    const wordmark = container.querySelector('.veyra-wordmark');
     button.addEventListener('click', () => {
-        container.textContent = 'Загрузка…';
+        content.remove();
+        if (wordmark) wordmark.hidden = false;
         retry();
     }, { once: true });
     const content = document.createElement('div');
     content.setAttribute('role', 'alert');
     content.className = 'ui-load-error';
     content.append(message, button);
-    container.replaceChildren(content);
+    if (wordmark) wordmark.hidden = true;
+    container.append(content);
 }

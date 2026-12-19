@@ -33,10 +33,6 @@
         .screen.active { display: flex; }
 
         /* 1. ЗАСТАВКА */
-        .loading-container { position: absolute; bottom: 50px; width: 80%; display: flex; flex-direction: column; align-items: center; }
-        .loading-text { font-size: 11px; color: #888; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 2px; }
-        .loading-bar-bg { width: 100%; height: 4px; background: #333; border-radius: 2px; overflow: hidden; }
-        .loading-bar-fill { width: 0%; height: 100%; background: #dcb254; transition: width 0.1s linear; }
 
         /* ПАНЕЛИ МЕНЮ (КОМПАКТНЫЙ АНТРАЦИТ ДЛЯ МАЛЕНЬКИХ ЭКРАНОВ) */
         .auth-panel { 
@@ -93,8 +89,8 @@
         .btn-danger { background-color: #1c1d1e; color: #ff0055; border: 1px solid #ff0055; margin-top: 10px; }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-frame ui-login">
 
@@ -103,14 +99,7 @@
     <div class="bg-image" id="main-bg"></div>
 
     <!-- ЭКРАН 1: ЗАСТАВКА И ЗАГРУЗКА -->
-    <div class="screen active" id="screen-splash">
-        <div class="loading-container">
-            <div class="loading-text" id="loading-msg">Синхронизация...</div>
-            <div class="loading-bar-bg">
-                <div class="loading-bar-fill" id="loading-fill"></div>
-            </div>
-        </div>
-    </div>
+    <div class="screen active veyra-loading" id="screen-splash" role="status"><span class="veyra-wordmark">Veyra</span></div>
 
     <!-- ЭКРАН 2: ВЫБОР АВТОРИЗАЦИИ -->
     <div class="screen" id="screen-auth">
@@ -246,9 +235,9 @@
     import {
         adminTestSelected, auth, db, isMapAdmin, playerSaveLocation, readPlayerModeration,
         selectAdminTest, syncPublicProfile, updateGameSave
-    } from './game-save.js?v=veyra-powered-1';
+    } from './game-save.js?v=veyra-shell-1';
     import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
-    import { AVATAR_IMAGES, newPlayerSave, resetPlayerLevels } from './game-progress.js?v=veyra-people-1';
+    import { AVATAR_IMAGES, newPlayerSave, resetMineProgress, resetPlayerLevels } from './game-progress.js?v=veyra-shell-1';
     import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
 
     let finalAvatarFile = null;
@@ -282,25 +271,7 @@
         }
     };
 
-    // --- 1. ЛОГИКА ЗАСТАВКИ ---
-    let progress = 0;
-    const fill = document.getElementById('loading-fill');
-    
-    const loadingInterval = setInterval(() => {
-        progress += Math.random() * 15; 
-        if(progress > 100) progress = 100;
-        fill.style.width = progress + '%';
-        
-        if (progress >= 100) {
-            clearInterval(loadingInterval);
-            checkAuthStatus();
-        }
-    }, 100);
-
-    // --- 2. ПРОВЕРКА АВТОРИЗАЦИИ ---
-    function checkAuthStatus() {
-        onAuthStateChanged(auth, displayPlayer);
-    }
+    onAuthStateChanged(auth, displayPlayer);
 
     async function displayPlayer(user) {
         currentUserUid = user?.uid || null;
@@ -314,6 +285,7 @@
             return;
         }
 
+        window.switchScreen('screen-splash');
         try {
             const moderation = await readPlayerModeration(user.uid);
             if (auth.currentUser?.uid !== user.uid) return;
@@ -349,7 +321,10 @@
             console.error('Ошибка чтения профиля:', error);
             window.switchScreen('screen-auth');
             retry.hidden = false;
-            retry.onclick = () => displayPlayer(auth.currentUser);
+            retry.onclick = () => {
+                window.switchScreen('screen-splash');
+                void displayPlayer(auth.currentUser);
+            };
         }
     }
     document.getElementById('check-player-access').addEventListener('click', () => displayPlayer(auth.currentUser));
@@ -449,7 +424,7 @@
     document.getElementById('open-player-admin').addEventListener('click', async () => {
         if (!mapAdmin) return;
         try {
-            const { openPlayerAdmin } = await import('./admin-players.js?v=veyra-powered-1');
+            const { openPlayerAdmin } = await import('./admin-players.js?v=veyra-shell-1');
             await openPlayerAdmin();
         } catch (error) {
             console.error('Ошибка загрузки панели игроков:', error);
@@ -479,7 +454,8 @@
         if (!mapAdmin || !user) return;
         const test = adminTestSelected(user.uid);
         const target = test ? 'тестовом сохранении' : 'основном сохранении';
-        const confirmed = await showNotice(`Вернуть эпоху и дерево к первому уровню в ${target}? Текущий XP обнулится.`, {
+        const mineReset = test ? ' Кирка вернётся к ур. 0, силы восстановятся.' : '';
+        const confirmed = await showNotice(`Вернуть эпоху и дерево к первому уровню в ${target}? Текущий XP обнулится.${mineReset}`, {
             title: 'Сброс уровней', actionLabel: 'Сбросить уровни', danger: true
         });
         if (!confirmed || auth.currentUser?.uid !== user.uid || adminTestSelected(user.uid) !== test) return;
@@ -487,9 +463,14 @@
         try {
             const save = await playerSaveLocation(user);
             if (save.testMode !== test || !await isMapAdmin(user)) throw new Error('Проверьте доступ администратора.');
-            await updateGameSave(save.reference, resetPlayerLevels);
+            await updateGameSave(save.reference, (data, now) => ({
+                ...resetPlayerLevels(data, now),
+                ...(test ? resetMineProgress() : {})
+            }));
             await syncPublicProfile(save.reference);
-            void showNotice('Эпоха и дерево сброшены до первого уровня.');
+            void showNotice(test
+                ? 'Эпоха и дерево сброшены до первого уровня. Кирка сброшена до ур. 0, силы восстановлены.'
+                : 'Эпоха и дерево сброшены до первого уровня.');
         } catch (error) {
             console.error('Ошибка сброса уровней:', error);
             void showNotice('Уровни не сбросились. Проверьте сохранение и попробуйте ещё раз.');

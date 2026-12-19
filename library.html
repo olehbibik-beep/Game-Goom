@@ -16,17 +16,18 @@
         .library-title { flex: 1; margin: 0; }
         .library-grid { flex: 1; min-height: 0; display: grid; align-content: start; align-items: start; overflow-y: auto; scrollbar-width: thin; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-library">
     <main class="library">
+    <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
         <section class="library-home" id="library-home">
             <button type="button" class="back-btn ui-icon-btn" onclick="goBack()" aria-label="В лагерь"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
             <div class="library-welcome">
                 <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">menu_book</span></span>
                 <h1 class="library-home-title">Библиотека событий</h1>
-                <button type="button" class="ui-button ui-button-primary" onclick="openArchive()"><span class="ui-icon" aria-hidden="true">stacks</span><span>Годы и карточки</span></button>
+                <button type="button" class="ui-icon-btn ui-button-primary" aria-label="Годы и карточки" title="Годы и карточки" onclick="openArchive()"><span class="ui-icon" aria-hidden="true">stacks</span></button>
             </div>
         </section>
         <section class="library-archive hidden" id="library-archive">
@@ -60,7 +61,7 @@
     </dialog>
 
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-powered-1';
+        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-shell-1';
         import { commonCardId, markEventCardsSeen } from './game-progress.js?v=veyra-people-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
@@ -198,6 +199,7 @@
             home.querySelector('.ui-button-primary').focus();
         };
         async function loadLibrary() {
+            const loading = document.getElementById('loading-screen');
             try {
                 const player = await activePlayer();
                 if (!player) return;
@@ -207,9 +209,10 @@
                 renderLibrary(data);
                 const params = new URLSearchParams(location.search);
                 if (params.get('cards') === '1' || (player.testMode && params.get('preview') === 'archive')) window.openArchive();
+                loading.hidden = true;
             } catch (error) {
                 console.error('Ошибка загрузки библиотеки:', error);
-                showLoadError(grid, loadLibrary);
+                showLoadError(loading, loadLibrary);
             }
         }
         loadLibrary();

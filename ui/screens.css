@@ -114,10 +114,6 @@
 .ui-login .gender-btn { border: 0; color: var(--ui-muted); background: transparent; }
 .ui-login .gender-btn.selected { background: var(--ui-sage); color: var(--ui-accent); box-shadow: none; }
 .ui-login .ui-avatar-grid { margin-bottom: 7px; }
-.ui-login .loading-container { bottom: auto; width: min(88%, 330px); padding: 17px 19px; border-radius: 16px; background: var(--ui-glass); }
-.ui-login .loading-text { color: var(--ui-muted); font-size: 13px; letter-spacing: 0; text-transform: none; }
-.ui-login .loading-bar-bg { height: 5px; background: var(--ui-sage); }
-.ui-login .loading-bar-fill { background: var(--ui-accent); }
 
 @media (min-width: 760px) and (min-height: 520px) {
     .ui-login #game-frame {
@@ -127,7 +123,7 @@
         isolation: isolate;
     }
     .ui-login .bg-image { width: 53%; border-right: 0; }
-    .ui-login .screen { left: 53%; width: 47%; padding: 23px; }
+    .ui-login .screen:not(.veyra-loading) { left: 53%; width: 47%; padding: 23px; }
     .ui-login .auth-panel {
         width: min(100%, 380px);
         padding: 25px clamp(17px, 3vw, 35px);
@@ -169,6 +165,7 @@
     line-height: 1.1;
     text-shadow: none;
 }
+.ui-library .library-welcome .ui-icon-btn { justify-self: start; }
 .ui-library .library-home .back-btn { position: absolute; top: 16px; left: 16px; z-index: 1; box-shadow: var(--ui-shadow); }
 .ui-library .back-btn { background: transparent; border: 0; color: var(--ui-accent); }
 .ui-library .library-home .back-btn { background: var(--ui-surface); }
@@ -282,19 +279,7 @@
 .ui-garden .layer-2 { background: #42342d; }
 .ui-garden .layer-1 { background: #312923; }
 .ui-garden .water-btn-wrapper { bottom: max(20px, env(safe-area-inset-bottom)); width: min(calc(100% - 28px), 310px); }
-.ui-garden .water-btn {
-    width: auto;
-    height: auto;
-    gap: 8px;
-    padding: 11px 16px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--ui-surface);
-    color: var(--ui-accent);
-    box-shadow: var(--ui-shadow);
-    font-size: 14px;
-}
-.ui-garden .water-btn:disabled { background: #e4e6dd; color: var(--ui-muted); filter: none; }
+.ui-garden .water-btn { width: 48px; height: 48px; box-shadow: var(--ui-shadow); }
 .ui-garden .drops-count { display: flex; align-items: center; gap: 5px; padding: 5px 11px; background: var(--ui-honey); color: var(--ui-gold); box-shadow: var(--ui-shadow); font-size: 12px; --ui-icon-size: 13px; }
 .ui-garden #garden-status:not(:empty) { padding: 8px 10px; border-radius: 12px; background: var(--ui-surface); color: var(--ui-danger); font-size: 13px; line-height: 1.4; text-align: center; }
 
@@ -331,8 +316,7 @@
 .ui-minigame .mg-result h2 { margin: 8px 0; color: var(--ui-ink); font-size: 23px; font-weight: 800; letter-spacing: -.045em; }
 .ui-minigame .mg-result p { margin: 8px 0; color: var(--ui-muted); font-size: 14px; line-height: 1.5; animation: none; }
 .ui-minigame .mg-result #mg-final-score { color: var(--ui-accent); font-weight: 800; }
-.ui-minigame .mg-result #mg-save-retry { width: 100%; margin-top: 6px; }
-.ui-minigame #mg-loading { position: fixed; inset: 0; z-index: 20000; padding: 30vh 16px 0; text-align: center; }
+.ui-minigame .mg-result #mg-save-retry { margin-top: 6px; }
 .ui-minigame .mg-perfect-text { color: var(--ui-ink); font-size: clamp(18px, 6vw, 32px); text-shadow: 0 1px 5px #fffef5; white-space: nowrap; }
 .ui-crown,
 .ui-crown #game-board { background: radial-gradient(circle at 50% 38%, #344c43, #14221e 79%); }

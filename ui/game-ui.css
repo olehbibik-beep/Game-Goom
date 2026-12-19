@@ -51,6 +51,11 @@
 }
 
 .ui-shell [hidden] { display: none !important; }
+@media (any-pointer: fine) {
+    html:has(.ui-shell), .ui-shell, .ui-shell *, .ui-shell dialog::backdrop {
+        cursor: url('./veyra-cursor.png') 2 2, default !important;
+    }
+}
 .admin-test-return {
     position: absolute;
     z-index: 15001;
@@ -320,16 +325,54 @@
     }
 }
 
-.ui-shell #loading-screen,
-.ui-shell #mg-loading {
-    background: var(--ui-paper);
-    color: var(--ui-accent);
-    text-transform: none;
-    letter-spacing: normal;
+.ui-shell .veyra-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    background: #fff;
+    color: var(--ui-ink);
+}
+.ui-shell:has(.veyra-loading:not([hidden], .screen:not(.active))) { background: #fff; }
+.ui-shell .screen.veyra-loading { width: auto; height: auto; padding: 0; }
+.ui-shell .screen.veyra-loading:not(.active) { display: none; }
+.ui-shell .veyra-wordmark {
+    font: 700 clamp(46px, 12vw, 72px)/1 Georgia, serif;
+    letter-spacing: -.06em;
 }
 
 .ui-shell :is(.cloud-left, .cloud-right) { background: #fff; }
-body.ui-camp #loading-screen { background: #fff; }
+
+.ui-shell .ui-resource-action {
+    background: var(--ui-honey);
+    color: var(--ui-gold);
+    --ui-icon-color: var(--ui-gold);
+}
+.ui-shell .ui-resource-action:enabled:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: #efdbac; }
+.ui-shell .ui-resource-action:is(:disabled, [aria-disabled="true"]) {
+    background: #ebede7;
+    color: #777b77;
+    --ui-icon-color: #777b77;
+    opacity: 1;
+}
+.ui-sprout {
+    position: relative;
+    width: 21px;
+    height: 21px;
+    background: linear-gradient(currentColor 0 0) center 8px / 2px 11px no-repeat;
+}
+.ui-sprout::before, .ui-sprout::after {
+    content: '';
+    position: absolute;
+    width: 9px;
+    height: 7px;
+    background: currentColor;
+}
+.ui-sprout::before { top: 5px; left: 2px; border-radius: 0 8px 0 8px; }
+.ui-sprout::after { top: 2px; right: 2px; border-radius: 8px 0 8px 0; }
 
 @media (min-width: 640px) {
     .ui-frame #game-frame,
@@ -528,13 +571,15 @@ body.ui-camp #loading-screen { background: #fff; }
 .ui-camp #my-home-indicator { animation: none; }
 .ui-camp #time-tower-indicator-distance { color: var(--ui-ink); text-shadow: none; }
 
+.ui-camp #map-container { --map-badge-gap: calc(6px * var(--map-label-scale, 1)); }
 .ui-camp .building-badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 6px 9px;
-    transform: translateX(-50%) scale(var(--map-label-scale, 1));
-    transform-origin: top center;
+    top: calc(var(--badge-art-top, 50%) - var(--map-badge-gap));
+    transform: translate(-50%, -100%) scale(var(--map-label-scale, 1));
+    transform-origin: bottom center;
     border: 0;
     border-radius: 999px;
     background: var(--ui-glass);
@@ -554,6 +599,7 @@ body.ui-camp #loading-screen { background: #fff; }
     filter: drop-shadow(0 0 5px rgb(255 254 249 / 78%)) !important;
 }
 .ui-camp :is(.other-player-name, .my-home-name-badge) {
+    margin-top: calc(var(--badge-art-top, 0px) - var(--map-badge-gap));
     transform: translate(-50%, -100%) scale(var(--map-label-scale, 1));
     transform-origin: bottom center;
     font-size: 12px;
@@ -664,8 +710,7 @@ body.ui-camp #loading-screen { background: #fff; }
 .ui-profile-summary div { flex: 1; min-width: 0; }
 .ui-profile-summary strong { display: block; overflow: hidden; color: var(--ui-ink); font-size: 16px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .ui-profile-summary p { margin-top: 3px; color: var(--ui-muted); font-size: 12px; line-height: 1.45; }
-.ui-profile-actions { display: grid; gap: 7px; }
-.ui-profile-actions .ui-button { justify-content: flex-start; width: 100%; text-align: left; }
+.ui-profile-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .ui-camp .level-illustration-overlay img { border-radius: 22px; box-shadow: var(--ui-panel-shadow); animation: ui-dialog-rise var(--ui-fade) both; }
 
 /* Time Gate */
@@ -705,9 +750,10 @@ body.ui-camp #loading-screen { background: #fff; }
     transform: translate(-50%, -50%);
     border: 0;
     border-radius: 50%;
-    background: var(--ui-surface);
+    background: var(--ui-honey);
     box-shadow: var(--ui-shadow);
-    color: var(--ui-accent);
+    color: var(--ui-gold);
+    --ui-icon-color: var(--ui-gold);
     cursor: pointer;
     pointer-events: auto;
 }

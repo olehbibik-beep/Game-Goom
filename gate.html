@@ -120,7 +120,6 @@
         .floating-tooltip-title { color: #dcb254; font-weight: 800; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; }
 
 
-        #loading-screen { position: absolute; top:0; left:0; width:100%; height:100%; background:#000; z-index:99999; display:flex; justify-content:center; align-items:center; color:#888; font-weight:bold; font-size:14px; text-transform: uppercase; letter-spacing: 2px; }
         
         /* ПЕРЕХОД ОБЛАКОВ (1 СЛОЙ) */
         .clouds-transition { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; display: flex; justify-content: space-between; opacity: 1; transition: opacity 0.5s ease; overflow: hidden; }
@@ -131,13 +130,13 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
   <div id="game-frame">
 
-    <div id="loading-screen">ЗАГРУЗКА...</div>
+    <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
 
     <div class="clouds-transition" id="clouds">
         <div class="cloud-left"></div>
@@ -244,7 +243,7 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-powered-1';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-shell-1';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
@@ -447,7 +446,6 @@
                     window.gameData = result.data;
                 }
                 updateUI();
-                loading.style.display = 'none';
                 setTimeout(() => {
                     clouds.classList.add('open');
                     gameAudio.play('clouds');
@@ -459,6 +457,7 @@
                         btn.disabled = false;
                         updateSpinControls();
                     }
+                    loading.hidden = true;
                 }, 200);
             } catch (error) {
                 console.error('Ошибка загрузки:', error);

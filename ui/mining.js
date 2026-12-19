@@ -1,7 +1,7 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-powered-1';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-shell-1';
 import {
-    miningStatus, mineReward, upgradePickaxe, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
-} from '../game-progress.js?v=veyra-powered-1';
+    miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
+} from '../game-progress.js?v=veyra-shell-1';
 import { gameAudio } from './game-audio.js?v=gate-reveal-1';
 import { renderXpProgress } from './xp-progress.js';
 
@@ -11,6 +11,7 @@ const pickaxe = document.querySelector('.mine-pickaxe');
 const sparks = document.getElementById('mine-sparks');
 const feedback = document.getElementById('mine-feedback');
 const upgradeButton = document.getElementById('upgrade-pickaxe');
+const resetButton = document.getElementById('mine-dev-reset');
 const toolKit = upgradeButton.closest('.mine-tool-kit');
 const upgradeStatus = document.getElementById('mine-upgrade-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,6 +39,8 @@ function render() {
     renderXpProgress(save);
 
     const state = miningEnergy(save, Date.now());
+    resetButton.hidden = !testMode;
+    resetButton.disabled = busy || (!level && !state.fatigue && !state.used);
     const stamina = document.getElementById('mine-stamina');
     stamina.max = MAX_DAILY_MINE_SWINGS;
     stamina.value = state.energy;
@@ -228,6 +231,26 @@ upgradeButton.addEventListener('click', async () => {
     }
 });
 
+resetButton.addEventListener('click', async () => {
+    if (!testMode || busy || resetButton.disabled || !save) return;
+    stopHolding();
+    busy = true;
+    upgradeStatus.textContent = '';
+    render();
+    try {
+        const result = await updateGameSave(reference, resetMineProgress);
+        save = result.data;
+        showFeedback('');
+        sparks.replaceChildren();
+    } catch (error) {
+        console.error('Ошибка сброса шахты:', error);
+        upgradeStatus.textContent = 'Не удалось сбросить шахту';
+    } finally {
+        busy = false;
+        render();
+    }
+});
+
 async function loadMine() {
     try {
         const player = await activePlayer();
@@ -237,6 +260,7 @@ async function loadMine() {
         save = await readGameSave(reference);
         if (!save) return;
         render();
+        await pickaxe.decode().catch(() => {});
         loading.hidden = true;
     } catch (error) {
         console.error('Ошибка загрузки шахты:', error);

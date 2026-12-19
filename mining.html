@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Veyra · Шахта</title>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/mining.css?v=veyra-powered-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/mining.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-frame ui-mine">
     <main id="game-frame">
@@ -46,7 +46,7 @@
 
         <div class="mine-controls">
             <section class="mine-tool-kit ui-hover-hint ui-hover-hint-up" aria-label="Кирка" aria-describedby="mine-chance">
-                <button type="button" class="ui-icon-btn" id="upgrade-pickaxe" aria-label="Улучшить кирку" aria-describedby="mine-chance" disabled>
+                <button type="button" class="ui-icon-btn ui-resource-action" id="upgrade-pickaxe" aria-label="Улучшить кирку" aria-describedby="mine-chance" disabled>
                     <span class="mine-pickaxe-icon" aria-hidden="true"></span>
                 </button>
                 <div class="mine-tool-stats">
@@ -56,13 +56,18 @@
                 <span id="mine-chance" class="ui-hover-tip" role="tooltip">45% попаданий</span>
                 <p id="mine-upgrade-status" role="status"></p>
             </section>
-            <a class="ui-icon-btn mine-back" href="index.html" aria-label="Вернуться в лагерь" title="В лагерь">
-                <span class="ui-icon" aria-hidden="true">arrow_back</span>
-            </a>
+            <div class="mine-navigation">
+                <button type="button" class="ui-icon-btn" id="mine-dev-reset" aria-label="Сбросить кирку и восстановить силы" title="Сбросить кирку до ур. 0 и восстановить силы" hidden disabled>
+                    <span class="ui-icon" aria-hidden="true">replay</span>
+                </button>
+                <a class="ui-icon-btn mine-back" href="index.html" aria-label="Вернуться в лагерь" title="В лагерь">
+                    <span class="ui-icon" aria-hidden="true">arrow_back</span>
+                </a>
+            </div>
         </div>
 
-        <div id="loading-screen" role="status">Загрузка…</div>
+        <div id="loading-screen" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
     </main>
-    <script type="module" src="ui/mining.js?v=veyra-powered-1"></script>
+    <script type="module" src="ui/mining.js?v=veyra-shell-1"></script>
 </body>
 </html>

@@ -80,8 +80,8 @@
         .auto-start-text { color: #dcb254; font-size: 14px; font-weight: bold; margin-top: 15px; animation: pulse-text 1s infinite alternate; }
         @keyframes pulse-text { 0% { opacity: 0.7; } 100% { opacity: 1; } }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-icons-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-shell-1">
 </head>
 <body class="ui-shell ui-minigame ui-tower">
 
@@ -110,17 +110,17 @@
     
     <div class="mg-perfect-text" id="perfect-text">ИДЕАЛЬНО! +15 XP</div>
 
-    <div id="mg-loading" role="status">Загрузка…</div>
+    <div id="mg-loading" class="veyra-loading" role="status"><span class="veyra-wordmark">Veyra</span></div>
     <div class="mg-result" id="mg-result" role="dialog" aria-modal="true" aria-labelledby="mg-title-result" tabindex="-1">
         <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">stacks</span></span>
         <h2 id="mg-title-result">Строительство завершено</h2>
         <p id="mg-final-score">Заработано: 0 XP</p>
         <p class="auto-start-text" id="mg-save-message" role="status">Возвращение к Вратам через 5 секунд…</p>
-        <button class="ui-button ui-button-primary" id="mg-save-retry" type="button" hidden><span class="ui-icon" aria-hidden="true">replay</span><span>Повторить сохранение</span></button>
+        <button class="ui-icon-btn ui-button-primary" id="mg-save-retry" type="button" aria-label="Повторить сохранение" title="Повторить сохранение" hidden><span class="ui-icon" aria-hidden="true">replay</span></button>
     </div>
 
     <script type="module">
-        import { connectMinigame } from './minigame-save.js?v=veyra-powered-1';
+        import { connectMinigame } from './minigame-save.js?v=veyra-shell-1';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
 
         const canvas = document.getElementById('gameCanvas');

@@ -170,6 +170,10 @@ export function upgradePickaxe(data, expectedLevel, { free = false } = {}) {
     };
 }
 
+export function resetMineProgress() {
+    return { miningLevel: 0, mineLastSwingAt: 0, mineFatigue: 0, mineSwingsToday: 0, mineDay: null };
+}
+
 function isPlayerId(id) {
     return typeof id === 'string' && id.length > 0 && id.length <= 128 && !id.includes('/');
 }

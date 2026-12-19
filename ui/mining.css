@@ -208,19 +208,26 @@ html, body { margin: 0; height: 100%; }
 }
 
 .mine-controls > * { pointer-events: auto; }
-.mine-tool-kit, .ui-mine .mine-back {
+.mine-tool-kit, .mine-navigation .ui-icon-btn {
     background: var(--ui-glass);
     box-shadow: var(--ui-shadow);
 }
 
-.ui-mine .mine-back {
+.mine-navigation {
     justify-self: end;
+    display: flex;
+    gap: 8px;
     margin-bottom: 5px;
+}
+
+.mine-navigation .ui-icon-btn {
     width: 46px;
     height: 46px;
     border-radius: 14px;
     text-decoration: none;
 }
+
+.mine-navigation .ui-icon-btn:disabled { opacity: .6; }
 
 #pickaxe-price {
     display: inline-flex;
@@ -242,14 +249,7 @@ html, body { margin: 0; height: 100%; }
     border-radius: 14px;
 }
 
-.mine-tool-kit .ui-icon-btn {
-    border-radius: 11px;
-    background: #e4e9e1;
-    color: var(--ui-glyph);
-}
-
-.mine-tool-kit .ui-icon-btn:disabled { background: #eef0ea; color: #777b77; }
-.mine-tool-kit .ui-icon-btn:focus-visible { background: var(--ui-sage-strong); }
+.mine-tool-kit .ui-icon-btn { border-radius: 11px; }
 .mine-tool-stats {
     display: grid;
     gap: 2px;
@@ -291,15 +291,6 @@ html, body { margin: 0; height: 100%; }
 }
 
 .ui-mine #game-frame .admin-test-return { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
-.ui-mine #loading-screen {
-    position: absolute;
-    inset: 100px 0 auto;
-    margin: 10px auto;
-    width: min(290px, calc(100% - 32px));
-    padding: 16px 8px;
-    border-radius: 14px;
-    text-align: center;
-}
 
 @media (min-width: 640px) {
     .ui-mine #game-frame { height: min(920px, calc(100dvh - 30px)); }
