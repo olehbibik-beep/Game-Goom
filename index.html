@@ -498,18 +498,28 @@
         #kingdom-error { margin: 10px 0 0; }
         #kingdom-error:empty { display: none; }
         #home-tree-dialog { padding: 0; }
-        .home-tree-summary {
+        .home-tree-panel {
+            display: grid;
+            grid-template-columns: max-content minmax(0, 1fr);
+            align-items: center;
+            column-gap: 12px;
+        }
+        .home-tree-summary, .home-tree-next {
             display: flex;
-            flex-wrap: wrap;
-            align-items: baseline;
             justify-content: space-between;
-            gap: 8px 16px;
+            align-items: center;
+            gap: 5px;
             color: var(--ui-muted);
             font-size: 13px;
+            line-height: 1.35;
         }
-        .home-tree-summary strong { color: var(--ui-ink); font-size: 17px; }
+        .home-tree-summary strong { color: var(--ui-ink); font-size: 16px; }
+        .home-tree-yield { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; --ui-icon-size: 12px; }
+        .home-tree-next { grid-column: 2; margin: 3px 0 0; font-size: 12px; }
+        .home-tree-panel:has(#home-tree-actions[hidden]) .home-tree-summary { grid-column: 1 / -1; }
         #home-tree-note { margin: 12px 0 0; }
-        #home-tree-actions { width: max-content; }
+        #home-tree-actions { margin: 0; }
+        #home-tree-new-seed { padding-inline: 9px; font-size: 12px; }
         .other-player-home-card { position: absolute; width: var(--home-width); aspect-ratio: 1034 / 727; transform: translate(-50%, calc(var(--home-ground-y) - 100%)); pointer-events: auto; cursor: pointer; }
         .other-player-home { pointer-events: auto; }
         #player-home-panel { position: absolute; left: 0; top: 0; z-index: 11001; display: none; align-items: center; gap: 0; max-width: min(88vw, 280px); box-sizing: border-box; padding: 4px 8px; border: 0; border-radius: 6px; background: rgba(28,29,30,0.94); color: #eee; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.2; font-weight: 400; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transform: translate(-50%, 0); pointer-events: none; }
@@ -774,19 +784,24 @@
             <h2 id="home-tree-title" tabindex="-1" autofocus>Дерево времени</h2>
         </header>
         <div class="ui-native-content">
-            <div class="home-tree-summary" aria-live="polite">
-                <strong id="home-tree-level"></strong>
-                <span id="home-tree-income"></span>
+            <div class="home-tree-panel">
+                <div class="ui-native-actions ui-hover-hint ui-hover-hint-up" id="home-tree-actions" aria-describedby="home-tree-funds">
+                    <button class="ui-button" id="home-tree-new-seed" type="button" hidden>Новый саженец</button>
+                    <button class="ui-icon-btn ui-resource-action" id="home-tree-upgrade" type="button" aria-describedby="home-tree-funds" hidden>
+                        <span class="ui-sprout" aria-hidden="true"></span>
+                    </button>
+                    <span id="home-tree-funds" class="ui-hover-tip" role="tooltip" hidden></span>
+                </div>
+                <div class="home-tree-summary" aria-live="polite">
+                    <strong id="home-tree-level"></strong>
+                    <span class="home-tree-yield"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="home-tree-income"></span></span>
+                </div>
+                <p class="home-tree-next" id="home-tree-next" hidden>
+                    <span id="home-tree-next-level"></span>
+                    <span class="home-tree-yield"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="home-tree-next-income"></span></span>
+                </p>
             </div>
-
             <p id="home-tree-note" aria-live="polite" hidden></p>
-            <div class="ui-native-actions ui-hover-hint ui-hover-hint-up" id="home-tree-actions" aria-describedby="home-tree-funds">
-                <button class="ui-button" id="home-tree-new-seed" type="button" hidden>Новый саженец</button>
-                <button class="ui-icon-btn ui-resource-action" id="home-tree-upgrade" type="button" aria-describedby="home-tree-funds" hidden>
-                    <span class="ui-sprout" aria-hidden="true"></span>
-                </button>
-                <span id="home-tree-funds" class="ui-hover-tip" role="tooltip" hidden></span>
-            </div>
         </div>
     </dialog>
     <dialog id="balloon-dialog" class="ui-native-dialog" aria-labelledby="balloon-title">
@@ -854,13 +869,13 @@
             avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
             plantNextHomeTree, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
-        } from './game-progress.js?v=veyra-people-1';
+        } from './game-progress.js?v=veyra-auto-swing-1';
         import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
-        import { createMapFog } from './ui/map-fog.js?v=veyra-mine-1';
+        import { createMapFog } from './ui/map-fog.js?v=veyra-auto-swing-1';
         import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-hall-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
@@ -2753,7 +2768,7 @@
         }
 
         function renderHomeTree() {
-            const { level, income, upgradeCost } = homeTreeStatus(window.gameData);
+            const { level, income, nextIncome, upgradeCost } = homeTreeStatus(window.gameData);
             if (!level) return;
             const replanted = window.gameData.homeTree?.replanted === true;
             const stage = homeTreeStage(level, replanted);
@@ -2764,8 +2779,12 @@
                 homeTreePlot.setAttribute('aria-label', label);
                 renderHomeTreeSprite(homeTreePlot, level, replanted);
             }
-            document.getElementById('home-tree-level').textContent = `Уровень ${stage}`;
-            document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
+            const nextStage = offerPlanting ? homeTreeStage(level, true) : homeTreeStage(level + 1);
+            document.getElementById('home-tree-level').textContent = `Ур. ${stage}`;
+            document.getElementById('home-tree-income').textContent = `${income} / ч`;
+            document.getElementById('home-tree-next').hidden = !nextIncome;
+            document.getElementById('home-tree-next-level').textContent = `Ур. ${nextStage}`;
+            document.getElementById('home-tree-next-income').textContent = `${nextIncome} / ч`;
             if (!offerPlanting) plantingSelected = false;
             const chooseSeed = offerPlanting && !plantingSelected;
             const actions = document.getElementById('home-tree-actions');
@@ -2774,7 +2793,7 @@
             homeTreeNewSeed.hidden = !chooseSeed;
             homeTreeUpgrade.hidden = chooseSeed || actions.hidden;
             const insufficient = !testMode && window.gameData.sandCount < upgradeCost;
-            const action = offerPlanting ? 'Посадить новый саженец' : 'Улучшить до уровня ' + homeTreeStage(level + 1);
+            const action = offerPlanting ? 'Посадить новый саженец' : 'Улучшить до уровня ' + nextStage;
             const label = testMode || offerPlanting ? action : action + ' за ' + upgradeCost + ' песчинок';
             homeTreeUpgrade.setAttribute('aria-label', label);
             homeTreeUpgrade.disabled = upgradingHomeTree || syncingHomeTree || insufficient;

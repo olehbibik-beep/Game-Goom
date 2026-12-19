@@ -104,19 +104,19 @@ test('pickaxe swings speed up through level seven and powered tools use the star
         else assert.ok(swingInterval < previousInterval);
         assert.equal(miningEnergy(save, now + swingInterval - 1).cooldown, 1);
         assert.equal(mineSwing(save, now + swingInterval - 1, .1), null);
-        assert.ok(mineSwing(save, now + swingInterval, .1));
+        if (level < 8) assert.ok(mineSwing(save, now + swingInterval, .1));
         previousInterval = swingInterval;
     }
 });
 
-test('powered pickaxes continue manual swings after exhaustion and can give two sand', () => {
+test('powered pickaxes reject manual swings even with a full stamina bar', () => {
     const now = Date.parse('2026-12-17T10:00:00Z');
     const save = { miningLevel: 8, sandCount: 12, mineDay: '2026-12-17', mineSwingsToday: 1200, mineFatigue: 1200 };
     assert.equal(mineSwing({ ...save, miningLevel: 7 }, now, .1, .1), null);
-    const hit = mineSwing(save, now, .849, .399);
-    assert.deepEqual(hit, { mineLastSwingAt: now, sandCount: 14 });
-    assert.equal(mineSwing({ ...save, ...hit }, now + 999, .1, .1), null);
-    assert.deepEqual(mineSwing(save, now, .85, .01), { mineLastSwingAt: now });
+    for (const miningLevel of [8, 9, 10]) {
+        assert.equal(mineSwing({ ...save, miningLevel }, now, .1, .1), null);
+        assert.equal(mineSwing({ ...save, miningLevel, mineFatigue: 0, mineSwingsToday: 0 }, now, .1, .1), null);
+    }
 });
 
 test('online mining gives three sand on a successful second and deduplicates overlapping saves', () => {
@@ -173,7 +173,7 @@ test('manual upgrades preserve the current hour and reject stale levels or an in
     });
     const upgraded = { ...data, ...upgradeHomeTree(data, 1, now + 500) };
     assert.equal(upgraded.sandCount, 300);
-    assert.deepEqual(homeTreeStatus(upgraded), { level: 2, income: 20, upgradeCost: 200 });
+    assert.deepEqual(homeTreeStatus(upgraded), { level: 2, income: 20, nextIncome: 30, upgradeCost: 200 });
     assert.equal(upgradeHomeTree(upgraded, 1, now + 600), null);
     assert.equal(upgradeHomeTree({ ...upgraded, sandCount: 199 }, 2, now + 600), null);
     const next = { ...upgraded, ...upgradeHomeTree(upgraded, 2, now + 700) };
@@ -188,23 +188,24 @@ test('a mature tree starts 1b by planting and preserves the sand balance and hou
         homeSlotId: 7, sandCount: 2800, homeTree: { level: 10, paidThrough: now, payoutLevel: 10 }
     });
     assert.equal(canPlantNextHomeTree(data), true);
+    assert.equal(homeTreeStatus(data).nextIncome, 100);
     assert.equal(upgradeHomeTree(data, 10, now, { free: true }), null);
     const planting = plantNextHomeTree(data, now + 500);
     assert.deepEqual(planting, { homeTree: { level: 10, replanted: true, paidThrough: now, payoutLevel: 10 } });
     const planted = { ...data, ...planting };
     assert.equal(homeTreeStage(10, true), '1b');
     assert.equal(plantNextHomeTree(planted, now + 600), null);
-    assert.deepEqual(homeTreeStatus(planted), { level: 10, income: 100, upgradeCost: 1000 });
+    assert.deepEqual(homeTreeStatus(planted), { level: 10, income: 100, nextIncome: 110, upgradeCost: 1000 });
     assert.deepEqual(settleHomeTree(planted, now + hour), {
         sandCount: 2900, homeTree: { ...planting.homeTree, paidThrough: now + hour }
     });
     const upgraded = { ...planted, ...upgradeHomeTree(planted, 10, now) };
     assert.equal(homeTreeStage(upgraded.homeTree.level), '2b');
-    assert.deepEqual(homeTreeStatus(upgraded), { level: 11, income: 110, upgradeCost: 1100 });
+    assert.deepEqual(homeTreeStatus(upgraded), { level: 11, income: 110, nextIncome: 120, upgradeCost: 1100 });
     assert.equal(settleHomeTree(upgraded, now + hour).sandCount, 1910);
     const at18 = { ...upgraded, homeTree: { level: 18, paidThrough: now, payoutLevel: 18 } };
     const at19 = { ...at18, ...upgradeHomeTree(at18, 18, now) };
-    assert.deepEqual(homeTreeStatus(at19), { level: 19, income: 190, upgradeCost: 0 });
+    assert.deepEqual(homeTreeStatus(at19), { level: 19, income: 190, nextIncome: 0, upgradeCost: 0 });
     assert.equal(upgradeHomeTree(at19, 19, now), null);
     assert.equal(settleHomeTree(at19, now + hour).sandCount, 190);
     assert.equal(homeTreeStage(at19.homeTree.level), '10b');

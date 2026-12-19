@@ -4,7 +4,7 @@ import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-shell-1';
-import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-shell-1';
+import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-auto-swing-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -62,6 +62,7 @@ export async function playerSaveLocation(user) {
 let moderationListener;
 let activeSavePath;
 let setMiningIncomeEnabled;
+let onMiningAttempt;
 
 function updateMiningIncome(reference, data) {
     if (reference.path !== activeSavePath) return;
@@ -73,10 +74,10 @@ function updateMiningIncome(reference, data) {
     if (!enabled) return;
     setMiningIncomeEnabled = startOnlineMineIncome(reference, updateGameSave, sandCount => {
         document.dispatchEvent(new CustomEvent('veyra:mine-balance', { detail: sandCount }));
-    });
+    }, onMiningAttempt);
 }
 
-export async function activePlayer() {
+export async function activePlayer({ onMineAttempt } = {}) {
     await auth.authStateReady();
     const user = auth.currentUser;
     if (!user) {
@@ -95,6 +96,7 @@ export async function activePlayer() {
     }, error => console.error('Ошибка проверки доступа к игре:', error));
     const location = await playerSaveLocation(user);
     activeSavePath = location.reference.path;
+    onMiningAttempt = onMineAttempt;
     if (location.testMode && !document.getElementById('admin-test-return')) {
         const link = document.createElement('a');
         link.id = 'admin-test-return';

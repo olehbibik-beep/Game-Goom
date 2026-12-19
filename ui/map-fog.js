@@ -139,20 +139,27 @@ export function createMapFog(canvas) {
             context.fillRect(left - 1, top - 1, right - left + 2, bottom - top + 2);
 
             const lowerLayer = new Path2D();
-            for (const { shadow } of visible) lowerLayer.addPath(shadow);
-            context.fillStyle = 'rgb(82 82 75 / 28%)';
+            const upperEdge = new Path2D();
+            for (const { shadow, outline } of visible) {
+                lowerLayer.addPath(shadow);
+                upperEdge.addPath(outline);
+            }
+            context.fillStyle = 'rgb(82 82 75 / 34%)';
             context.filter = `blur(${dpi * 7}px)`;
             context.fill(lowerLayer);
+
+            context.strokeStyle = 'rgb(58 53 44 / 40%)';
+            context.lineJoin = 'round';
+            context.lineWidth = 9 / scale;
+            context.filter = `blur(${dpi * 2.5}px)`;
+            context.stroke(upperEdge);
+
             context.filter = 'none';
             context.globalCompositeOperation = 'destination-out';
             context.fillStyle = '#000';
-            context.shadowColor = 'rgb(0 0 0 / 34%)';
-            context.shadowBlur = dpi * 2.5;
-            for (const { outline } of visible) context.fill(outline);
+            context.fill(upperEdge);
             context.resetTransform();
             context.globalCompositeOperation = 'source-over';
-            context.shadowBlur = 0;
-            context.shadowColor = 'transparent';
         }
     };
 }

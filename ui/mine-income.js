@@ -4,7 +4,7 @@ const secondsPerBatch = 5;
 const maximumPending = 30;
 const nowSecond = () => Math.floor(Date.now() / 1000);
 
-export function startOnlineMineIncome(reference, commit, onBalance) {
+export function startOnlineMineIncome(reference, commit, onBalance, onAttempt) {
     const key = `veyra:mine-income:${reference.path}`;
     let pending = [];
     try {
@@ -27,7 +27,7 @@ export function startOnlineMineIncome(reference, commit, onBalance) {
         } catch {}
     }
 
-    function collect() {
+    function collect(animate = false) {
         if (next === null) return;
         const second = nowSecond();
         if (second < next) return;
@@ -36,6 +36,7 @@ export function startOnlineMineIncome(reference, commit, onBalance) {
             for (; next <= second; next++) pending.push({ second: next, roll: Math.random() });
             pending = pending.slice(-maximumPending);
             rememberPending();
+            if (animate) onAttempt?.(pending.at(-1).roll);
         }
         next = second + 1;
     }
@@ -72,7 +73,7 @@ export function startOnlineMineIncome(reference, commit, onBalance) {
     window.addEventListener('pageshow', resume);
     setInterval(() => {
         if (document.hidden || next === null) return;
-        collect();
+        collect(true);
         if (pending.length >= secondsPerBatch) void flush();
     }, 1000);
     if (!document.hidden && pending.length) void flush();

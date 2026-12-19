@@ -1,7 +1,7 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-shell-1';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-auto-swing-1';
 import {
     miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS
-} from '../game-progress.js?v=veyra-mine-controls-1';
+} from '../game-progress.js?v=veyra-auto-swing-1';
 import { gameAudio } from './game-audio.js?v=gate-reveal-1';
 import { renderXpProgress } from './xp-progress.js';
 
@@ -50,7 +50,8 @@ function render() {
     if (!state.dailyRemaining) staminaHint.push('Суточный лимит исчерпан до полуночи');
     else if (state.dailyRemaining < state.energy) staminaHint.push(`Сегодня осталось ${numbers.format(state.dailyRemaining)} взмахов`);
     document.getElementById('mine-stamina-hint').textContent = staminaHint.join('. ');
-    strikeButton.disabled = !automaticSand && (!state.energy || !state.dailyRemaining);
+    strikeButton.hidden = Boolean(automaticSand);
+    strikeButton.disabled = Boolean(automaticSand) || !state.energy || !state.dailyRemaining;
     if (automaticSand) strikeButton.removeAttribute('aria-describedby');
     else strikeButton.setAttribute('aria-describedby', 'mine-stamina-hint');
     if (strikeButton.disabled) stopHolding();
@@ -106,6 +107,22 @@ function flashSparks(level) {
     setTimeout(() => particles.forEach(particle => particle.remove()), 420);
 }
 
+async function animateAutomaticStrike(roll) {
+    if (!save || !loading.hidden || document.hidden || busy) return;
+    const { level, automaticSand, swingInterval } = miningStatus(save);
+    if (!automaticSand) return;
+    try {
+        await movePickaxe(true, swingInterval);
+        if (!document.hidden && miningStatus(save).level === level && mineReward(save, roll)) {
+            flashSparks(level);
+            gameAudio.play('sand');
+        }
+        await movePickaxe(false, swingInterval);
+    } catch (error) {
+        if (error.name !== 'AbortError') console.error('Ошибка анимации автодобычи:', error);
+    }
+}
+
 function scheduleRepeat(delay = 0) {
     clearTimeout(repeatTimer);
     if (heldInput === null || document.hidden) return;
@@ -135,7 +152,7 @@ function stopHolding(input = heldInput) {
 async function strikeRock() {
     if (busy || !save) return;
     const state = miningEnergy(save, Date.now());
-    if (!miningStatus(save).automaticSand && (!state.energy || !state.dailyRemaining)) {
+    if (miningStatus(save).automaticSand || !state.energy || !state.dailyRemaining) {
         render();
         return;
     }
@@ -252,7 +269,7 @@ resetButton.addEventListener('click', async () => {
 
 async function loadMine() {
     try {
-        const player = await activePlayer();
+        const player = await activePlayer({ onMineAttempt: animateAutomaticStrike });
         if (!player) return;
         reference = player.reference;
         testMode = player.testMode;

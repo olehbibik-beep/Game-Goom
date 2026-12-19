@@ -169,12 +169,14 @@ export function startKingdomSession(data, now, kind) {
 }
 
 export function mineSwing(data, now, roll, doubleRoll) {
+    if (miningStatus(data).automaticSand) return null;
     const state = miningEnergy(data, now);
-    const powered = Boolean(miningStatus(data).automaticSand);
-    if (state.cooldown || (!powered && (!state.energy || !state.dailyRemaining))) return null;
+    if (state.cooldown || !state.energy || !state.dailyRemaining) return null;
     return {
         ...settleKingdomHall(data, now),
-        ...(powered ? {} : { mineDay: state.day, mineSwingsToday: state.used + 1, mineFatigue: state.fatigue + 1 }),
+        mineDay: state.day,
+        mineSwingsToday: state.used + 1,
+        mineFatigue: state.fatigue + 1,
         mineLastSwingAt: now,
         ...mineSand(data, roll, doubleRoll)
     };
@@ -276,13 +278,15 @@ export function collectHarvest(data, now) {
 }
 
 export function homeTreeStatus(data) {
-    if (!nonNegativeInteger(data.homeSlotId)) return { level: 0, income: 0, upgradeCost: 0 };
+    if (!nonNegativeInteger(data.homeSlotId)) return { level: 0, income: 0, nextIncome: 0, upgradeCost: 0 };
     const level = Math.min(HOME_TREE_MAX_LEVEL, nonNegativeInteger(data.homeTree?.level) || 1);
+    const canReplant = canPlantNextHomeTree(data);
+    const canAdvance = level < HOME_TREE_MAX_LEVEL;
     return {
         level,
         income: level * HOME_TREE_SAND_PER_LEVEL,
-        upgradeCost: level < HOME_TREE_MAX_LEVEL && !canPlantNextHomeTree(data)
-            ? level * HOME_TREE_UPGRADE_PER_LEVEL : 0
+        nextIncome: canAdvance ? (canReplant ? level : level + 1) * HOME_TREE_SAND_PER_LEVEL : 0,
+        upgradeCost: canAdvance && !canReplant ? level * HOME_TREE_UPGRADE_PER_LEVEL : 0
     };
 }
 
