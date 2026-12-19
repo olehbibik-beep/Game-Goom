@@ -1,7 +1,7 @@
 import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-shell-1';
 import {
     miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
-} from '../game-progress.js?v=veyra-shell-1';
+} from '../game-progress.js?v=veyra-hall-1';
 import { gameAudio } from './game-audio.js?v=gate-reveal-1';
 import { renderXpProgress } from './xp-progress.js';
 
@@ -34,7 +34,7 @@ function render() {
     const sprite = Math.max(1, level);
     if (Number(pickaxe.dataset.sprite) !== sprite) {
         pickaxe.dataset.sprite = sprite;
-        pickaxe.src = `kirka${sprite}.png`;
+        pickaxe.src = `kirka${sprite}.png${sprite === 10 ? '?v=veyra-hall-1' : ''}`;
     }
     renderXpProgress(save);
 

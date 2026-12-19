@@ -22,11 +22,11 @@ test('mining counts both outcomes and stops at 1200 swings in the Berlin calenda
     assert.equal(mineSwing(save, Date.parse('2026-12-17T23:00:00Z'), .1), null);
 });
 
-test('Bible reading restores fatigue at 45 minutes without reopening an expired daily allowance', () => {
+test('Bible reading restores fatigue at 10 minutes without reopening an expired daily allowance', () => {
     const now = Date.parse('2026-12-17T10:00:00Z');
     const initial = { mineDay: '2026-12-17', mineFatigue: 1200, mineSwingsToday: 1200 };
     const save = { ...initial, ...startKingdomSession(initial, now, 'reading') };
-    assert.equal(save.kingdomReadingEndsAt - now, KINGDOM_READING_MS);
+    assert.equal(save.kingdomReadingEndsAt - now, 10 * 60 * 1000);
     assert.equal(startKingdomSession(save, now + 1000, 'reading'), null);
     assert.equal(settleKingdomHall(save, now + KINGDOM_READING_MS - 1), null);
     const end = now + KINGDOM_READING_MS;
@@ -35,6 +35,16 @@ test('Bible reading restores fatigue at 45 minutes without reopening an expired 
     assert.deepEqual([restored.mineFatigue, restored.kingdomReadingEndsAt], [0, null]);
     assert.equal(mineSwing(restored, end, .1), null);
     assert.equal(mineSwing(restored, Date.parse('2026-12-17T23:00:00Z'), .1).mineSwingsToday, 1);
+});
+
+test('a saved 45-minute reading session uses the original start time and finishes after 10 minutes', () => {
+    const start = Date.parse('2026-12-17T10:00:00Z');
+    const save = { kingdomReadingEndsAt: start + 45 * 60 * 1000, mineFatigue: 100 };
+    const end = start + 10 * 60 * 1000;
+    assert.equal(kingdomHallStatus(save, start).readingEndsAt, end);
+    assert.equal(miningEnergy(save, end - 1).energy, 1100);
+    assert.equal(miningEnergy(save, end).energy, 1200);
+    assert.equal(settleKingdomHall(save, end).kingdomReadingEndsAt, null);
 });
 
 test('a kingdom meeting is offered once per Thursday and Saturday and attendance settles once', () => {

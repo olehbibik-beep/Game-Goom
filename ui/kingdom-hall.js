@@ -1,7 +1,7 @@
 import { updateGameSave } from '../game-save.js?v=veyra-shell-1';
 import {
     KINGDOM_READING_MS, KINGDOM_MEETING_MS, kingdomHallStatus, startKingdomSession, settleKingdomHall
-} from '../game-progress.js?v=veyra-stamina-1';
+} from '../game-progress.js?v=veyra-hall-1';
 import { dismissOnBackdrop } from './dialog-dismiss.js?v=veyra-dialogs-1';
 
 function timeLabel(milliseconds) {
@@ -17,9 +17,8 @@ export function mountKingdomHall(dialog, { getReference, getSave, onSave }) {
         section,
         kind: section.dataset.kingdom,
         button: section.querySelector('button'),
-        timeline: section.querySelector('.kingdom-timeline'),
         progress: section.querySelector('progress'),
-        clock: section.querySelector('.kingdom-timeline span'),
+        clock: section.querySelector('.kingdom-clock'),
         duration: section.dataset.kingdom === 'reading' ? KINGDOM_READING_MS : KINGDOM_MEETING_MS
     }));
     const meeting = activities.find(activity => activity.kind === 'meeting');
@@ -35,12 +34,12 @@ export function mountKingdomHall(dialog, { getReference, getSave, onSave }) {
         for (const activity of activities) {
             const end = activity.kind === 'reading' ? status.readingEndsAt : status.meetingEndsAt;
             activity.button.disabled = busy || Boolean(end) || (activity.kind === 'meeting' && !status.meetingAvailable);
-            activity.timeline.hidden = !end;
-            if (!end) continue;
             const remaining = Math.min(activity.duration, Math.max(0, end - now));
+            activity.progress.hidden = !end;
+            activity.clock.textContent = end ? timeLabel(remaining) : activity.clock.dataset.idle;
+            if (!end) continue;
             activity.progress.max = activity.duration;
             activity.progress.value = activity.duration - remaining;
-            activity.clock.textContent = timeLabel(remaining);
         }
         hint.textContent = status.meetingEndsAt || status.meetingAvailable ? ''
             : status.meetingDay ? 'Сегодняшнее собрание уже посещено.' : 'Собрания проходят по четвергам и субботам.';

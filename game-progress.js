@@ -10,7 +10,8 @@ export const MAX_DAILY_MINE_SWINGS = 1200;
 export const MINE_SWING_INTERVAL = 1000;
 const AUTO_MINE_LEVEL = 8;
 const AUTO_MINE_SAND = 3;
-export const KINGDOM_READING_MS = 45 * 60 * 1000;
+const LEGACY_KINGDOM_READING_MS = 45 * 60 * 1000;
+export const KINGDOM_READING_MS = 10 * 60 * 1000;
 export const KINGDOM_MEETING_MS = 105 * 60 * 1000;
 const MAX_EXPLORATION_LEVEL = 10;
 const HOME_TREE_REPLANT_LEVEL = 10;
@@ -99,10 +100,17 @@ function kingdomDay(now) {
     return { day: `${parts.year}-${parts.month}-${parts.day}`, weekday: parts.weekday };
 }
 
+function kingdomReadingEnd(data) {
+    const end = nonNegativeInteger(data.kingdomReadingEndsAt);
+    if (!end || data.kingdomReadingDuration === KINGDOM_READING_MS) return end;
+    return Math.max(1, end - (LEGACY_KINGDOM_READING_MS - KINGDOM_READING_MS));
+}
+
 export function miningEnergy(data, now) {
     const { day } = kingdomDay(now);
     const used = data.mineDay === day ? nonNegativeInteger(data.mineSwingsToday) : 0;
-    const recovered = data.kingdomReadingEndsAt > 0 && data.kingdomReadingEndsAt <= now;
+    const readingEnd = kingdomReadingEnd(data);
+    const recovered = readingEnd > 0 && readingEnd <= now;
     const fatigue = recovered ? 0 : Math.min(MAX_DAILY_MINE_SWINGS, nonNegativeInteger(data.mineFatigue));
     return {
         day, used, fatigue,
@@ -114,8 +122,10 @@ export function miningEnergy(data, now) {
 
 export function settleKingdomHall(data, now) {
     const patch = {};
-    if (data.kingdomReadingEndsAt > 0 && data.kingdomReadingEndsAt <= now) {
+    const readingEnd = kingdomReadingEnd(data);
+    if (readingEnd > 0 && readingEnd <= now) {
         patch.kingdomReadingEndsAt = null;
+        patch.kingdomReadingDuration = null;
         patch.mineFatigue = 0;
     }
     if (data.kingdomMeetingEndsAt > 0 && data.kingdomMeetingEndsAt <= now) {
@@ -128,7 +138,7 @@ export function settleKingdomHall(data, now) {
 export function kingdomHallStatus(data, now) {
     const { day, weekday } = kingdomDay(now);
     const meetingDay = weekday === 'Thu' || weekday === 'Sat';
-    const readingEndsAt = nonNegativeInteger(data.kingdomReadingEndsAt);
+    const readingEndsAt = kingdomReadingEnd(data);
     const meetingEndsAt = nonNegativeInteger(data.kingdomMeetingEndsAt);
     return {
         day, meetingDay, readingEndsAt, meetingEndsAt,
@@ -141,7 +151,7 @@ export function startKingdomSession(data, now, kind) {
     const current = settled ? { ...data, ...settled } : data;
     const status = kingdomHallStatus(current, now);
     if (kind === 'reading' && !status.readingEndsAt) {
-        return { ...settled, kingdomReadingEndsAt: now + KINGDOM_READING_MS };
+        return { ...settled, kingdomReadingEndsAt: now + KINGDOM_READING_MS, kingdomReadingDuration: KINGDOM_READING_MS };
     }
     if (kind === 'meeting' && status.meetingAvailable) {
         return { ...settled, kingdomMeetingEndsAt: now + KINGDOM_MEETING_MS, kingdomMeetingDay: status.day };

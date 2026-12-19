@@ -142,11 +142,11 @@
         .building-badge { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); z-index: 20000; overflow: hidden; padding: 5px 9px; border: 1px solid #dcb254; border-radius: 10px; background: #252628; color: #fcebbb; font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; pointer-events: none; }
         .building-badge.is-locked { color: #888; border-color: #666; opacity: 0.65; }
 
-        #pin-hall { --badge-art-top: 10.7%; top: 54.3%; left: 42.6%; width: 190px; height: 122px; z-index: 543; }
+        #pin-hall { --badge-art-top: 10.7%; top: 54.3%; left: 42.6%; width: 285px; height: 183px; z-index: 543; }
         #pin-hall img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
         #pin-lib { top: 54.6%; left: 67.1%; width: 150px; height: 150px; z-index: 546; }
         #pin-mpso { top: 61.2%; left: 61.1%; width: 150px; height: 140px; z-index: 612; }
-        #time-tower { --badge-art-top: 4.5%; top: 43%; left: 50%; width: 220px; height: 274px; z-index: 430; transform: translate(-50%, -50%); display: block; visibility: hidden; }
+        #time-tower { --badge-art-top: 4.5%; top: 43%; left: 50%; width: 440px; height: 548px; z-index: 430; transform: translate(-50%, -50%); display: block; visibility: hidden; }
         #time-tower.positioned { visibility: visible; }
         #time-tower img { filter: none !important; }
         #time-tower-menu { position: absolute; top: 53%; left: 50%; z-index: 11001; display: none; width: 86%; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border: 0; border-radius: 9px; background: rgba(28,29,30,0.96); color: #eee; font: 18px/1.25 Arial, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); pointer-events: auto; }
@@ -156,7 +156,7 @@
         #time-tower-enter:hover { background: #f2d18a; }
         #pin-tent { top: 58.4%; left: 51.9%; width: 120px; height: 100px; z-index: 584; }
         #pin-garden { top: 50.6%; left: 52.9%; width: 120px; height: 120px; z-index: 506; }
-        #pin-mine { --badge-art-top: 1.5%; top: 46%; left: 65%; width: 174px; height: 112px; z-index: 460; }
+        #pin-mine { --badge-art-top: 1.5%; top: 46%; left: 65%; width: 261px; height: 168px; z-index: 460; }
         #pin-mine img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 
         .notification-dot { position: absolute; top: 0px; right: 0px; width: 28px; height: 28px; background: #ff0055; border: 2px solid #fff; border-radius: 50%; display: none; justify-content: center; align-items: center; color: #fff; font-weight: 900; font-size: 16px; z-index: 20001; }
@@ -467,21 +467,25 @@
             gap: 7px 12px;
         }
         .kingdom-activity + .kingdom-activity { margin-top: 16px; }
-        .kingdom-activity button { background: #e4e9e1; }
-        .kingdom-activity button:disabled { background: #e9ebe5; opacity: .58; }
-        .kingdom-activity small { display: block; margin-top: 3px; color: var(--ui-muted); font-size: 12px; }
+        .kingdom-activity .ui-icon-btn { grid-row: span 2; }
+        .kingdom-activity:not(:has(progress:not([hidden]))) .ui-icon-btn { grid-row: auto; }
+        .kingdom-activity-name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
         .kingdom-activity .ui-hover-tip { left: 0; transform: none; }
+        .kingdom-clock { color: var(--ui-muted); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .kingdom-timeline {
             grid-column: 2;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--ui-muted);
-            font-size: 11px;
-            font-weight: 750;
-            font-variant-numeric: tabular-nums;
+            appearance: none;
+            width: 100%;
+            height: 3px;
+            border: 0;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #dedfdb;
+            --kingdom-progress-fill: linear-gradient(90deg, #777e79, #447653);
         }
-        .kingdom-timeline progress { width: 100%; height: 7px; accent-color: var(--ui-accent); }
+        .kingdom-timeline::-webkit-progress-bar { background: #dedfdb; }
+        .kingdom-timeline::-webkit-progress-value { border-radius: inherit; background: var(--kingdom-progress-fill); }
+        .kingdom-timeline::-moz-progress-bar { border-radius: inherit; background: var(--kingdom-progress-fill); }
         .kingdom-speaker { position: relative; display: block; width: 19px; height: 19px; }
         .kingdom-speaker .ui-icon { position: absolute; top: 0; left: 0; --ui-icon-size: 15px; }
         .kingdom-speaker::after {
@@ -624,7 +628,7 @@
             <div class="map-pin" id="pin-lib" role="button" tabindex="0" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span></span></div>
             <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
             <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-                <img src="time-tower-web.png" srcset="time-tower-web.png 573w, Time.png 1537w" sizes="220px" alt="Башня часов времени" draggable="false">
+                <img src="time-tower-web.png" srcset="time-tower-web.png 573w, Time.png 1537w" sizes="440px" alt="Башня часов времени" draggable="false">
                 <span class="building-badge"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span>Врата</span></span>
                 <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
                     <span id="time-tower-menu-title">Часы времени</span>
@@ -810,22 +814,18 @@
         </header>
         <div class="ui-native-content">
             <section class="kingdom-activity" data-kingdom="reading">
-                <button type="button" class="ui-icon-btn" aria-label="Начать чтение Библии">
+                <button type="button" class="ui-icon-btn ui-resource-action" aria-label="Начать чтение Библии" title="Чтение Библии">
                     <span class="ui-icon" aria-hidden="true">menu_book</span>
                 </button>
-                <div><strong>Чтение Библии</strong><small>45 мин</small></div>
-                <div class="kingdom-timeline" hidden>
-                    <progress aria-label="Время чтения Библии"></progress><span></span>
-                </div>
+                <div class="kingdom-activity-name"><strong>Чтение Библии</strong><span class="kingdom-clock" role="timer" data-idle="10 мин">10 мин</span></div>
+                <progress class="kingdom-timeline" aria-label="Время чтения Библии" hidden></progress>
             </section>
             <section class="kingdom-activity ui-hover-hint ui-hover-hint-up" data-kingdom="meeting" aria-describedby="kingdom-meeting-hint">
-                <button type="button" class="ui-icon-btn" aria-label="Начать собрание" aria-describedby="kingdom-meeting-hint" disabled>
+                <button type="button" class="ui-icon-btn ui-resource-action" aria-label="Начать собрание" aria-describedby="kingdom-meeting-hint" title="Собрания по четвергам и субботам" disabled>
                     <span class="kingdom-speaker" aria-hidden="true"><span class="ui-icon">person</span></span>
                 </button>
-                <div><strong>Собрание</strong><small>Чт и Сб · 1 ч 45 мин</small></div>
-                <div class="kingdom-timeline" hidden>
-                    <progress aria-label="Время собрания"></progress><span></span>
-                </div>
+                <div class="kingdom-activity-name"><strong>Собрание</strong><span class="kingdom-clock" role="timer" data-idle="1 ч 45 мин">1 ч 45 мин</span></div>
+                <progress class="kingdom-timeline" aria-label="Время собрания" hidden></progress>
                 <span class="ui-hover-tip" id="kingdom-meeting-hint" role="tooltip" hidden></span>
             </section>
             <p id="kingdom-error" role="alert"></p>
@@ -861,7 +861,7 @@
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-mine-1';
-        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-shell-1';
+        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-hall-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -2196,7 +2196,8 @@
                     right: (rect.right - mapRect.left) / mapRect.width * 100,
                     top: (rect.top - mapRect.top) / mapRect.height * 100,
                     bottom: (rect.bottom - mapRect.top) / mapRect.height * 100,
-                    isHome: element.matches('.other-player-home-card, .territory-home, .home-balloon')
+                    isHome: element.matches('.other-player-home-card, .territory-home, .home-balloon'),
+                    isLandmark: element.matches('#pin-hall, #pin-mine')
                 };
             });
             const storageKey = `clockTowerPosition:${userUid || 'default'}`;
@@ -2210,11 +2211,11 @@
                         top: top - towerHeight / 2,
                         bottom: top + towerHeight / 2
                     };
-                    const overlapsHome = blockers.some(blocker => blocker.isHome &&
+                    const overlapsBuilding = blockers.some(blocker => (blocker.isHome || blocker.isLandmark) &&
                         box.left < blocker.right && box.right > blocker.left &&
                         box.top < blocker.bottom && box.bottom > blocker.top
                     );
-                    if (left >= 8 && left <= 92 && top >= 8 && top <= 92 && !overlapsHome) {
+                    if (left >= 8 && left <= 92 && top >= 8 && top <= 92 && !overlapsBuilding) {
                         tower.style.left = `${left}%`;
                         tower.style.top = `${top}%`;
                         tower.style.zIndex = String(Math.round(top * 10));

@@ -68,13 +68,6 @@ html, body { margin: 0; height: 100%; }
     transform: translate(var(--contact-x), var(--contact-y));
 }
 
-.mine-tool-position:has(.mine-pickaxe[data-sprite="10"]) {
-    --grip-x: 94%;
-    --grip-y: 48%;
-    --contact-x: -1%;
-    --contact-y: -84%;
-}
-
 .mine-pickaxe {
     display: block;
     width: 100%;
