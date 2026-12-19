@@ -7,7 +7,7 @@ export const HOME_TREE_MAX_LEVEL = 19;
 export const BALLOON_UNLOCK_EPOCH = 5;
 export const BALLOON_SEARCH_COST = 250;
 export const MAX_DAILY_MINE_SWINGS = 1200;
-const BASE_MINE_SWING_INTERVAL = 1000;
+export const MINE_SWING_INTERVAL = 1000;
 const MINE_SWING_STEP = 70;
 const AUTO_MINE_LEVEL = 8;
 const AUTO_MINE_SAND = 3;
@@ -67,7 +67,7 @@ export function miningStatus(data) {
         hitPercent: level === 1 ? 45 : 45 + level * 5,
         doubleHitPercent: level * 5,
         automaticSand: level >= AUTO_MINE_LEVEL ? AUTO_MINE_SAND : 0,
-        swingInterval: BASE_MINE_SWING_INTERVAL - (level < AUTO_MINE_LEVEL ? (level - 1) * MINE_SWING_STEP : 0),
+        swingInterval: MINE_SWING_INTERVAL - (level < AUTO_MINE_LEVEL ? (level - 1) * MINE_SWING_STEP : 0),
         nextCost: level < 10 ? 450 * 2 ** level : null
     };
 }
