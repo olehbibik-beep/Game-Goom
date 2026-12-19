@@ -65,13 +65,44 @@
         #map-container { z-index: 1; }
         #map-fog { position: absolute; inset: 0; z-index: 20; width: 100%; height: 100%; pointer-events: none; }
         .map-object-obscured { visibility: hidden !important; pointer-events: none !important; }
-        .map-target-indicator { display: none; position: absolute; z-index: 45; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 9px; border: 0; border-radius: 9px; background: #292b2d; color: #fff; cursor: pointer; pointer-events: auto; transform: translate(-50%, -50%); }
-        .map-target-indicator.show { display: inline-flex; }
-        .map-target-indicator:active { transform: translate(-50%, -50%) scale(0.94); }
-        #my-home-indicator { width: 40px; height: 40px; padding: 6px; animation: my-home-indicator-pulse 1.8s ease-in-out infinite; }
-        #time-tower-indicator-distance { color: #fff; font: 700 12px/1 Arial, sans-serif; white-space: nowrap; }
-        body.dev-mode .map-target-indicator { display: none; }
-        @keyframes my-home-indicator-pulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.06); } }
+        #map-targets { position: absolute; inset: 0; z-index: 45; pointer-events: none; }
+        #map-targets .map-target-indicator {
+            position: absolute;
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 5px;
+            max-width: calc(50% - 12px);
+            min-height: 44px;
+            padding: 4px 8px;
+            border-radius: 10px;
+            background: transparent;
+            box-shadow: none;
+            isolation: isolate;
+            color: var(--ui-glyph);
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.15;
+            text-align: left;
+            cursor: pointer;
+            pointer-events: auto;
+            transform: translateY(-50%);
+            --ui-icon-size: 13px;
+        }
+        #map-targets .map-target-indicator::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            inset: 5px 0;
+            border-radius: 10px;
+            background: var(--ui-glass);
+            box-shadow: var(--ui-shadow);
+        }
+        #map-targets .map-target-indicator[data-side="left"] { left: 8px; }
+        #map-targets .map-target-indicator[data-side="right"] { right: 8px; }
+        #map-targets .map-target-indicator:active { transform: translateY(-50%) scale(.94); }
+        body:is(.dev-mode, .housing-select-mode) #map-targets { display: none; }
+        body:not(.dev-mode) .map-label-offscreen { visibility: hidden; }
 
         /* ЗВЕЗДЫ И ВОДА */
         #stars-layer { position: absolute; top: 0; left: 0; width: 100%; height: 35%; pointer-events: none; z-index: 1; display: none; }
@@ -629,13 +660,32 @@
             </div>
         </div>
         <canvas id="map-fog" aria-hidden="true" hidden></canvas>
-        <button id="my-home-indicator" class="map-target-indicator" type="button" aria-label="Перейти к своему дому" title="Перейти к своему дому" onclick="window.centerOnOwnHome?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <span class="ui-icon" aria-hidden="true">home</span>
-        </button>
-        <button id="time-tower-indicator" class="map-target-indicator" type="button" aria-label="Перейти к часам времени" title="Перейти к часам времени" onclick="window.centerOnClockTower?.(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
-            <span class="ui-icon" aria-hidden="true">hourglass_full</span>
-            <span id="time-tower-indicator-distance"></span>
-        </button>
+        <nav id="map-targets" aria-label="Места на карте">
+            <button type="button" class="map-target-indicator" id="my-home-indicator" data-target="home" hidden>
+                <span class="ui-icon" aria-hidden="true">home</span><span>Мой дом</span>
+            </button>
+            <button type="button" class="map-target-indicator" id="time-tower-indicator" data-target="time-tower" hidden>
+                <span class="ui-icon" aria-hidden="true">hourglass_full</span><span>Врата</span>
+            </button>
+            <button type="button" class="map-target-indicator" data-target="pin-hall" hidden>
+                <span class="ui-icon" aria-hidden="true">menu_book</span><span>Зал Царства</span>
+            </button>
+            <button type="button" class="map-target-indicator" data-target="pin-mine" hidden>
+                <span class="ui-icon" aria-hidden="true">diamond</span><span>Шахта</span>
+            </button>
+            <button type="button" class="map-target-indicator" data-target="pin-lib" hidden>
+                <span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span>
+            </button>
+            <button type="button" class="map-target-indicator" data-target="pin-garden" hidden>
+                <span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span>
+            </button>
+            <button type="button" class="map-target-indicator" data-target="pin-tent" hidden>
+                <span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span>
+            </button>
+            <button type="button" class="map-target-indicator" data-target="pin-mpso" hidden>
+                <span class="ui-icon" aria-hidden="true">stacks</span><span>МПСО</span>
+            </button>
+        </nav>
         <div id="player-home-panel" role="status" aria-live="polite">
             <span class="player-home-panel-level" id="player-home-panel-level"></span>
             <span class="player-home-panel-divider" aria-hidden="true">|</span>
@@ -1429,6 +1479,19 @@
 
         // ЛОГИКА КАМЕРЫ И DEV-ЗУМ
         const mapWrapper = document.getElementById('map-wrapper');
+        const mapTargets = document.getElementById('map-targets');
+        const mapMarkers = [...mapTargets.querySelectorAll('button')];
+        const mapHud = document.querySelector('.ui-hud');
+        for (const type of ['pointerdown', 'mousedown', 'touchstart']) {
+            mapTargets.addEventListener(type, event => event.stopPropagation());
+        }
+        mapTargets.addEventListener('click', event => {
+            const marker = event.target.closest('button[data-target]');
+            if (!marker) return;
+            const target = mapMarkerTarget(marker);
+            centerMapOnElement(target, event);
+            target?.focus({ preventScroll: true });
+        });
         const mapContainer = document.getElementById('map-container');
         const extendedWorldContainer = document.getElementById('extended-world-container');
         const devBox = document.getElementById('dev-coord-box');
@@ -1440,7 +1503,6 @@
 
         const MAP_SIZE = 2048;
         const WORLD_SIZE = 4096;
-        const MAP_METERS_PER_PIXEL = 1;
         const MAX_MAP_ZOOM = 1.65;
         const campClouds = document.getElementById('clouds');
         const reduceMapMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1614,6 +1676,7 @@
                 element.inert = hidden;
             }
             paintMapFog();
+            updateMapIndicators();
         }
 
         function updateTransform() {
@@ -1633,7 +1696,7 @@
             extendedWorldContainer.style.transform = mapTransform;
             drawGroundDots();
             paintMapFog(fw, fh);
-            updateOwnHomeIndicator();
+            updateMapIndicators();
             positionPlayerHomePanel();
         }
         function ownHomeTarget() {
@@ -1641,57 +1704,62 @@
                 document.querySelector('.housing-point.selected');
         }
 
-        function updateOwnHomeIndicator() {
-            const wrapperRect = mapWrapper.getBoundingClientRect();
-            const wrapperCenterX = (wrapperRect.left + wrapperRect.right) / 2;
-            const wrapperCenterY = (wrapperRect.top + wrapperRect.bottom) / 2;
-            updateMapTargetIndicator(
-                document.getElementById('my-home-indicator'),
-                ownHomeTarget(),
-                wrapperRect,
-                wrapperCenterX,
-                wrapperCenterY
-            );
-            const tower = document.getElementById('time-tower');
-            updateMapTargetIndicator(
-                document.getElementById('time-tower-indicator'),
-                tower?.classList.contains('positioned') ? tower : null,
-                wrapperRect,
-                wrapperCenterX,
-                wrapperCenterY,
-                true
-            );
+        function mapMarkerTarget(marker) {
+            const { target } = marker.dataset;
+            if (target === 'home') return ownHomeTarget();
+            const element = document.getElementById(target);
+            if (!element?.offsetWidth || (target === 'time-tower' && !element.classList.contains('positioned')) ||
+                (target === 'pin-mpso' && (window.gameData.epochLevel || 1) < 10)) return null;
+            return element;
         }
-        function updateMapTargetIndicator(indicator, target, wrapperRect, wrapperCenterX, wrapperCenterY, showDistance = false) {
-            if (!indicator) return;
-            if (!target || document.body.classList.contains('dev-mode')) {
-                indicator.classList.remove('show');
-                return;
+
+        function updateMapIndicators() {
+            const wrapper = mapWrapper.getBoundingClientRect();
+            const visible = !isLeavingMap && !document.body.matches('.dev-mode, .housing-select-mode');
+            const centerX = wrapper.width / 2;
+            const hudBottom = mapHud.getBoundingClientRect().bottom - wrapper.top;
+            const top = Math.min(wrapper.height / 2, Math.max(28, hudBottom + 28));
+            const bottom = Math.max(top, wrapper.height - 28);
+            const sides = { left: [], right: [] };
+            const spacing = 49;
+            const capacity = Math.floor((bottom - top) / spacing) + 1;
+            for (const marker of mapMarkers) {
+                const target = visible && mapMarkerTarget(marker);
+                if (!target) {
+                    marker.hidden = true;
+                    continue;
+                }
+                const badge = marker.dataset.target === 'home' ? document.getElementById('my-home-badge')
+                    : target.querySelector('.building-badge');
+                const rect = (badge || target).getBoundingClientRect();
+                const x = rect.left - wrapper.left + rect.width / 2;
+                const y = rect.top - wrapper.top + rect.height / 2;
+                const edge = Math.min(65, Math.max(32, rect.width / 2 + 5));
+                marker.hidden = x >= edge && x <= wrapper.width - edge && y >= hudBottom + 18 && y <= bottom;
+                badge?.classList.toggle('map-label-offscreen', !marker.hidden);
+                if (!marker.hidden) sides[x < centerX ? 'left' : 'right'].push({ marker, x, y });
             }
-            const targetRect = target.getBoundingClientRect();
-            const targetX = (targetRect.left + targetRect.right) / 2;
-            const targetY = (targetRect.top + targetRect.bottom) / 2;
-            const inside = targetX >= wrapperRect.left + 55 && targetX <= wrapperRect.right - 55 &&
-                targetY >= wrapperRect.top + 55 && targetY <= wrapperRect.bottom - 55;
-            if (inside) {
-                indicator.classList.remove('show');
-                return;
+
+            for (const side of ['left', 'right']) {
+                const row = sides[side];
+                const other = sides[side === 'left' ? 'right' : 'left'];
+                if (row.length > capacity && other.length < capacity) {
+                    row.sort((a, b) => Math.abs(a.x - centerX) - Math.abs(b.x - centerX));
+                    other.push(...row.splice(0, Math.min(row.length - capacity, capacity - other.length)));
+                }
             }
-            const x = Math.max(wrapperRect.left + 68, Math.min(targetX, wrapperRect.right - 68));
-            const y = Math.max(wrapperRect.top + 68, Math.min(targetY, wrapperRect.bottom - 68));
-            indicator.style.left = `${x - wrapperRect.left}px`;
-            indicator.style.top = `${y - wrapperRect.top}px`;
-            if (showDistance) {
-                const distanceMeters = Math.hypot(targetX - wrapperCenterX, targetY - wrapperCenterY) /
-                    (mapScale || 1) * MAP_METERS_PER_PIXEL;
-                const distanceLabel = distanceMeters < 1000
-                    ? `${Math.round(distanceMeters)} м`
-                    : `${(distanceMeters / 1000).toFixed(1).replace('.', ',')} км`;
-                indicator.querySelector('#time-tower-indicator-distance').textContent = distanceLabel;
-                indicator.title = `Часы времени — ${distanceLabel}`;
-                indicator.setAttribute('aria-label', `Перейти к часам времени. Расстояние: ${distanceLabel}`);
+            for (const [side, row] of Object.entries(sides)) {
+                row.sort((a, b) => a.y - b.y);
+                const step = Math.min(spacing, (bottom - top) / Math.max(1, row.length - 1));
+                let nextY = top;
+                row.forEach(({ marker, y }, index) => {
+                    const lastY = bottom - (row.length - index - 1) * step;
+                    const markerY = Math.max(nextY, Math.min(y, lastY));
+                    marker.dataset.side = side;
+                    marker.style.top = `${markerY}px`;
+                    nextY = markerY + step;
+                });
             }
-            indicator.classList.add('show');
         }
         function mapCenterFor(element, verticalAnchor = .5) {
             if (mapScale === null) updateTransform();
@@ -1800,7 +1868,7 @@
                 document.getElementById('dev-coord-box')?.classList.remove('collapsed');
             }
             updateDevSummary();
-            updateOwnHomeIndicator();
+            updateMapIndicators();
             refreshMapFog();
         };
         window.activeDragEl = null;
@@ -2146,7 +2214,7 @@
                         tower.style.top = `${top}%`;
                         tower.style.zIndex = String(Math.round(top * 10));
                         tower.classList.add('positioned');
-                        updateOwnHomeIndicator();
+                        updateMapIndicators();
                         refreshMapFog();
                         return;
                     }
@@ -2180,7 +2248,7 @@
             tower.style.top = `${best.top}%`;
             tower.style.zIndex = String(Math.round(best.top * 10));
             tower.classList.add('positioned');
-            updateOwnHomeIndicator();
+            updateMapIndicators();
             refreshMapFog();
             try {
                 localStorage.setItem(storageKey, `${best.left},${best.top}`);
@@ -2257,7 +2325,7 @@
                 layer.appendChild(point);
             });
             layer.classList.add('active');
-            updateOwnHomeIndicator();
+            updateMapIndicators();
         }
 
         function renderOtherPlayerHomes(usersSnap) {

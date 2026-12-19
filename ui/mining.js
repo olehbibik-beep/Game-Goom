@@ -43,12 +43,11 @@ function render() {
     stamina.max = MAX_DAILY_MINE_SWINGS;
     stamina.value = state.energy;
     stamina.parentElement.toggleAttribute('data-empty', !state.energy || !state.dailyRemaining);
-    document.getElementById('mine-stamina-count').textContent = numbers.format(state.energy);
-    const dailyHint = state.dailyRemaining
-        ? `Осталось сегодня: ${numbers.format(state.dailyRemaining)} взмахов.`
-        : 'Суточный лимит исчерпан до полуночи.';
-    document.getElementById('mine-stamina-hint').textContent = state.energy
-        ? dailyHint : `Восстанови силы чтением в Зале Царства. ${dailyHint}`;
+    const staminaHint = [`Силы: ${numbers.format(state.energy)} / ${numbers.format(MAX_DAILY_MINE_SWINGS)}`];
+    if (!state.energy) staminaHint.push('Восстанови силы чтением в Зале Царства');
+    if (!state.dailyRemaining) staminaHint.push('Суточный лимит исчерпан до полуночи');
+    else if (state.dailyRemaining < state.energy) staminaHint.push(`Сегодня осталось ${numbers.format(state.dailyRemaining)} взмахов`);
+    document.getElementById('mine-stamina-hint').textContent = staminaHint.join('. ');
     strikeButton.disabled = !state.energy || !state.dailyRemaining;
     if (strikeButton.disabled) stopHolding();
     const insufficient = nextCost !== null && !testMode && save.sandCount < nextCost;
@@ -71,12 +70,13 @@ function movePickaxe(striking) {
     if (reducedMotion.matches) return;
     const to = getComputedStyle(pickaxe).transform;
     const motion = striking
-        ? [{ transform: from }, { transform: 'rotate(41deg)', offset: .24 }, { transform: to }]
-        : [{ transform: from }, { transform: to }];
-    return pickaxe.animate(motion, {
-        duration: striking ? 195 : 170,
-        easing: 'cubic-bezier(.24,.62,.48,1)'
-    }).finished;
+        ? [
+            { transform: from, easing: 'cubic-bezier(.22,.58,.42,1)' },
+            { transform: 'rotate(52deg)', offset: .42, easing: 'cubic-bezier(.58,.04,.96,.58)' },
+            { transform: to }
+        ]
+        : [{ transform: from, easing: 'cubic-bezier(.24,.62,.48,1)' }, { transform: to }];
+    return pickaxe.animate(motion, { duration: striking ? 270 : 170 }).finished;
 }
 
 function showFeedback(text, hit = false) {

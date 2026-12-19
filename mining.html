@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Veyra · Шахта</title>
     <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/mining.css?v=veyra-stamina-1">
+    <link rel="stylesheet" href="ui/mining.css?v=veyra-lantern-1">
 </head>
 <body class="ui-shell ui-frame ui-mine">
     <main id="game-frame">
@@ -31,14 +31,18 @@
                     <div class="ui-xp-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
                 </div>
             </div>
+            <div class="top-secondary-menu">
+                <div class="epoch-sand-counter mine-balance ui-hover-hint" tabindex="0" aria-describedby="sand-hint">
+                    <span class="ui-icon" aria-hidden="true">hourglass_full</span><strong id="mine-sand">0</strong>
+                    <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени</span>
+                </div>
+                <div class="mine-stamina ui-hover-hint" tabindex="0" aria-describedby="mine-stamina-hint">
+                    <span class="mine-stamina-icon" aria-hidden="true"></span>
+                    <progress id="mine-stamina" max="1200" value="1200" aria-label="Силы"></progress>
+                    <span class="ui-hover-tip" id="mine-stamina-hint" role="tooltip"></span>
+                </div>
+            </div>
         </header>
-
-        <div class="mine-stamina ui-hover-hint ui-hover-hint-up" tabindex="0" aria-describedby="mine-stamina-hint">
-            <label for="mine-stamina">Силы</label>
-            <progress id="mine-stamina" max="1200" value="1200"></progress>
-            <span id="mine-stamina-count">1200</span>
-            <span class="ui-hover-tip" id="mine-stamina-hint" role="tooltip"></span>
-        </div>
 
         <div class="mine-controls">
             <section class="mine-tool-kit ui-hover-hint ui-hover-hint-up" aria-label="Кирка" aria-describedby="mine-chance">
@@ -52,10 +56,6 @@
                 <span id="mine-chance" class="ui-hover-tip" role="tooltip">45% попаданий</span>
                 <p id="mine-upgrade-status" role="status"></p>
             </section>
-            <div class="mine-balance ui-hover-hint ui-hover-hint-up" tabindex="0" aria-describedby="sand-hint">
-                <span class="ui-icon" aria-hidden="true">hourglass_full</span><strong id="mine-sand">0</strong>
-                <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени</span>
-            </div>
             <a class="ui-icon-btn mine-back" href="index.html" aria-label="Вернуться в лагерь" title="В лагерь">
                 <span class="ui-icon" aria-hidden="true">arrow_back</span>
             </a>
@@ -63,6 +63,6 @@
 
         <div id="loading-screen" role="status">Загрузка…</div>
     </main>
-    <script type="module" src="ui/mining.js?v=veyra-stamina-1"></script>
+    <script type="module" src="ui/mining.js?v=veyra-lantern-1"></script>
 </body>
 </html>
