@@ -559,6 +559,18 @@
 }
 .clock-tower-banner h2 { margin: 0 0 7px; color: inherit; font-size: clamp(20px, 5vw, 25px); line-height: 1.15; }
 .clock-tower-banner button { flex: 0 0 44px; min-height: 44px; }
+.clock-tower-gate {
+    width: 22px;
+    height: 23px;
+    box-sizing: border-box;
+    border: 2px solid currentColor;
+    border-radius: 11px 11px 2px 2px;
+    background:
+        linear-gradient(currentColor, currentColor) center bottom / 2px 100% no-repeat,
+        linear-gradient(currentColor, currentColor) center 62% / 100% 2px no-repeat,
+        repeating-linear-gradient(90deg, transparent 0 4px, currentColor 4px 5px) center bottom / 100% 11px no-repeat;
+    pointer-events: none;
+}
 .clock-tower-winners {
     max-height: min(46dvh, 25rem);
     margin: 0;

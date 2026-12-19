@@ -21,35 +21,6 @@ function repeatingNoise(size) {
     };
 }
 
-function drawFogNotation(context, x, y, angle, formula) {
-    context.save();
-    context.translate(x, y);
-    context.rotate(angle);
-    context.strokeStyle = 'rgb(255 254 246 / 64%)';
-    context.fillStyle = 'rgb(255 254 246 / 75%)';
-    context.lineWidth = 1.15;
-    context.beginPath();
-    context.ellipse(0, 0, 31, 16, -.25, 0, 2 * Math.PI);
-    context.moveTo(15, 0);
-    context.arc(0, 0, 15, 0, 2 * Math.PI);
-    context.moveTo(-34, 0);
-    context.lineTo(42, 0);
-    context.moveTo(0, -26);
-    context.lineTo(0, 27);
-    context.moveTo(-23, 16);
-    context.lineTo(24, -23);
-    context.lineTo(47, -23);
-    context.stroke();
-    for (const [dotX, dotY] of [[-30, 0], [24, -23], [31, 4], [40, -8], [-12, 21]]) {
-        context.beginPath();
-        context.arc(dotX, dotY, 1.9, 0, 2 * Math.PI);
-        context.fill();
-    }
-    context.font = '13px Georgia, serif';
-    context.fillText(formula, 12, 34);
-    context.restore();
-}
-
 function fogTexture() {
     const tile = document.createElement('canvas');
     const size = 320;
@@ -71,9 +42,6 @@ function fogTexture() {
         }
     }
     context.putImageData(texture, 0, 0);
-    drawFogNotation(context, 70, 67, -.18, 's = rθ');
-    drawFogNotation(context, 225, 141, .12, 'T = 2π / ω');
-    drawFogNotation(context, 96, 246, -.12, 'r² = x² + y²');
     return tile;
 }
 

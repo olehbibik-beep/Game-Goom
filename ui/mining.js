@@ -2,7 +2,7 @@ import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../ga
 import {
     miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS
 } from '../game-progress.js?v=veyra-time-tower-1';
-import { gameAudio } from './game-audio.js?v=veyra-clock-1';
+import { gameAudio } from './game-audio.js?v=veyra-impact-1';
 import { renderXpProgress } from './xp-progress.js';
 
 const loading = document.getElementById('loading-screen');
@@ -115,7 +115,7 @@ async function animateAutomaticStrike(roll) {
         await movePickaxe(true, swingInterval);
         if (!document.hidden && miningStatus(save).level === level && mineReward(save, roll)) {
             flashSparks(level);
-            gameAudio.play('sand');
+            gameAudio.play('pickaxe');
         }
         await movePickaxe(false, swingInterval);
     } catch (error) {
@@ -178,7 +178,7 @@ async function strikeRock() {
             const reward = mineReward(save, roll, doubleRoll);
             if (reward) {
                 flashSparks(miningStatus(save).level);
-                gameAudio.play('sand');
+                gameAudio.play('pickaxe');
             }
             showFeedback(reward ? `+${reward}` : 'Промах', Boolean(reward));
         }

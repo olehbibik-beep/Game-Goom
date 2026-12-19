@@ -608,7 +608,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-time-tower-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-impact-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -829,9 +829,9 @@
     </div>
     <dialog id="time-tower-dialog" class="ui-native-dialog clock-tower-dialog" aria-labelledby="time-tower-menu-title">
         <header class="clock-tower-banner">
-            <h2 id="time-tower-menu-title" tabindex="-1" autofocus>Часы времени</h2>
+            <h2 id="time-tower-menu-title" tabindex="-1" autofocus>ЧАСЫ ВРЕМЕНИ</h2>
             <button id="time-tower-enter" type="button" class="ui-icon-btn ui-button-primary" aria-label="Войти во Врата" title="Войти во Врата">
-                <span class="ui-icon" aria-hidden="true">arrow_outward</span>
+                <span class="clock-tower-gate" aria-hidden="true"></span>
             </button>
         </header>
         <ul class="clock-tower-winners" id="time-tower-winners" aria-label="Игроки с золотыми и легендарными картами" hidden></ul>
@@ -939,7 +939,7 @@
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
-        import { createMapFog } from './ui/map-fog.js?v=veyra-time-tower-1';
+        import { createMapFog } from './ui/map-fog.js?v=veyra-impact-1';
         import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-time-tower-1';
         import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-library-1';
 

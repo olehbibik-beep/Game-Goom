@@ -106,6 +106,16 @@ const sounds = {
         noise(time, .26, 4200, 1300, .13, .02);
         noise(time + .07, .19, 6500, 3100, .08, .02);
     },
+    pickaxe: time => {
+        noise(time, .028, 4200, 2200, .36, .001);
+        noise(time, .10, 1250, 520, .24, .002);
+        tone(effects, time, 238, .072, .16, { to: 169, attack: .0015 });
+        const ring = 1 + (Math.random() - .5) * .10;
+        tone(effects, time, 1820 * ring, .11, .13, { attack: .001 });
+        tone(effects, time, 2910 * ring, .076, .075, { attack: .001 });
+        tone(effects, time, 4330 * ring, .045, .045, { attack: .001 });
+        noise(time + .026, .082, 1820, 700, .07, .005);
+    },
     reward: time => chime([72, 76, 81], time, .055, .075),
     clouds: time => noise(time, .74, 330, 1250, .19, .23),
     clock: time => clockTick(time, effects, true),
@@ -205,7 +215,7 @@ document.addEventListener('keydown', unlock, { capture: true });
 document.addEventListener('click', event => {
     if (!event.isTrusted || event.defaultPrevented || event.button !== 0) return;
     unlock();
-    if (event.target.closest('button:not(:disabled), a[href], [role="button"]')) playEffect('tap');
+    if (event.target.closest('button:not(:disabled):not([data-silent-tap]), a[href], [role="button"]')) playEffect('tap');
 }, { capture: true });
 document.addEventListener('contextmenu', event => {
     if (event.target.closest('.ui-shell') && !event.target.closest('input, textarea, select, [contenteditable]')) {
