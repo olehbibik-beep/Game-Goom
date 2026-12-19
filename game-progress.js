@@ -266,12 +266,11 @@ function isPlayerId(id) {
 
 export function normalizeSave(data) {
     const epochLevel = Math.max(1, nonNegativeInteger(data.epochLevel));
-    const eventCollection = Array.isArray(data.eventCollection) ? data.eventCollection : [];
+    const eventCollection = Array.isArray(data.eventCollection)
+        ? data.eventCollection.filter(card => card?.rarity !== 'common' && !String(card?.id).startsWith('common:')) : [];
     const discoveredPlayerIds = Array.isArray(data.discoveredPlayerIds)
         ? [...new Set(data.discoveredPlayerIds.filter(isPlayerId))] : [];
-    const commonEventYears = Array.isArray(data.commonEventYears)
-        ? [...new Set(data.commonEventYears.filter(isCommonEventYear))] : [];
-    const cardIds = new Set([...eventCollection.map(card => String(card?.id)), ...commonEventYears.map(commonCardId)]);
+    const cardIds = new Set(eventCollection.map(card => String(card?.id)));
     const unread = Array.isArray(data.unreadEventCardIds) ? data.unreadEventCardIds : [];
     const unreadEventCardIds = [...new Set([...unread, data.lastCollectedCard]
         .filter(id => id != null)
@@ -291,7 +290,7 @@ export function normalizeSave(data) {
         eventCollection,
         discoveredPlayerIds,
         peopleSearchUnlocked: data.peopleSearchUnlocked === true || discoveredPlayerIds.length > 0,
-        commonEventYears,
+        commonEventYears: [],
         unreadEventCardIds
     };
 }
@@ -333,11 +332,8 @@ export function discoverMapPlayer(data, id, options) {
     return patch ? { ...patch, discoveredPlayerIds: [id] } : null;
 }
 
+// Older cached archive pages still import this identifier.
 export const commonCardId = year => `common:${year}`;
-
-function isCommonEventYear(year) {
-    return Number.isSafeInteger(year) && year >= -4026 && year <= 2026 && year !== 0;
-}
 
 export function waterGarden(data, now) {
     if (data.gardenWaterUsed >= data.epochLevel) return null;
@@ -558,12 +554,6 @@ export function claimEvent(data, id) {
             rarity: event.rarity
         }];
         patch.unreadEventCardIds = [...new Set([...data.unreadEventCardIds, event.cardId])];
-        patch.lastCollectedCard = null;
-    }
-    const year = Number(event.cardId);
-    if (event.rarity === 'common' && isCommonEventYear(year) && !data.commonEventYears.includes(year)) {
-        patch.commonEventYears = [...data.commonEventYears, year];
-        patch.unreadEventCardIds = [...new Set([...data.unreadEventCardIds, commonCardId(year)])];
         patch.lastCollectedCard = null;
     }
     return patch;

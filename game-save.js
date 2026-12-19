@@ -6,7 +6,7 @@ import {
 import {
     avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave,
     nonNegativeInteger, normalizeSave, restoreMissingStarterSand, settleHomeTree
-} from './game-progress.js?v=veyra-level-rewards-1';
+} from './game-progress.js?v=veyra-date-card-1';
 import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-level-rewards-1';
 
 const firebaseConfig = {

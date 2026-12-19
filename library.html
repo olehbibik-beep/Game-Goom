@@ -43,7 +43,6 @@
                     <option value="legendary">Чудесные</option>
                     <option value="epic">Эпические</option>
                     <option value="rare">Редкие</option>
-                    <option value="common">Обычные</option>
                 </select>
             </label>
             <section class="library-grid" id="library-grid" aria-label="Карточки событий"></section>
@@ -61,8 +60,8 @@
     </dialog>
 
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-level-rewards-1';
-        import { commonCardId, markEventCardsSeen } from './game-progress.js?v=veyra-people-1';
+        import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-date-card-1';
+        import { markEventCardsSeen } from './game-progress.js?v=veyra-date-card-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import './ui/game-audio.js?v=veyra-clock-1';
@@ -77,7 +76,7 @@
         const detailRarity = document.getElementById('library-detail-rarity');
         const detailImage = document.getElementById('library-detail-image');
         const detailDescription = document.getElementById('library-detail-description');
-        const rarityLabels = { legendary: 'Чудесная', epic: 'Эпическая', rare: 'Редкая', common: 'Обычная' };
+        const rarityLabels = { legendary: 'Чудесная', epic: 'Эпическая', rare: 'Редкая' };
         const rarityOrder = Object.keys(rarityLabels);
         let entries = [];
         let unread = new Set();
@@ -99,9 +98,6 @@
                 const rarity = Object.hasOwn(rarityLabels, card?.rarity) ? card.rarity : 'rare';
                 return { year, id: String(year), rarity, card };
             });
-            entries.push(...gameData.commonEventYears.map(year => ({
-                year, id: commonCardId(year), rarity: 'common', card: {}
-            })));
             entries.sort((a, b) => Number(Boolean(b.card)) - Number(Boolean(a.card)) ||
                 rarityOrder.indexOf(a.rarity) - rarityOrder.indexOf(b.rarity) ||
                 Number(unread.has(b.id)) - Number(unread.has(a.id)) || a.year - b.year);
@@ -161,7 +157,7 @@
             const description = card.description || (card.title !== label ? card.title : '') || '';
             detailDescription.textContent = description;
             detailDescription.hidden = !description;
-            const art = card.image || (rarity === 'common' ? '' : `${Math.abs(year)}.png`);
+            const art = card.image || `${Math.abs(year)}.png`;
             detailImage.hidden = !/^[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(art) || art === 'gear.png';
             if (detailImage.hidden) detailImage.removeAttribute('src');
             else detailImage.src = art;

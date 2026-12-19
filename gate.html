@@ -130,7 +130,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-profile-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-date-card-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -243,18 +243,18 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-level-rewards-1';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-date-card-1';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
-        } from './game-progress.js?v=veyra-people-1';
+        } from './game-progress.js?v=veyra-date-card-1';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
-        import { cardBacks } from './ui/card-art.js?v=veyra-1';
+        import { cardBacks, commonDateCardArt } from './ui/card-art.js?v=veyra-date-card-1';
         import { dissolveCardBack } from './ui/card-dissolve.js?v=veyra-clock-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
 
-        Object.values(cardBacks).forEach(source => { new Image().src = source; });
+        [...Object.values(cardBacks), commonDateCardArt].forEach(source => { new Image().src = source; });
 
 
         let spinCount = 1;
@@ -606,15 +606,17 @@
         }
 
         function renderEventArtwork(event, image, fallback) {
-            const hasImage = Boolean(event.img && event.img !== 'gear.png');
+            const source = (event.rarity || 'common') === 'common' ? commonDateCardArt : event.img;
+            const hasImage = Boolean(source && source !== 'gear.png');
             image.hidden = !hasImage;
             fallback.hidden = hasImage;
             if (hasImage) {
                 image.onerror = () => {
                     image.hidden = true;
                     fallback.hidden = false;
+                    image.closest('.uses-date-face')?.classList.remove('uses-date-face');
                 };
-                image.src = event.img;
+                image.src = source;
             }
         }
 
@@ -623,7 +625,7 @@
             const art = { '-1913': '1913do.png', '-3791': '3791.png', '-2490': '2490.png', 7: '7.png' };
             const title = rarity === 'legendary' ? 'Эпоха Хранителя'
                 : year < 0 ? Math.abs(year) + ' год до н.э.' : year + ' год н.э.';
-            const image = minigame ? 'stro_2.png' : art[year] || 'gear.png';
+            const image = rarity === 'common' ? commonDateCardArt : minigame ? 'stro_2.png' : art[year] || 'gear.png';
             return {
                 id: crypto.randomUUID(),
                 cardId: String(year),
@@ -659,6 +661,7 @@
                 card.className = 'gate-card gate-result-card';
                 card.classList.toggle('is-face-down', Boolean(pageReveal));
                 card.dataset.rarity = result.rarity || 'common';
+                card.classList.toggle('uses-date-face', card.dataset.rarity === 'common');
                 card.setAttribute('aria-controls', 'event-preview');
                 const [rarity, symbol] = rarityLabels[result.rarity] || rarityLabels.common;
                 const cover = document.createElement('span');

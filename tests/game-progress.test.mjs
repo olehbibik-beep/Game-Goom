@@ -536,20 +536,24 @@ test('epic and miraculous cards join the archive after the whole Gate reward is 
     const completed = recordMinigameScore(pending, '-1034', 'tower', 5);
     const reward = claimGateBatch({ ...pending, ...completed }, '42');
     assert.deepEqual(reward.eventCollection.map(({ id, rarity }) => [id, rarity]), [['-1034', 'epic'], ['7777', 'legendary']]);
-    assert.deepEqual(reward.unreadEventCardIds, ['common:42', '-1034', '7777']);
+    assert.deepEqual(reward.unreadEventCardIds, ['-1034', '7777']);
 });
 
-test('a common date is stored once and coexists with a rare event from the same year', () => {
+test('a random date awards XP and leaves the archive and unread events alone', () => {
     const data = normalizeSave({
-        eventCollection: [{ id: '-1913', rarity: 'rare' }], unreadEventCardIds: ['-1913'],
+        eventCollection: [{ id: '-1913', rarity: 'rare' }, { id: '601', rarity: 'common' }],
+        commonEventYears: [-1913, 601], unreadEventCardIds: ['-1913', 'common:-1913', '601'],
         pendingEventObj: { id: 'plain-date', rarity: 'common', cardId: '-1913' }, pendingPoints: 10
     });
+    assert.deepEqual(data.eventCollection, [{ id: '-1913', rarity: 'rare' }]);
+    assert.deepEqual(data.unreadEventCardIds, ['-1913']);
+    assert.deepEqual(data.commonEventYears, []);
     const result = claimEvent(data, 'plain-date');
-    assert.deepEqual(result.commonEventYears, [-1913]);
-    const updated = normalizeSave({ ...data, ...result });
-    assert.deepEqual(updated.unreadEventCardIds, ['-1913', 'common:-1913']);
-    assert.deepEqual(markEventCardsSeen(updated, ['common:-1913']), { unreadEventCardIds: ['-1913'] });
-    assert.equal(claimEvent({ ...updated, pendingEventObj: data.pendingEventObj, pendingPoints: 10 }, 'plain-date').commonEventYears, undefined);
+    assert.equal(result.currentXP, 10);
+    assert.equal(result.pendingEventObj, null);
+    assert.equal(result.eventCollection, undefined);
+    assert.equal(result.commonEventYears, undefined);
+    assert.equal(result.unreadEventCardIds, undefined);
 });
 
 test('legacy saves infer the minigame and fill missing gameplay data', () => {
