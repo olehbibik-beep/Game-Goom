@@ -15,6 +15,12 @@ const LEGACY_KINGDOM_READING_MS = 45 * 60 * 1000;
 export const KINGDOM_READING_MS = 10 * 60 * 1000;
 export const KINGDOM_MEETING_MS = 105 * 60 * 1000;
 const MAX_EXPLORATION_LEVEL = 10;
+const MAX_EPOCH_REWARD_LEVEL = 200;
+const epochRewardRanges = Array.from({ length: MAX_EPOCH_REWARD_LEVEL / 10 + 1 }, (_, index) => ({
+    firstLevel: Math.max(1, index * 10),
+    lastLevel: Math.min(MAX_EPOCH_REWARD_LEVEL, index * 10 + 9),
+    sand: index === 0 ? 50 : index * 100
+}));
 const HOME_TREE_REPLANT_LEVEL = 10;
 const HOME_TREE_SAND_PER_LEVEL = 10;
 const HOME_TREE_UPGRADE_PER_LEVEL = 100;
@@ -237,6 +243,26 @@ export function unlockPeopleSearch(data, { free = false } = {}) {
     return {
         peopleSearchUnlocked: true,
         ...(free ? {} : { sandCount: data.sandCount - BALLOON_SEARCH_COST })
+    };
+}
+
+export function epochLevelRewards(data) {
+    const level = Math.max(1, nonNegativeInteger(data.epochLevel));
+    const claimed = new Set(Array.isArray(data.claimedEpochRewards) ? data.claimedEpochRewards : []);
+    return epochRewardRanges.map(range => ({
+        ...range,
+        claimed: claimed.has(range.lastLevel),
+        available: level >= range.lastLevel && !claimed.has(range.lastLevel)
+    }));
+}
+
+export function claimEpochReward(data, lastLevel) {
+    const rewards = epochLevelRewards(data);
+    const reward = rewards.find(range => range.lastLevel === lastLevel && range.available);
+    if (!reward) return null;
+    return {
+        sandCount: nonNegativeInteger(data.sandCount) + reward.sand,
+        claimedEpochRewards: rewards.filter(range => range.claimed || range === reward).map(range => range.lastLevel)
     };
 }
 

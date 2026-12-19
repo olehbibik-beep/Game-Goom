@@ -58,6 +58,15 @@
         /* ИНТЕРАКТИВНАЯ КАРТА */
         .map-wrapper { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; overflow: hidden; touch-action: none; cursor: grab; background: #789a3f url('tree3.png') repeat; background-size: auto; }
         .map-wrapper:active { cursor: grabbing; }
+        #map-events-button {
+            position: absolute;
+            right: 8px;
+            z-index: 46;
+            border-radius: 12px;
+            background: var(--ui-glass);
+            box-shadow: var(--ui-shadow);
+        }
+        #map-events-button .notification-dot { position: absolute; top: 8px; right: 8px; }
         #ground-dots-layer { position: absolute; top: 0; left: 0; z-index: 0; width: 2048px; height: 2048px; pointer-events: none; }
         .map-container { position: absolute; width: 2048px; height: 2048px; top: 50%; left: 50%; margin-top: -1024px; margin-left: -1024px; background-color: transparent; background-image: none; background-repeat: no-repeat; background-size: auto; background-position: center; transform-origin: center center; transition: background-image 0s; }
         #extended-world-container { position: absolute; width: 4096px; height: 4096px; top: 50%; left: 50%; margin-top: -2048px; margin-left: -2048px; transform-origin: center center; pointer-events: none; z-index: 0; }
@@ -408,14 +417,12 @@
             top: calc(100% - var(--home-ground-y) + var(--home-balloon-top));
         }
         #balloon-dialog { padding: 0; }
-        #balloon-status { margin: 0; color: var(--ui-accent); font-weight: 800; }
         #balloon-search-actions {
             display: flex;
             align-items: center;
-            gap: 16px;
-            margin-top: 20px;
+            width: max-content;
+            gap: 12px;
         }
-        #balloon-search-actions[hidden], #balloon-search-price[hidden] { display: none; }
         .balloon-binoculars {
             position: relative;
             display: flex;
@@ -453,12 +460,29 @@
             transform: skewX(-11deg);
         }
         .balloon-binoculars span:last-child::before { transform: skewX(11deg); }
-        .balloon-search-caption { display: grid; gap: 5px; }
-        #balloon-search-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 13px; }
-        #balloon-search-note, #balloon-search-price { font-size: .85rem; color: var(--ui-muted); }
+        #balloon-search-note { font-size: .85rem; color: var(--ui-muted); }
         #balloon-search-actions .ui-hover-tip, #home-tree-actions .ui-hover-tip { left: 0; transform: none; }
         #balloon-search-note { margin: 10px 0 0; }
         #balloon-search-note:empty { display: none; }
+        .epoch-event-section h3 { margin: 0 0 10px; font-size: 14px; }
+        .epoch-event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        #epoch-events-dialog .epoch-event-card {
+            display: grid;
+            justify-items: center;
+            min-width: 0;
+            gap: 3px;
+            padding: 5px 3px;
+            border-radius: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+        #epoch-events-dialog .epoch-event-card.is-claimed {
+            background: #303438;
+            color: #fffef9;
+            --ui-icon-color: #fffef9;
+        }
+        .epoch-event-amount { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; --ui-icon-size: 11px; }
+        .epoch-event-error { margin: 10px 0 0; color: var(--ui-danger); font-size: 13px; }
+        .epoch-event-error:empty { display: none; }
         #kingdom-dialog { padding: 0; }
         .kingdom-activity {
             display: grid;
@@ -681,6 +705,9 @@
                 <span class="ui-icon" aria-hidden="true">stacks</span><span>МПСО</span>
             </button>
         </nav>
+        <button type="button" class="ui-icon-btn" id="map-events-button" aria-label="События" aria-haspopup="dialog" aria-controls="epoch-events-dialog" title="События" hidden>
+            <span class="ui-icon" aria-hidden="true">redeem</span><span class="notification-dot active" aria-hidden="true" hidden></span>
+        </button>
         <div id="player-home-panel" role="status" aria-live="polite">
             <span class="player-home-panel-level" id="player-home-panel-level"></span>
             <span class="player-home-panel-divider" aria-hidden="true">|</span>
@@ -809,18 +836,26 @@
             <h2 id="balloon-title" tabindex="-1" autofocus>Воздушный шар</h2>
         </header>
         <div class="ui-native-content">
-            <p id="balloon-status"></p>
-            <div id="balloon-search-actions" class="ui-hover-hint ui-hover-hint-up" aria-describedby="balloon-search-hint" hidden>
-                <button type="button" class="ui-icon-btn ui-resource-action" id="balloon-search" aria-label="Поиск людей" aria-describedby="balloon-search-hint">
+            <div id="balloon-search-actions" class="ui-hover-hint ui-hover-hint-up" aria-describedby="balloon-search-hint">
+                <button type="button" class="ui-icon-btn ui-resource-action" id="balloon-search" aria-label="Найти игроков" aria-describedby="balloon-search-hint" disabled>
                     <span class="balloon-binoculars" aria-hidden="true"><span></span><span></span></span>
                 </button>
-                <div class="balloon-search-caption">
-                    <strong>Поиск людей</strong>
-                    <span id="balloon-search-price"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="balloon-search-cost"></span></span>
-                </div>
+                <strong>Найти игроков</strong>
                 <span id="balloon-search-hint" class="ui-hover-tip" role="tooltip" hidden></span>
             </div>
             <p id="balloon-search-note" role="status"></p>
+        </div>
+    </dialog>
+    <dialog id="epoch-events-dialog" class="ui-native-dialog" aria-labelledby="epoch-events-title">
+        <header class="ui-dialog-heading">
+            <h2 id="epoch-events-title" tabindex="-1" autofocus>События</h2>
+        </header>
+        <div class="ui-native-content">
+            <section class="epoch-event-section" aria-labelledby="epoch-event-levels-title">
+                <h3 id="epoch-event-levels-title">Награды за уровни</h3>
+                <div class="epoch-event-grid"></div>
+            </section>
+            <p class="epoch-event-error" role="alert"></p>
         </div>
     </dialog>
     <dialog id="kingdom-dialog" class="ui-native-dialog" aria-labelledby="kingdom-title">
@@ -866,10 +901,10 @@
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
         import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-shell-1';
         import {
-            avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, collectHarvest, harvestRate,
+            avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, claimEpochReward, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
             plantNextHomeTree, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
-        } from './game-progress.js?v=veyra-auto-swing-1';
+        } from './game-progress.js?v=veyra-events-1';
         import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
@@ -877,6 +912,7 @@
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-auto-swing-1';
         import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-hall-1';
+        import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-events-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -915,10 +951,19 @@
         const homeTreeNewSeed = document.getElementById('home-tree-new-seed');
         let plantingSelected = false;
         const balloonDialog = document.getElementById('balloon-dialog');
-        const balloonStatus = document.getElementById('balloon-status');
         const balloonSearch = document.getElementById('balloon-search');
         const balloonSearchNote = document.getElementById('balloon-search-note');
-        document.getElementById('balloon-search-cost').textContent = BALLOON_SEARCH_COST;
+        const mapEventsButton = document.getElementById('map-events-button');
+        const renderEpochEvents = mountEpochEvents(mapEventsButton, document.getElementById('epoch-events-dialog'), {
+            getSave: () => window.gameData,
+            canOpen: () => userDocRef && !hasMovedMap && !isLeavingMap,
+            claim: async level => {
+                const result = await updateGameSave(userDocRef, data => claimEpochReward(data, level));
+                window.gameData = result.data;
+                updateUI();
+                if (result.changed) gameAudio.play('reward');
+            }
+        });
         dismissOnBackdrop(homeTreeDialog);
         dismissOnBackdrop(balloonDialog);
         let homeTreePlot;
@@ -1757,8 +1802,11 @@
             const visible = !isLeavingMap && !document.body.matches('.dev-mode, .housing-select-mode');
             const centerX = wrapper.width / 2;
             const hudBottom = mapHud.getBoundingClientRect().bottom - wrapper.top;
-            const top = Math.min(wrapper.height / 2, Math.max(28, hudBottom + 28));
-            const bottom = Math.max(top, wrapper.height - 28);
+            mapEventsButton.hidden = !visible || !userDocRef;
+            mapEventsButton.style.top = `${hudBottom + 9}px`;
+            const mapControlsTop = mapEventsButton.hidden ? 28 : 77;
+            const bottom = Math.max(28, wrapper.height - 28);
+            const top = Math.min(bottom, Math.max(28, hudBottom + mapControlsTop));
             const sides = { left: [], right: [] };
             const spacing = 49;
             const capacity = Math.floor((bottom - top) / spacing) + 1;
@@ -2131,7 +2179,7 @@
             }
             lock.hidden = Boolean(level);
             balloon.classList.toggle('is-locked', !level);
-            balloon.setAttribute('aria-label', level ? `Воздушный шар, уровень разведки ${level}`
+            balloon.setAttribute('aria-label', level ? 'Воздушный шар'
                 : `Воздушный шар, откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи`);
         }
 
@@ -2139,27 +2187,22 @@
             const { level } = mapExploration(window.gameData.epochLevel);
             const used = window.gameData.peopleSearchUnlocked;
             const hasSand = testMode || window.gameData.sandCount >= BALLOON_SEARCH_COST;
-            balloonStatus.textContent = level ? `Уровень разведки ${level}`
-                : `Откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи.`;
             const actions = document.getElementById('balloon-search-actions');
             const hint = document.getElementById('balloon-search-hint');
-            actions.hidden = !level && !used;
-            hint.textContent = used ? 'Поиск людей уже использован.'
-                : level && !hasSand ? 'Поиск людей. Недостаточно песчинок.' : '';
-            hint.hidden = !hint.textContent;
-            actions.tabIndex = hint.hidden ? -1 : 0;
-            document.getElementById('balloon-search-price').hidden = testMode || used;
-            let label = 'Поиск людей';
-            if (used) label += ', использовано';
-            else if (!testMode) label += ` за ${BALLOON_SEARCH_COST} песчинок`;
-            balloonSearch.setAttribute('aria-label', label);
-            balloonSearch.classList.toggle('is-used', used);
+            const action = testMode ? 'Найти игроков' : `Найти игроков за ${BALLOON_SEARCH_COST} песчинок`;
+            if (used) hint.textContent = 'Игроки уже открыты.';
+            else if (!level) hint.textContent = `Откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи.`;
+            else if (!hasSand) hint.textContent = `Нужно ${BALLOON_SEARCH_COST} песчинок.`;
+            else hint.textContent = action;
+            balloonSearch.setAttribute('aria-label', action);
             balloonSearch.disabled = used || !level || !hasSand || searchingForPeople;
+            hint.hidden = false;
+            actions.tabIndex = balloonSearch.disabled ? 0 : -1;
             if (used) balloonSearchNote.textContent = '';
         }
 
         balloonSearch.addEventListener('click', async () => {
-            if (balloonSearch.disabled || !userDocRef) return;
+            if (!balloonDialog.open || balloonSearch.disabled || !userDocRef) return;
             searchingForPeople = true;
             balloonSearchNote.textContent = '';
             renderBalloonDialog();
@@ -2970,6 +3013,7 @@
             renderHomeTree();
             renderHomeBalloon(ownBalloon, window.gameData.epochLevel);
             if (balloonDialog.open) renderBalloonDialog();
+            renderEpochEvents();
             renderXpProgress(window.gameData);
             updateBuildingBadges();
             refreshMapFog();

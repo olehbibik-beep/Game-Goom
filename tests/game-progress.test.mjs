@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
+    advanceGateBatch, availableGateSpinCounts, claimEpochReward, claimEvent, claimGateBatch, collectHarvest, epochLevelRewards,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
     KINGDOM_MEETING_MS, KINGDOM_READING_MS, claimOnlineMineIncome, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
@@ -76,6 +76,23 @@ test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
     assert.deepEqual(mineSand(save, .449, .05), { sandCount: 1 });
     assert.equal(mineSand(save, .45), null);
     assert.equal(mineSand(save, NaN), null);
+});
+
+test('epoch rewards unlock at the end of their range and can each be claimed once', () => {
+    const initial = { epochLevel: 8, sandCount: 150 };
+    assert.equal(claimEpochReward(initial, 9), null);
+    const progressed = { ...initial, epochLevel: 29 };
+    assert.deepEqual(epochLevelRewards(progressed).slice(0, 4).map(({ firstLevel, lastLevel, sand, available }) =>
+        [firstLevel, lastLevel, sand, available]), [
+        [1, 9, 50, true], [10, 19, 100, true], [20, 29, 200, true], [30, 39, 300, false]
+    ]);
+    assert.deepEqual(claimEpochReward(progressed, 19), { sandCount: 250, claimedEpochRewards: [19] });
+    const after = { ...progressed, ...claimEpochReward(progressed, 19) };
+    assert.equal(claimEpochReward(after, 19), null);
+    assert.deepEqual(claimEpochReward(after, 9), { sandCount: 300, claimedEpochRewards: [9, 19] });
+    assert.equal(claimEpochReward({ ...after, epochLevel: 199 }, 200), null);
+    assert.deepEqual(claimEpochReward({ ...after, epochLevel: 200 }, 200), { sandCount: 2250, claimedEpochRewards: [19, 200] });
+    assert.equal(claimEpochReward({ ...after, epochLevel: 201 }, 201), null);
 });
 
 test('pickaxe prices double, each upgrade improves accuracy, and the next level can only be purchased once', () => {
