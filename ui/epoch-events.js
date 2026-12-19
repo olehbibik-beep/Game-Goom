@@ -1,24 +1,40 @@
-import { epochLevelRewards } from '../game-progress.js?v=veyra-events-1';
+import { epochLevelRewards } from '../game-progress.js?v=veyra-profile-1';
 import { dismissOnBackdrop } from './dialog-dismiss.js?v=veyra-dialogs-1';
 
 const sandFormat = new Intl.NumberFormat('ru');
 
 export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
-    const grid = dialog.querySelector('.epoch-event-grid');
+    const list = dialog.querySelector('.epoch-event-list');
+    const scrollport = dialog.querySelector('.epoch-event-scrollport');
+    const thumb = dialog.querySelector('.epoch-event-thumb');
     const heading = dialog.querySelector('h2');
     const errorText = dialog.querySelector('.epoch-event-error');
     const indicator = button.querySelector('.notification-dot');
     let claiming = false;
     dismissOnBackdrop(dialog);
 
+    function renderScrollThumb() {
+        const { clientHeight, scrollHeight, scrollTop } = scrollport;
+        const scrollRange = scrollHeight - clientHeight;
+        thumb.hidden = !clientHeight || scrollRange <= 0;
+        if (thumb.hidden) return;
+        const height = Math.max(16, clientHeight ** 2 / scrollHeight);
+        thumb.style.height = `${height}px`;
+        thumb.style.transform = `translateY(${scrollTop / scrollRange * (clientHeight - height)}px)`;
+    }
+
+    scrollport.addEventListener('scroll', renderScrollThumb, { passive: true });
+    new ResizeObserver(renderScrollThumb).observe(scrollport);
+
     function render() {
         const rewards = epochLevelRewards(getSave());
         const available = rewards.some(reward => reward.available);
         indicator.hidden = !available;
-        button.setAttribute('aria-label', available ? 'События, доступна награда' : 'События');
+        button.setAttribute('aria-label', available ? 'Награды за уровень, доступна награда' : 'Награды за уровень');
         if (!dialog.open) return;
 
-        grid.replaceChildren(...rewards.map(reward => {
+        list.replaceChildren(...rewards.map(reward => {
+            const item = document.createElement('li');
             const card = document.createElement('button');
             const levels = reward.firstLevel === reward.lastLevel ? String(reward.lastLevel)
                 : `${reward.firstLevel}–${reward.lastLevel}`;
@@ -41,8 +57,10 @@ export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
             symbol.textContent = 'hourglass_full';
             amount.append(symbol, sandFormat.format(reward.sand));
             card.append(label, amount);
-            return card;
+            item.append(card);
+            return item;
         }));
+        renderScrollThumb();
     }
 
     button.addEventListener('click', () => {
@@ -52,12 +70,12 @@ export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
         render();
     });
 
-    grid.addEventListener('click', async event => {
+    list.addEventListener('click', async event => {
         const card = event.target.closest('button[data-reward-level]');
         if (!card || card.disabled || !dialog.open || claiming) return;
         claiming = true;
         errorText.textContent = '';
-        grid.querySelectorAll('button:enabled').forEach(button => { button.disabled = true; });
+        list.querySelectorAll('button:enabled').forEach(button => { button.disabled = true; });
         try {
             await claim(Number(card.dataset.rewardLevel));
         } catch (error) {
@@ -66,7 +84,7 @@ export function mountEpochEvents(button, dialog, { getSave, canOpen, claim }) {
         } finally {
             claiming = false;
             render();
-            if (dialog.open) (grid.querySelector('button:enabled') || heading).focus({ preventScroll: true });
+            if (dialog.open) (list.querySelector('button:enabled') || heading).focus({ preventScroll: true });
         }
     });
 

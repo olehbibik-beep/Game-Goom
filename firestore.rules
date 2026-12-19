@@ -59,6 +59,43 @@ service cloud.firestore {
             && data.targetXP is int && data.targetXP > 0));
     }
 
+    function validAvatar(value) {
+      return value in ['boy1.png', 'boy2.png', 'boy3.png', 'boy4.png', 'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png'];
+    }
+
+    function hasName(value) {
+      return value is string && value.size() > 0 && !value.matches('^[[:space:]]*$');
+    }
+
+    function validOwnerIdentityUpdate() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+      let oldName = before.get('userName', '');
+      let name = after.get('userName', '');
+      let city = after.get('cityName', '');
+      let nameChosen = before.get('userNameChosen', false) == true
+        || (hasName(oldName) && !oldName.matches('^Игрок_[0-9]{4}$'));
+      return !changed.hasAny(['avatar'])
+        && (!changed.hasAny(['userName', 'userNameChosen'])
+          || (!nameChosen && hasName(name) && name.size() <= 15
+            && (after.get('userNameChosen', false) == true
+              || (!hasName(oldName) && !changed.hasAny(['userNameChosen']) && name.matches('^Игрок_[0-9]{4}$')))))
+        && (!changed.hasAny(['cityName'])
+          || (!hasName(before.get('cityName', '')) && hasName(city) && city.size() <= 24));
+    }
+
+    function publicIdentityMatchesSave(uid) {
+      let save = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      let profile = request.resource.data;
+      let name = save.get('userName', '');
+      let city = save.get('cityName', '');
+      let avatar = save.get('avatar', '');
+      return profile.userName == (hasName(name) ? name : 'Игрок')
+        && profile.cityName == (hasName(city) ? city : '')
+        && profile.avatar == (validAvatar(avatar) ? avatar : 'boy1.png');
+    }
+
     function validPublicProfile() {
       let data = request.resource.data;
       let treeLevel = data.get('homeTreeLevel', 1);
@@ -66,7 +103,7 @@ service cloud.firestore {
       return data.keys().hasOnly(['userName', 'cityName', 'avatar', 'epochLevel', 'homeSlotId', 'lastActiveAt', 'homeTreeLevel', 'homeTreeReplanted'])
         && data.userName is string && data.userName.size() <= 15
         && data.cityName is string && data.cityName.size() <= 24
-        && data.avatar in ['boy1.png', 'boy2.png', 'boy3.png', 'boy4.png', 'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png']
+        && validAvatar(data.avatar)
         && data.epochLevel is int && data.epochLevel > 0
         && data.homeSlotId is int && data.homeSlotId >= 0
         && data.lastActiveAt is int && data.lastActiveAt >= 0
@@ -77,15 +114,15 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if (isOwner(uid) && canPlay()) || isAdmin();
       allow create: if isOwner(uid) && canPlay();
-      allow update: if (isOwner(uid) && canPlay())
+      allow update: if (isOwner(uid) && canPlay() && validOwnerIdentityUpdate())
         || (canModerate(uid) && !exists(moderationPath(uid)) && validPrize());
       allow delete: if isAdmin() && (isOwner(uid) || getAfter(moderationPath(uid)).data.status == 'removed');
     }
 
     match /publicPlayers/{uid} {
       allow read: if canPlay();
-      allow create: if validPublicProfile() && ((isOwner(uid) && canPlay()) || canRestoreProfile(uid));
-      allow update: if validPublicProfile() && ((isOwner(uid) && canPlay())
+      allow create: if validPublicProfile() && ((isOwner(uid) && canPlay() && publicIdentityMatchesSave(uid)) || canRestoreProfile(uid));
+      allow update: if validPublicProfile() && ((isOwner(uid) && canPlay() && publicIdentityMatchesSave(uid))
         || (canModerate(uid) && !exists(moderationPath(uid))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epochLevel'])
           && request.resource.data.epochLevel == getAfter(/databases/$(database)/documents/users/$(uid)).data.epochLevel)
@@ -104,7 +141,8 @@ service cloud.firestore {
     }
 
     match /adminTestSaves/{uid} {
-      allow get, create, update: if isOwner(uid) && isAdmin();
+      allow get, create: if isOwner(uid) && isAdmin();
+      allow update: if isOwner(uid) && isAdmin() && validOwnerIdentityUpdate();
     }
 
     match /world/map {

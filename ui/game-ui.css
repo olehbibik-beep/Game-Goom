@@ -392,7 +392,7 @@
     z-index: 31;
     display: grid;
     gap: 0;
-    width: min(calc(100% - 28px), 445px);
+    width: calc(100% - 24px);
     padding: 6px 11px 5px;
     transform: translateX(-50%);
     border-radius: 19px;

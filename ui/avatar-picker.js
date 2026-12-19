@@ -1,11 +1,13 @@
 import { AVATAR_IMAGES } from '../game-progress.js?v=milestones-3';
 
-export function renderAvatarPicker(container, { selected, images = AVATAR_IMAGES, onSelect }) {
+export function renderAvatarPicker(container, { selected, images = AVATAR_IMAGES, onSelect, describe }) {
     const options = images.map(file => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'ui-avatar-option';
-        const label = (file.startsWith('boy') ? 'Мальчик ' : 'Девочка ') + file.match(/\d+/)[0];
+        const name = (file.startsWith('boy') ? 'Мальчик ' : 'Девочка ') + file.match(/\d+/)[0];
+        const bonus = describe?.(file);
+        const label = bonus ? `${name}, ${bonus}` : name;
         button.setAttribute('aria-label', label);
         button.title = label;
 

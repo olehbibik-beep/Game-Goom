@@ -29,6 +29,9 @@
     letter-spacing: -.06em;
 }
 .ui-login #screen-create .auth-title { padding-inline: 23px; }
+.ui-login #character-form { overflow-y: auto; }
+.ui-login #character-form .ui-field { align-self: stretch; margin: 3px 0; text-align: left; }
+.ui-login .character-bonus { min-height: 18px; margin: 0; color: var(--ui-gold); font-size: 13px; font-weight: 750; }
 .ui-login .auth-subtitle { margin: 0 0 13px; color: var(--ui-muted); font-size: 13px; font-weight: 700; }
 .ui-login .btn {
     min-height: 46px;

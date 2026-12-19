@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    advanceGateBatch, availableGateSpinCounts, claimEpochReward, claimEvent, claimGateBatch, collectHarvest, epochLevelRewards,
+    advanceGateBatch, availableGateSpinCounts, characterStarterBonus, choosePlayerNames, claimEpochReward, claimEvent, claimGateBatch,
+    collectHarvest, createCharacterSave, epochLevelRewards, playerNameChoices,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
     KINGDOM_MEETING_MS, KINGDOM_READING_MS, claimOnlineMineIncome, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
@@ -93,6 +94,33 @@ test('epoch rewards unlock at the end of their range and can each be claimed onc
     assert.equal(claimEpochReward({ ...after, epochLevel: 199 }, 200), null);
     assert.deepEqual(claimEpochReward({ ...after, epochLevel: 200 }, 200), { sandCount: 2250, claimedEpochRewards: [19, 200] });
     assert.equal(claimEpochReward({ ...after, epochLevel: 201 }, 201), null);
+});
+
+test('each avatar pair starts with its selected bonus and the chosen name is locked', () => {
+    for (const prefix of ['boy', 'girl']) {
+        const starters = [1, 2, 3, 4].map(number => createCharacterSave(prefix + number + '.png', ' Мира '));
+        assert.deepEqual(starters.map(save => [save.sandCount, save.miningLevel, save.homeTree?.level]), [
+            [100, 1, undefined], [0, 2, undefined], [0, 1, 2], [0, 1, undefined]
+        ]);
+        assert.ok(starters.every(save => save.userName === 'Мира' && save.userNameChosen));
+        assert.equal(characterStarterBonus(prefix + '3.png'), 'Дерево 2-го уровня');
+        const planted = { ...starters[2], homeSlotId: 7 };
+        assert.deepEqual(settleHomeTree(planted, 1000).homeTree, { level: 2, paidThrough: 1000, payoutLevel: 2 });
+    }
+    assert.equal(createCharacterSave('boy1.png', ' '), null);
+    assert.equal(createCharacterSave('other.png', 'Мира'), null);
+});
+
+test('a player can name an unfilled legacy profile and city once without changing avatar', () => {
+    const initial = { userName: 'Игрок_1234', avatar: 'girl2.png' };
+    assert.deepEqual(playerNameChoices(initial), { name: true, city: true });
+    const patch = choosePlayerNames(initial, { userName: ' Мира ', cityName: ' Устье ', avatar: 'boy1.png' });
+    assert.deepEqual(patch, { userName: 'Мира', userNameChosen: true, cityName: 'Устье' });
+    const named = { ...initial, ...patch };
+    assert.equal(choosePlayerNames(named, { userName: 'Другое', cityName: 'Другой' }), null);
+    const created = createCharacterSave('boy4.png', 'Игрок_1234');
+    assert.deepEqual(choosePlayerNames(created, { userName: 'Другое', cityName: 'Устье' }), { cityName: 'Устье' });
+    assert.equal(playerNameChoices({ userName: 'Мира' }).name, false);
 });
 
 test('pickaxe prices double, each upgrade improves accuracy, and the next level can only be purchased once', () => {

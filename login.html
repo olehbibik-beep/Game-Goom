@@ -81,16 +81,14 @@
         }
         .gender-btn.selected { background-color: #1dc5b4; border-color: #1dc5b4; color: #fff; }
 
-        #btn-start-game { display: none; }
-        #btn-start-game.visible { display: flex; }
 
         /* DEV ПАНЕЛЬ */
         .btn-dev { background-color: #1c1d1e; color: #00ffcc; border: 1px solid #00ffcc; }
         .btn-danger { background-color: #1c1d1e; color: #ff0055; border: 1px solid #ff0055; margin-top: 10px; }
 
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
-    <link rel="stylesheet" href="ui/screens.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-profile-1">
+    <link rel="stylesheet" href="ui/screens.css?v=veyra-profile-1">
 </head>
 <body class="ui-shell ui-frame ui-login">
 
@@ -133,19 +131,20 @@
 
     <!-- ЭКРАН 4: СОЗДАНИЕ ПЕРСОНАЖА -->
     <div class="screen" id="screen-create">
-        <div class="auth-panel">
+        <form class="auth-panel" id="character-form">
             <button type="button" class="back-btn ui-icon-btn" onclick="logoutFromCreate()" aria-label="Ко входу"><span class="ui-icon" aria-hidden="true">arrow_back</span></button>
 
             <!-- Значки Марса и Венеры -->
             <h1 class="auth-title">Выбери персонажа</h1>
+            <label class="ui-field">Имя игрока<input id="character-name" name="characterName" type="text" maxlength="15" autocomplete="off" required></label>
             <div class="gender-toggle" aria-label="Варианты персонажа">
                 <button type="button" class="gender-btn selected" id="gender-boy" aria-label="Мальчик" aria-pressed="true" onclick="selectGender('boy')"><span class="ui-icon" aria-hidden="true">male</span></button>
                 <button type="button" class="gender-btn" id="gender-girl" aria-label="Девочка" aria-pressed="false" onclick="selectGender('girl')"><span class="ui-icon" aria-hidden="true">female</span></button>
             </div>
             <div class="ui-avatar-grid" id="avatar-row" role="group" aria-label="Аватары"></div>
-            
-            <button class="btn btn-primary" id="btn-start-game" onclick="finishCreation()">Начать приключение</button>
-        </div>
+            <p id="character-bonus" class="character-bonus" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary" id="btn-start-game" disabled>Начать приключение</button>
+        </form>
     </div>
 
     <!-- ЭКРАН 5: ПАНЕЛЬ РАЗРАБОТЧИКА -->
@@ -237,14 +236,18 @@
         selectAdminTest, syncPublicProfile, updateGameSave
     } from './game-save.js?v=veyra-shell-1';
     import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
-    import { AVATAR_IMAGES, newPlayerSave, resetMineProgress, resetPlayerLevels } from './game-progress.js?v=veyra-mine-controls-1';
-    import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
+    import { AVATAR_IMAGES, characterStarterBonus, createCharacterSave, resetMineProgress, resetPlayerLevels } from './game-progress.js?v=veyra-profile-1';
+    import { renderAvatarPicker } from './ui/avatar-picker.js?v=veyra-profile-1';
 
     let finalAvatarFile = null;
     let currentUserUid = null;
     let mapAdmin = false;
     const devTestMode = document.getElementById('dev-test-mode');
     const devResetLevels = document.getElementById('dev-reset-levels');
+    const characterForm = document.getElementById('character-form');
+    const characterName = document.getElementById('character-name');
+    const characterBonus = document.getElementById('character-bonus');
+    const startGame = document.getElementById('btn-start-game');
 
     function renderDevTestMode() {
         const enabled = adminTestSelected(currentUserUid);
@@ -314,8 +317,7 @@
             if (snapshot.exists()) {
                 window.location.replace('index.html');
             } else {
-                window.switchScreen('screen-create');
-                window.selectGender('boy');
+                openCharacterCreation();
             }
         } catch (error) {
             console.error('Ошибка чтения профиля:', error);
@@ -381,6 +383,22 @@
     };
 
     // --- 4. СОЗДАНИЕ ПЕРСОНАЖА (МГНОВЕННОЕ) ---
+    function openCharacterCreation() {
+        characterForm.inert = false;
+        startGame.textContent = 'Начать приключение';
+        characterForm.reset();
+        finalAvatarFile = null;
+        window.switchScreen('screen-create');
+        window.selectGender('boy');
+    }
+
+    function updateCharacterForm() {
+        characterBonus.textContent = characterStarterBonus(finalAvatarFile) || '';
+        startGame.disabled = !finalAvatarFile || !characterName.value.trim();
+    }
+
+    characterName.addEventListener('input', updateCharacterForm);
+
     window.selectGender = function(gender) {
         document.getElementById('gender-boy').classList.toggle('selected', gender === 'boy');
         document.getElementById('gender-girl').classList.toggle('selected', gender === 'girl');
@@ -390,21 +408,22 @@
         renderAvatarPicker(document.getElementById('avatar-row'), {
             selected: finalAvatarFile,
             images: AVATAR_IMAGES.filter(file => file.startsWith(gender)),
+            describe: characterStarterBonus,
             onSelect: file => {
                 finalAvatarFile = file;
-                document.getElementById('btn-start-game').classList.add('visible');
+                updateCharacterForm();
             }
         });
     };
 
-    window.finishCreation = async function() {
-        if (!finalAvatarFile || !currentUserUid) return;
-        
-        const btn = document.getElementById('btn-start-game');
-        btn.innerText = "Создание...";
-        btn.disabled = true;
-
-        const startData = newPlayerSave(finalAvatarFile);
+    characterForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (startGame.disabled || !currentUserUid) return;
+        const startData = createCharacterSave(finalAvatarFile, characterName.value);
+        if (!startData) return;
+        startGame.textContent = 'Создаём…';
+        startGame.disabled = true;
+        characterForm.inert = true;
 
         try {
             const reference = doc(db, 'users', currentUserUid);
@@ -414,11 +433,12 @@
             });
             window.location.replace('index.html');
         } catch (error) {
-            showNotice("Ошибка создания!");
-            btn.innerText = "Начать приключение";
-            btn.disabled = false;
+            void showNotice('Не удалось создать персонажа. Попробуй ещё раз.');
+            startGame.textContent = 'Начать приключение';
+            characterForm.inert = false;
+            updateCharacterForm();
         }
-    };
+    });
 
     // --- 5. ФУНКЦИИ DEV ПАНЕЛИ ---
     document.getElementById('open-player-admin').addEventListener('click', async () => {
@@ -487,8 +507,7 @@
                 batch.delete(doc(db, 'users', currentUserUid));
                 batch.delete(doc(db, 'publicPlayers', currentUserUid));
                 await batch.commit();
-                window.switchScreen('screen-create');
-                window.selectGender('boy'); 
+                openCharacterCreation();
             } catch (e) {
                 showNotice("Ошибка: " + e.message);
             }

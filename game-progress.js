@@ -33,6 +33,13 @@ export const AVATAR_IMAGES = Object.freeze([
     'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png'
 ]);
 
+const characterBonuses = [
+    { label: '+100 песчинок', progress: { sandCount: 100 } },
+    { label: 'Кирка 2-го уровня', progress: { miningLevel: 2 } },
+    { label: 'Дерево 2-го уровня', progress: { homeTree: { level: 2 } } },
+    { label: 'Без стартового бонуса', progress: {} }
+];
+
 export function avatarImage(value) {
     return AVATAR_IMAGES.includes(value) ? value : DEFAULT_AVATAR;
 }
@@ -50,6 +57,37 @@ export function newPlayerSave(avatar) {
         gardenWaterUsed: 0,
         lastHarvestTime: null
     };
+}
+
+export function characterStarterBonus(avatar) {
+    const index = AVATAR_IMAGES.indexOf(avatar);
+    return index < 0 ? null : characterBonuses[index % characterBonuses.length].label;
+}
+
+export function createCharacterSave(avatar, name) {
+    const index = AVATAR_IMAGES.indexOf(avatar);
+    const userName = String(name ?? '').trim().slice(0, 15);
+    if (index < 0 || !userName) return null;
+    const { progress } = characterBonuses[index % characterBonuses.length];
+    return { ...newPlayerSave(avatar), sandCount: 0, ...structuredClone(progress), userName, userNameChosen: true };
+}
+
+export function playerNameChoices(data) {
+    const name = String(data.userName || '').trim();
+    return {
+        name: data.userNameChosen !== true && (!name || /^Игрок_[0-9]{4}$/.test(name)),
+        city: !String(data.cityName || '').trim()
+    };
+}
+
+export function choosePlayerNames(data, { userName, cityName }) {
+    const editable = playerNameChoices(data);
+    const name = String(userName ?? '').trim().slice(0, 15);
+    const city = String(cityName ?? '').trim().slice(0, 24);
+    const patch = {};
+    if (editable.name && name) Object.assign(patch, { userName: name, userNameChosen: true });
+    if (editable.city && city) patch.cityName = city;
+    return Object.keys(patch).length ? patch : null;
 }
 
 export function nonNegativeInteger(value) {

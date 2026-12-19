@@ -60,7 +60,7 @@
         .map-wrapper:active { cursor: grabbing; }
         #map-events-button {
             position: absolute;
-            right: 8px;
+            left: 12px;
             z-index: 46;
             border-radius: 12px;
             background: var(--ui-glass);
@@ -173,6 +173,19 @@
         .notification-dot.active { display: flex; }
         #daily-rewards-button { position: relative; }
         #daily-rewards-button .notification-dot { position: absolute; top: 8px; right: 8px; pointer-events: none; }
+        .daily-calendar-icon {
+            position: relative;
+            display: inline-block;
+            width: 14px;
+            height: 12px;
+            flex: 0 0 auto;
+            border: 1.5px solid currentColor;
+            border-radius: 2px;
+            color: var(--ui-glyph);
+        }
+        .daily-calendar-icon::before, .daily-calendar-icon::after { content: ''; position: absolute; background: currentColor; }
+        .daily-calendar-icon::before { top: 3px; inset-inline: 0; height: 1.5px; }
+        .daily-calendar-icon::after { top: -3px; left: 2px; width: 1.5px; height: 4px; box-shadow: 5px 0 currentColor; }
 
         /* ОГОРОД, ЛОДКА И ПРОЧЕЕ */
         .grown-bush-container { position: absolute; top: 50.6%; left: 52.9%; width: 110px; height: 110px; transform: translate(-50%, -50%); z-index: 506; cursor: pointer; pointer-events: auto; display: none; }
@@ -464,14 +477,33 @@
         #balloon-search-actions .ui-hover-tip, #home-tree-actions .ui-hover-tip { left: 0; transform: none; }
         #balloon-search-note { margin: 10px 0 0; }
         #balloon-search-note:empty { display: none; }
-        .epoch-event-section h3 { margin: 0 0 10px; font-size: 14px; }
-        .epoch-event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        #epoch-events-dialog { padding: 0; }
+        .epoch-event-banner {
+            display: flex;
+            align-items: flex-end;
+            min-height: 92px;
+            padding: 14px 20px;
+            background: linear-gradient(0deg, #191815d6, transparent 90%), url('TN.png') center / cover no-repeat;
+        }
+        #epoch-events-title { margin: 0; color: #fffef9; font-size: 22px; text-shadow: 0 2px 6px #151310; }
+        .epoch-event-scroll { position: relative; }
+        .epoch-event-scrollport { max-height: min(52dvh, 360px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+        .epoch-event-scrollport::-webkit-scrollbar { display: none; }
+        .epoch-event-list { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+        .epoch-event-thumb {
+            position: absolute;
+            top: 0;
+            right: 3px;
+            width: 2px;
+            border-radius: 999px;
+            background: #46564b55;
+            pointer-events: none;
+        }
         #epoch-events-dialog .epoch-event-card {
-            display: grid;
-            justify-items: center;
-            min-width: 0;
-            gap: 3px;
-            padding: 5px 3px;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 5px 13px;
             border-radius: 10px;
             font-variant-numeric: tabular-nums;
         }
@@ -582,7 +614,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-profile-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -670,7 +702,7 @@
                 </div>
             </div>
             <div class="map-pin" id="pin-tent" role="button" tabindex="0" onclick="handleBuildingClick(event, 'tent')">
-                <span class="building-badge"><span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span><span class="notification-dot" data-daily-indicator aria-hidden="true"></span></span>
+                <span class="building-badge"><span class="daily-calendar-icon" aria-hidden="true"></span><span>Награды</span><span class="notification-dot" data-daily-indicator aria-hidden="true"></span></span>
             </div>
             <div class="map-pin" id="pin-garden" role="button" tabindex="0" onclick="handleBuildingClick(event, 'garden')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span></span></div>
             <div class="map-pin" id="pin-mine" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mine')">
@@ -699,13 +731,13 @@
                 <span class="ui-icon" aria-hidden="true">eco</span><span>Добыча песка</span>
             </button>
             <button type="button" class="map-target-indicator" data-target="pin-tent" hidden>
-                <span class="ui-icon" aria-hidden="true">redeem</span><span>Награды</span>
+                <span class="daily-calendar-icon" aria-hidden="true"></span><span>Награды</span>
             </button>
             <button type="button" class="map-target-indicator" data-target="pin-mpso" hidden>
                 <span class="ui-icon" aria-hidden="true">stacks</span><span>МПСО</span>
             </button>
         </nav>
-        <button type="button" class="ui-icon-btn" id="map-events-button" aria-label="События" aria-haspopup="dialog" aria-controls="epoch-events-dialog" title="События" hidden>
+        <button type="button" class="ui-icon-btn" id="map-events-button" aria-label="Награды за уровень" aria-haspopup="dialog" aria-controls="epoch-events-dialog" title="Награды за уровень" hidden>
             <span class="ui-icon" aria-hidden="true">redeem</span><span class="notification-dot active" aria-hidden="true" hidden></span>
         </button>
         <div id="player-home-panel" role="status" aria-live="polite">
@@ -714,7 +746,7 @@
             <span class="player-home-panel-city" id="player-home-panel-city"></span>
             <span class="player-home-panel-divider" aria-hidden="true">|</span>
             <span class="player-home-panel-status" id="player-home-panel-status"></span>
-            <button type="button" class="player-home-panel-action" id="player-home-edit" aria-label="Редактировать профиль города" title="Имя, город и аватар" onclick="window.editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
+            <button type="button" class="player-home-panel-action" id="player-home-edit" aria-label="Заполнить профиль" title="Имя и город" onclick="window.editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
         </div>
     </div>
 
@@ -744,7 +776,7 @@
                 <span class="ui-hover-tip" id="sand-hint" role="tooltip">Песчинки времени. Их можно тратить во Вратах.</span>
             </div>
             <button type="button" class="ui-icon-btn" id="daily-rewards-button" onclick="openDailyModal()" aria-label="Ежедневные награды" aria-haspopup="dialog" aria-controls="daily-overlay" title="Ежедневные награды">
-                <span class="ui-icon" aria-hidden="true">redeem</span>
+                <span class="daily-calendar-icon" aria-hidden="true"></span>
                 <span class="notification-dot" data-daily-indicator aria-hidden="true"></span>
             </button>
             <button type="button" class="ui-icon-btn event-card-shortcut" id="event-card-shortcut" onclick="goToLocation('library.html?cards=1')" aria-label="Карточки из Врат" title="Карточки из Врат">
@@ -781,7 +813,7 @@
                         <p>Город: <span id="settings-city">не указан</span></p>
                         <p>Уровень эпохи: <span id="settings-level">1</span></p>
                     </div>
-                    <button class="ui-icon-btn" type="button" aria-label="Редактировать профиль" title="Редактировать профиль" onclick="editUserName(event)"><span class="ui-icon" aria-hidden="true">edit</span></button>
+                    <button class="ui-icon-btn" type="button" aria-label="Профиль игрока" title="Профиль игрока" onclick="editUserName(event)"><span class="ui-icon" aria-hidden="true">account_circle</span></button>
                 </div>
                 <div class="ui-profile-actions">
                     <button type="button" class="ui-icon-btn" data-audio-channel="music" aria-label="Музыка" title="Музыка"><span class="ui-icon" aria-hidden="true">music_note</span></button>
@@ -796,7 +828,7 @@
     <div class="modal-overlay" id="daily-overlay">
         <div class="daily-modal" role="dialog" aria-modal="true" aria-labelledby="daily-title" tabindex="-1">
             <header class="ui-dialog-heading">
-                <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">redeem</span></span>
+                <span class="ui-dialog-symbol"><span class="daily-calendar-icon" aria-hidden="true"></span></span>
                 <h2 id="daily-title">Ежедневные награды</h2>
             </header>
             <div class="modal-body-padding">
@@ -847,14 +879,16 @@
         </div>
     </dialog>
     <dialog id="epoch-events-dialog" class="ui-native-dialog" aria-labelledby="epoch-events-title">
-        <header class="ui-dialog-heading">
-            <h2 id="epoch-events-title" tabindex="-1" autofocus>События</h2>
+        <header class="epoch-event-banner">
+            <h2 id="epoch-events-title" tabindex="-1" autofocus>Награды за уровень</h2>
         </header>
         <div class="ui-native-content">
-            <section class="epoch-event-section" aria-labelledby="epoch-event-levels-title">
-                <h3 id="epoch-event-levels-title">Награды за уровни</h3>
-                <div class="epoch-event-grid"></div>
-            </section>
+            <div class="epoch-event-scroll">
+                <div class="epoch-event-scrollport" tabindex="0" role="region" aria-label="Список наград">
+                    <ul class="epoch-event-list"></ul>
+                </div>
+                <span class="epoch-event-thumb" aria-hidden="true" hidden></span>
+            </div>
             <p class="epoch-event-error" role="alert"></p>
         </div>
     </dialog>
@@ -901,18 +935,17 @@
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
         import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-shell-1';
         import {
-            avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, claimEpochReward, collectHarvest, harvestRate,
+            avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, choosePlayerNames, claimEpochReward, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
-            plantNextHomeTree, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
-        } from './game-progress.js?v=veyra-events-1';
+            plantNextHomeTree, playerNameChoices, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
+        } from './game-progress.js?v=veyra-profile-1';
         import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
-        import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-auto-swing-1';
         import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-hall-1';
-        import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-events-1';
+        import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-profile-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -2998,6 +3031,8 @@
             }
             if (ownHomeImage && window.gameData.avatar) ownHomeImage.dataset.avatar = window.gameData.avatar;
             const ownProfilePanel = document.getElementById('player-home-panel');
+            const nameChoices = playerNameChoices(window.gameData);
+            document.getElementById('player-home-edit').hidden = !nameChoices.name && !nameChoices.city;
             if (ownProfilePanel?.classList.contains('own-profile')) {
                 document.getElementById('player-home-panel-level').textContent = String(Number(window.gameData.epochLevel) || 1);
                 document.getElementById('player-home-panel-city').textContent = String(window.gameData.cityName || '').trim() || 'Город не указан';
@@ -3029,20 +3064,17 @@
             panel.id = 'name-editor-panel';
             panel.className = 'ui-native-dialog';
             panel.setAttribute('aria-labelledby', 'profile-editor-title');
+            const choices = playerNameChoices(window.gameData);
             panel.innerHTML = `
                 <header class="ui-dialog-heading">
-                    <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">edit</span></span>
-                    <h2 id="profile-editor-title">Профиль города</h2>
+                    <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">account_circle</span></span>
+                    <h2 id="profile-editor-title" tabindex="-1" autofocus>Профиль игрока</h2>
                 </header>
                 <form class="ui-native-content">
-                    <label class="ui-field">Имя игрока<input id="name-editor-input" type="text" maxlength="15" required></label>
+                    <label class="ui-field">Имя игрока<input id="name-editor-input" type="text" maxlength="15"></label>
                     <label class="ui-field">Название города<input id="city-editor-input" type="text" maxlength="24"></label>
-                    <fieldset class="ui-avatar-field">
-                        <legend>Аватар</legend>
-                        <div class="ui-avatar-grid" id="avatar-editor-options"></div>
-                    </fieldset>
                     <p class="ui-error" id="profile-save-error" role="alert" hidden></p>
-                    <div class="ui-native-actions">
+                    <div class="ui-native-actions" ${choices.name || choices.city ? '' : 'hidden'}>
                         <button class="ui-icon-btn ui-button-primary" id="name-editor-save" type="submit" aria-label="Сохранить профиль" title="Сохранить профиль"><span class="ui-icon" aria-hidden="true">check</span></button>
                     </div>
                 </form>`;
@@ -3055,35 +3087,26 @@
             document.body.appendChild(panel);
             const input = panel.querySelector('#name-editor-input');
             const cityInput = panel.querySelector('#city-editor-input');
-            input.value = window.gameData.userName || '';
+            input.readOnly = !choices.name;
+            input.value = choices.name ? '' : window.gameData.userName || '';
+            if (choices.name) input.placeholder = window.gameData.userName || '';
+            cityInput.readOnly = !choices.city;
             cityInput.value = window.gameData.cityName || '';
-            let selectedAvatar = avatarImage(window.gameData.avatar);
-            renderAvatarPicker(panel.querySelector('#avatar-editor-options'), {
-                selected: selectedAvatar,
-                onSelect: file => { selectedAvatar = file; }
-            });
             panel.showModal();
             const saveName = async event => {
                 event.preventDefault();
-                const value = input.value.trim().substring(0, 15);
-                if (!value) {
-                    input.focus();
-                    return;
-                }
+                const names = { userName: choices.name ? input.value : '', cityName: choices.city ? cityInput.value : '' };
+                if (!choosePlayerNames(window.gameData, names)) return;
                 const saveButton = panel.querySelector('#name-editor-save');
                 const errorMessage = panel.querySelector('#profile-save-error');
                 if (saveButton.disabled) return;
                 saveButton.disabled = true;
                 errorMessage.hidden = true;
                 try {
-                    const result = await updateGameSave(userDocRef, () => ({
-                        userName: value,
-                        cityName: cityInput.value.trim().substring(0, 24),
-                        avatar: selectedAvatar
-                    }));
+                    const result = await updateGameSave(userDocRef, data => choosePlayerNames(data, names));
                     window.gameData = result.data;
                     updateUI();
-                    void syncPublicProfile(userDocRef);
+                    if (result.changed) void syncPublicProfile(userDocRef);
                     panel.close();
                 } catch (error) {
                     console.error('Profile save error:', error);
