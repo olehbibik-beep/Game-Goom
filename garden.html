@@ -156,6 +156,7 @@
         document.getElementById('drops-display').textContent = available;
         document.getElementById('trees-count').textContent = Math.floor(used / 7);
         button.disabled = watering || available === 0 || treeAlert.open;
+        button.parentElement.title = available === 0 ? 'Недостаточно капель для полива' : '';
         stem.style.height = ((used % 7) / 7 * 100) + '%';
     }
 

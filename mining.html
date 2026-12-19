@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Veyra · Шахта</title>
     <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-3">
+    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-4">
 </head>
 <body class="ui-shell ui-frame ui-mine">
     <main id="game-frame">
         <div class="mine-scene">
             <div class="mine-impact">
                 <div class="mine-tool-position">
-                    <img class="mine-pickaxe" src="kirka1.png" width="476" height="294" alt="" draggable="false">
+                    <img class="mine-pickaxe" data-sprite="1" src="kirka1.png" width="476" height="294" alt="" draggable="false">
                     <button type="button" id="mine-strike" aria-label="Ударить киркой. Удерживайте для повторных ударов" disabled></button>
                 </div>
                 <div class="mine-sparks" id="mine-sparks" aria-hidden="true"></div>
@@ -34,7 +34,7 @@
         </header>
 
         <div class="mine-controls">
-            <section class="mine-tool-kit ui-hover-hint ui-hover-hint-up" aria-label="Кирка">
+            <section class="mine-tool-kit ui-hover-hint ui-hover-hint-up" aria-label="Кирка" aria-describedby="mine-chance">
                 <button type="button" class="ui-icon-btn" id="upgrade-pickaxe" aria-label="Улучшить кирку" aria-describedby="mine-chance" disabled>
                     <span class="mine-pickaxe-icon" aria-hidden="true"></span>
                 </button>
@@ -56,6 +56,6 @@
 
         <div id="loading-screen" role="status">Загрузка…</div>
     </main>
-    <script type="module" src="ui/mining.js?v=veyra-mine-3"></script>
+    <script type="module" src="ui/mining.js?v=veyra-mine-4"></script>
 </body>
 </html>

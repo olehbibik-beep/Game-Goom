@@ -392,7 +392,7 @@
             background: #e4e9e1;
             color: var(--ui-glyph);
         }
-        #balloon-search.is-used {
+        #balloon-search:disabled {
             background: #f0f0ec;
             color: #777b77;
             opacity: 1;
@@ -436,8 +436,8 @@
         .balloon-binoculars span:last-child::before { transform: skewX(11deg); }
         .balloon-search-caption { display: grid; gap: 5px; }
         #balloon-search-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 13px; }
-        #balloon-search-state, #balloon-search-note, #balloon-search-price { font-size: .85rem; color: var(--ui-muted); }
-        #balloon-search-state:empty { display: none; }
+        #balloon-search-note, #balloon-search-price { font-size: .85rem; color: var(--ui-muted); }
+        #balloon-search-actions .ui-hover-tip, #home-tree-actions .ui-hover-tip { left: 0; transform: none; }
         #balloon-search-note { margin: 10px 0 0; }
         #balloon-search-note:empty { display: none; }
         #home-tree-dialog { padding: 0; }
@@ -451,8 +451,14 @@
             font-size: 13px;
         }
         .home-tree-summary strong { color: var(--ui-ink); font-size: 17px; }
-        #home-tree-note, #home-tree-funds, #home-tree-plant-offer { margin: 12px 0 0; }
+        #home-tree-note, #home-tree-plant-offer { margin: 12px 0 0; }
         #home-tree-upgrade { width: 100%; justify-content: space-between; }
+        #home-tree-upgrade[aria-describedby]:disabled {
+            background: #e7e9e3;
+            color: #5e675f;
+            --ui-icon-color: #5e675f;
+            opacity: 1;
+        }
         #home-tree-price { display: inline-flex; align-items: center; gap: 5px; --ui-icon-size: 13px; }
         .other-player-home-card { position: absolute; width: var(--home-width); aspect-ratio: 1034 / 727; transform: translate(-50%, calc(var(--home-ground-y) - 100%)); pointer-events: auto; cursor: pointer; }
         .other-player-home { pointer-events: auto; }
@@ -701,12 +707,12 @@
             </div>
             <p id="home-tree-plant-offer" hidden>Дерево выросло. Посади новый росток, чтобы начать стадию 1b.</p>
             <p id="home-tree-note" aria-live="polite" hidden></p>
-            <p id="home-tree-funds" hidden>Недостаточно песчинок для улучшения.</p>
-            <div class="ui-native-actions" id="home-tree-actions">
+            <div class="ui-native-actions ui-hover-hint ui-hover-hint-up" id="home-tree-actions" aria-describedby="home-tree-funds">
                 <button class="ui-button ui-button-primary" id="home-tree-upgrade" type="button">
                     <span id="home-tree-upgrade-label"></span>
                     <span id="home-tree-price" aria-hidden="true"><span class="ui-icon">hourglass_full</span><span id="home-tree-price-value"></span></span>
                 </button>
+                <span id="home-tree-funds" class="ui-hover-tip" role="tooltip" hidden>Недостаточно песчинок для улучшения.</span>
             </div>
         </div>
     </dialog>
@@ -716,15 +722,15 @@
         </header>
         <div class="ui-native-content">
             <p id="balloon-status"></p>
-            <div id="balloon-search-actions" hidden>
-                <button type="button" class="ui-button" id="balloon-search" aria-label="Поиск людей" aria-describedby="balloon-search-note">
+            <div id="balloon-search-actions" class="ui-hover-hint ui-hover-hint-up" aria-describedby="balloon-search-hint" hidden>
+                <button type="button" class="ui-button" id="balloon-search" aria-label="Поиск людей" aria-describedby="balloon-search-hint">
                     <span class="balloon-binoculars" aria-hidden="true"><span></span><span></span></span>
                 </button>
                 <div class="balloon-search-caption">
                     <strong>Поиск людей</strong>
                     <span id="balloon-search-price"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span id="balloon-search-cost"></span></span>
-                    <span id="balloon-search-state" role="status"></span>
                 </div>
+                <span id="balloon-search-hint" class="ui-hover-tip" role="tooltip" hidden></span>
             </div>
             <p id="balloon-search-note" role="status"></p>
         </div>
@@ -1941,9 +1947,14 @@
             const hasSand = testMode || window.gameData.sandCount >= BALLOON_SEARCH_COST;
             balloonStatus.textContent = level ? `Уровень разведки ${level}`
                 : `Откроется на ${BALLOON_UNLOCK_EPOCH}-м уровне эпохи.`;
-            document.getElementById('balloon-search-actions').hidden = !level && !used;
-            document.getElementById('balloon-search-state').textContent = used ? 'Использовано' : searchingForPeople ? 'Поиск…' : '';
-            document.getElementById('balloon-search-price').hidden = testMode || used || searchingForPeople;
+            const actions = document.getElementById('balloon-search-actions');
+            const hint = document.getElementById('balloon-search-hint');
+            actions.hidden = !level && !used;
+            hint.textContent = used ? 'Поиск людей уже использован.'
+                : level && !hasSand ? 'Поиск людей. Недостаточно песчинок.' : '';
+            hint.hidden = !hint.textContent;
+            actions.tabIndex = hint.hidden ? -1 : 0;
+            document.getElementById('balloon-search-price').hidden = testMode || used;
             let label = 'Поиск людей';
             if (used) label += ', использовано';
             else if (!testMode) label += ` за ${BALLOON_SEARCH_COST} песчинок`;
@@ -1951,9 +1962,6 @@
             balloonSearch.classList.toggle('is-used', used);
             balloonSearch.disabled = used || !level || !hasSand || searchingForPeople;
             if (used) balloonSearchNote.textContent = '';
-            else if (level && !hasSand && !balloonSearchNote.textContent) {
-                balloonSearchNote.textContent = 'Недостаточно песчинок.';
-            }
         }
 
         balloonSearch.addEventListener('click', async () => {
@@ -2599,11 +2607,15 @@
             document.getElementById('home-tree-level').textContent = `Уровень ${stage}`;
             document.getElementById('home-tree-income').textContent = `${income} песчинок в час`;
             document.getElementById('home-tree-plant-offer').hidden = !offerPlanting;
-            document.getElementById('home-tree-actions').hidden = !offerPlanting && !upgradeCost;
+            const actions = document.getElementById('home-tree-actions');
+            actions.hidden = !offerPlanting && !upgradeCost;
             const insufficient = !testMode && window.gameData.sandCount < upgradeCost;
             const action = offerPlanting ? 'Посадить новое дерево' : `Улучшить до уровня ${homeTreeStage(level + 1)}`;
             const label = upgradingHomeTree ? 'Сохраняем…' : action;
             document.getElementById('home-tree-funds').hidden = !insufficient;
+            actions.tabIndex = insufficient ? 0 : -1;
+            if (insufficient) homeTreeUpgrade.setAttribute('aria-describedby', 'home-tree-funds');
+            else homeTreeUpgrade.removeAttribute('aria-describedby');
             document.getElementById('home-tree-upgrade-label').textContent = label;
             document.getElementById('home-tree-price-value').textContent = upgradeCost;
             document.getElementById('home-tree-price').hidden = testMode || offerPlanting;
@@ -2644,9 +2656,6 @@
                 if (result.changed) {
                     gameAudio.play('reward');
                     void syncPublicProfile(userDocRef);
-                } else if (homeTreeStatus(result.data).level !== expectedLevel) {
-                    homeTreeNote.textContent = 'Уровень дерева обновился.';
-                    homeTreeNote.hidden = false;
                 }
             } catch (error) {
                 console.error('Ошибка сохранения дерева:', error);

@@ -94,6 +94,12 @@
             pointer-events: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.8); transition: transform 0.2s;
         }
         .square-btn:active { background-color: #333; transform: scale(0.92); border-color: #dcb254; }
+        .ui-gate .center-gear-btn[aria-disabled="true"]:not(:disabled) {
+            background: #dfe1dc;
+            color: #5e675f;
+            --ui-icon-color: #5e675f;
+            cursor: not-allowed;
+        }
 
         /* --- ЛИНИЯ ВРЕМЕНИ --- */
         .timeline-container { position: relative; width: 90%; height: 50px; margin: 10px auto 15px auto; }
@@ -163,11 +169,12 @@
                 <div class="hand hand-thick" id="hand3"></div>
                 <div class="sparks-layer" id="sparks-layer"></div>
 
-                <button class="center-gear-btn" id="spinButton" type="button" onclick="payAndSpin(event)" aria-label="Запустить Врата за 15 песчинок" disabled>
+                <button class="center-gear-btn ui-hover-hint ui-hover-hint-up" id="spinButton" type="button" onclick="payAndSpin(event)" aria-label="Запустить Врата за 15 песчинок" aria-describedby="gate-funds-hint" disabled>
                     <span class="cost-overlay">
                         <span class="ui-icon" aria-hidden="true">auto_awesome</span>
                         <span class="cost-caption"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span class="cost-text">15</span></span>
                     </span>
+                    <span id="gate-funds-hint" class="ui-hover-tip" role="tooltip" hidden>Недостаточно песчинок для вращения.</span>
                 </button>
             </div>
         </div>
@@ -471,14 +478,17 @@
 
         function updateSpinControls() {
             const choices = affordableSpins();
+            const insufficient = choices.length === 0;
             if (!btn.disabled && !choices.includes(spinCount)) spinCount = 1;
-            spinCycle.hidden = btn.disabled || choices.length === 0;
+            spinCycle.hidden = btn.disabled || insufficient;
             spinCycle.disabled = choices.length < 2;
             spinCycle.textContent = '×' + spinCount;
             const cost = testMode ? 0 : GATE_SPIN_COST * spinCount;
             spinCycle.setAttribute('aria-label', '×' + spinCount + ' за ' + cost + ' песчинок. Переключить число вращений.');
             spinCostText.textContent = cost;
             btn.setAttribute('aria-label', 'Запустить Врата ×' + spinCount + ' за ' + cost + ' песчинок');
+            btn.setAttribute('aria-disabled', String(insufficient || btn.disabled));
+            document.getElementById('gate-funds-hint').hidden = !insufficient;
         }
 
         // --- УМНЫЕ ПОДСКАЗКИ (TOOLTIPS) ---
@@ -872,14 +882,24 @@
         }
 
         window.payAndSpin = async function(event) {
-            if (isSpinning || isResolvingEvent || isLeavingGate || !window.gameData || btn.disabled) return;
+            if (isSpinning || isResolvingEvent || isLeavingGate || !window.gameData ||
+                btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
             isSpinning = true;
             btn.disabled = true;
             updateSpinControls();
             const outcomes = Array.from({ length: spinCount }, rollEvent);
             try {
-                const result = await updateGameSave(userDocRef, data => commitGateSpins(data, outcomes, { free: testMode }));
+                const result = await updateGameSave(userDocRef, data =>
+                    testMode || data.sandCount >= outcomes.length * GATE_SPIN_COST
+                        ? commitGateSpins(data, outcomes, { free: testMode }) : null
+                );
                 window.gameData = result.data;
+                if (!result.changed) {
+                    isSpinning = false;
+                    btn.disabled = false;
+                    updateUI();
+                    return;
+                }
                 updateUI();
             } catch (error) {
                 isSpinning = false;

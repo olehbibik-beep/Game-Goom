@@ -9,10 +9,12 @@ const pickaxe = document.querySelector('.mine-pickaxe');
 const sparks = document.getElementById('mine-sparks');
 const feedback = document.getElementById('mine-feedback');
 const upgradeButton = document.getElementById('upgrade-pickaxe');
+const toolKit = upgradeButton.closest('.mine-tool-kit');
 const upgradeStatus = document.getElementById('mine-upgrade-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const numbers = new Intl.NumberFormat('ru');
 const strikeInterval = 400;
+const pickaxeSprites = ['kirka1.png', 'kirka2.png'];
 let reference;
 let testMode;
 let save;
@@ -28,15 +30,23 @@ function render() {
     const levelLabel = document.getElementById('pickaxe-level');
     const label = `Ур. ${level}`;
     if (levelLabel.textContent !== label) levelLabel.textContent = label;
-    document.getElementById('mine-chance').textContent = `${hitPercent}% попаданий`;
+    const sprite = Math.min(Math.max(1, level), pickaxeSprites.length);
+    if (Number(pickaxe.dataset.sprite) !== sprite) {
+        pickaxe.dataset.sprite = sprite;
+        pickaxe.src = pickaxeSprites[sprite - 1];
+    }
     renderXpProgress(save);
 
     strikeButton.disabled = false;
-    upgradeButton.disabled = busy || nextCost === null || (!testMode && save.sandCount < nextCost);
+    const insufficient = nextCost !== null && !testMode && save.sandCount < nextCost;
+    upgradeButton.disabled = busy || nextCost === null || insufficient;
+    toolKit.tabIndex = insufficient || nextCost === null ? 0 : -1;
     let upgradeLabel = 'Улучшить кирку';
     if (nextCost === null) upgradeLabel = 'У кирки максимальный уровень';
     else if (!testMode) upgradeLabel += ` за ${numbers.format(nextCost)} песчинок`;
     upgradeButton.setAttribute('aria-label', upgradeLabel);
+    document.getElementById('mine-chance').textContent = `${upgradeLabel}. ${hitPercent}% попаданий` +
+        (insufficient ? '. Недостаточно песчинок.' : '.');
     document.getElementById('pickaxe-price').hidden = testMode || nextCost === null;
     document.getElementById('pickaxe-cost').textContent = nextCost === null ? '' : numbers.format(nextCost);
 }
@@ -177,8 +187,6 @@ upgradeButton.addEventListener('click', async () => {
         save = result.data;
         if (result.changed) {
             gameAudio.play('reward');
-        } else if (miningStatus(save).level === level) {
-            upgradeStatus.textContent = 'Недостаточно песчинок';
         }
     } catch (error) {
         console.error('Ошибка улучшения кирки:', error);
