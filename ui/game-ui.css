@@ -1035,7 +1035,7 @@
     pointer-events: none;
 }
 .gate-card-back {
-    object-fit: contain;
+    object-fit: fill;
     background: var(--card-face);
     opacity: 0;
 }

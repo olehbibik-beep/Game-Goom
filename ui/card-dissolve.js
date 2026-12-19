@@ -47,10 +47,7 @@ export function dissolveCardBack(back, duration) {
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) return fadeBack(back, duration);
 
-    const scale = Math.min(canvas.width / back.naturalWidth, canvas.height / back.naturalHeight);
-    const imageWidth = back.naturalWidth * scale;
-    const imageHeight = back.naturalHeight * scale;
-    context.drawImage(back, (canvas.width - imageWidth) / 2, (canvas.height - imageHeight) / 2, imageWidth, imageHeight);
+    context.drawImage(back, 0, 0, canvas.width, canvas.height);
     let original;
     try {
         original = context.getImageData(0, 0, canvas.width, canvas.height).data;

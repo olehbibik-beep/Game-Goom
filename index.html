@@ -637,10 +637,10 @@
             </div>
             <div class="map-pin" id="pin-lib" role="button" tabindex="0" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span></span></div>
             <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
-            <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+            <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)">
                 <img src="time-tower-web.png" srcset="time-tower-web.png 573w, Time.png 1537w" sizes="440px" alt="Башня часов времени" draggable="false">
                 <span class="building-badge"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span>Врата</span></span>
-                <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+                <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()">
                     <span id="time-tower-menu-title">Часы времени</span>
                     <button id="time-tower-enter" type="button" class="ui-icon-btn ui-button-primary" aria-label="Войти во Врата" title="Войти во Врата" onclick="window.enterClockTower(event)"><span class="ui-icon" aria-hidden="true">arrow_outward</span></button>
                 </div>
@@ -874,7 +874,7 @@
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderAvatarPicker } from './ui/avatar-picker.js?v=milestones-3';
         import { renderXpProgress } from './ui/xp-progress.js';
-        import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
+        import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-auto-swing-1';
         import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-hall-1';
 
@@ -1490,9 +1490,6 @@
         const mapTargets = document.getElementById('map-targets');
         const mapMarkers = [...mapTargets.querySelectorAll('button')];
         const mapHud = document.querySelector('.ui-hud');
-        for (const type of ['pointerdown', 'mousedown', 'touchstart']) {
-            mapTargets.addEventListener(type, event => event.stopPropagation());
-        }
         mapTargets.addEventListener('click', event => {
             const marker = event.target.closest('button[data-target]');
             if (!marker) return;
@@ -1515,8 +1512,12 @@
         const campClouds = document.getElementById('clouds');
         const reduceMapMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let mapScale = null;
-        let posX = 0, posY = 0, startX = 0, startY = 0, startPosX = 0, startPosY = 0, startDistance = 0, initialScale = 1;
-        let isDraggingMap = false, hasMovedMap = false, isFirstLoad = true;
+        let posX = 0, posY = 0;
+        let hasMovedMap = false, isFirstLoad = true;
+        const mapPointers = new Map();
+        let mapGesture;
+        let suppressMapClick = false;
+        let mapPressStarted = 0;
         let cameraTravelFrame = 0;
         let isLeavingMap = false;
         const groundDotsCanvas = document.getElementById('ground-dots-layer');
@@ -1586,53 +1587,82 @@
         window.addEventListener('resize', resizeGroundDotsCanvas);
         resizeGroundDotsCanvas();
 
-        mapWrapper.addEventListener('touchstart', (e) => {
-            if (window.activeDragEl || isLeavingMap) return;
-            stopMapCameraTravel();
-            if (mapScale === null) updateTransform();
-            if (e.touches.length === 2) { isDraggingMap = false; startDistance = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); initialScale = mapScale; } 
-            else if (e.touches.length === 1) { isDraggingMap = true; hasMovedMap = false; startX = e.touches[0].pageX; startY = e.touches[0].pageY; startPosX = posX; startPosY = posY; }
-        }, { passive: false });
+        const mapDragThreshold = 6;
+        const mapHoldThreshold = 420;
 
-        mapWrapper.addEventListener('touchmove', (e) => {
-            if (window.activeDragEl || isLeavingMap) return;
-            if (e.cancelable) e.preventDefault();
-            if (e.touches.length === 2 && startDistance > 0) { hasMovedMap = true; let zoom = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY) / startDistance; mapScale = initialScale * zoom; updateTransform(); }
-            else if (e.touches.length === 1 && isDraggingMap) {
-                const deltaX = e.touches[0].pageX - startX;
-                const deltaY = e.touches[0].pageY - startY;
-                if (Math.hypot(deltaX, deltaY) > 5) hasMovedMap = true;
-                posX = startPosX + deltaX / mapScale;
-                posY = startPosY + deltaY / mapScale;
-                updateTransform();
+        function resetMapGesture() {
+            const [one, two] = mapPointers.values();
+            mapGesture = one && {
+                x: one.clientX, y: one.clientY, posX, posY, scale: mapScale,
+                pinchDistance: two ? Math.hypot(two.clientX - one.clientX, two.clientY - one.clientY) : 0
+            };
+        }
+
+        function markMapDrag() {
+            hasMovedMap = true;
+            suppressMapClick = true;
+            for (const id of mapPointers.keys()) {
+                if (!mapWrapper.hasPointerCapture(id)) mapWrapper.setPointerCapture(id);
             }
-        }, { passive: false });
+        }
 
-        mapWrapper.addEventListener('touchend', (e) => {
-            if (e.touches.length < 2) initialScale = mapScale;
-            if (e.touches.length === 0) { isDraggingMap = false; setTimeout(() => { hasMovedMap = false; }, 50); }
+        mapWrapper.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || window.activeDragEl || isLeavingMap) return;
+            if (!mapPointers.size) {
+                suppressMapClick = false;
+                mapPressStarted = event.timeStamp;
+                hasMovedMap = false;
+                stopMapCameraTravel();
+                if (mapScale === null) updateTransform();
+            }
+            mapPointers.set(event.pointerId, event);
+            resetMapGesture();
+            if (mapPointers.size > 1) markMapDrag();
         });
 
-        mapWrapper.addEventListener('mousedown', (e) => {
-            if (window.activeDragEl || isLeavingMap) return;
-            stopMapCameraTravel();
-            if (mapScale === null) updateTransform();
-            isDraggingMap = true; hasMovedMap = false; startX = e.clientX; startY = e.clientY; startPosX = posX; startPosY = posY; mapWrapper.style.cursor = 'grabbing';
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDraggingMap) return;
-            const deltaX = e.clientX - startX;
-            const deltaY = e.clientY - startY;
-            if (Math.hypot(deltaX, deltaY) > 5) hasMovedMap = true;
-            posX = startPosX + deltaX / mapScale;
-            posY = startPosY + deltaY / mapScale;
+        window.addEventListener('pointermove', event => {
+            if (!mapPointers.has(event.pointerId) || isLeavingMap) return;
+            mapPointers.set(event.pointerId, event);
+            const [one, two] = mapPointers.values();
+            if (two) {
+                const distance = Math.hypot(two.clientX - one.clientX, two.clientY - one.clientY);
+                if (mapGesture.pinchDistance > 0) mapScale = mapGesture.scale * distance / mapGesture.pinchDistance;
+                else resetMapGesture();
+            } else {
+                const dx = one.clientX - mapGesture.x;
+                const dy = one.clientY - mapGesture.y;
+                if (!hasMovedMap && Math.hypot(dx, dy) < mapDragThreshold) return;
+                if (!hasMovedMap) markMapDrag();
+                posX = mapGesture.posX + dx / mapScale;
+                posY = mapGesture.posY + dy / mapScale;
+            }
             updateTransform();
         });
 
-        window.addEventListener('mouseup', () => {
-            if (isDraggingMap) { isDraggingMap = false; mapWrapper.style.cursor = 'grab'; setTimeout(() => { hasMovedMap = false; }, 50); }
+        function endMapPointer(event) {
+            if (!mapPointers.delete(event.pointerId)) return;
+            resetMapGesture();
+            if (!mapPointers.size) hasMovedMap = false;
+        }
+
+        window.addEventListener('pointerup', event => {
+            if (mapPointers.has(event.pointerId) && event.timeStamp - mapPressStarted >= mapHoldThreshold) {
+                suppressMapClick = true;
+            }
+            endMapPointer(event);
         });
+        window.addEventListener('pointercancel', endMapPointer);
+        window.addEventListener('blur', () => {
+            mapPointers.clear();
+            resetMapGesture();
+            hasMovedMap = false;
+        });
+        window.addEventListener('click', event => {
+            if (!suppressMapClick || !event.detail || !mapWrapper.contains(event.target)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, { capture: true });
+        mapWrapper.addEventListener('dragstart', event => event.preventDefault());
 
         mapWrapper.addEventListener('wheel', (e) => {
             e.preventDefault();
@@ -1840,7 +1870,9 @@
         function leaveMap(navigate) {
             if (isLeavingMap) return;
             isLeavingMap = true;
-            isDraggingMap = false;
+            mapPointers.clear();
+            resetMapGesture();
+            hasMovedMap = false;
             const duration = reduceMapMotion.matches ? 0 : 780;
             campClouds.style.setProperty('--camp-cloud-time', `${duration}ms`);
             campClouds.classList.add('leaving');
@@ -1908,7 +1940,7 @@
                 el.appendChild(deleteButton);
             }
             const onDown = (clientX, clientY, e) => {
-                if (!document.body.classList.contains('dev-mode')) return;
+                if (!document.body.classList.contains('dev-mode') || (e.button ?? 0) !== 0) return;
                 e.preventDefault(); e.stopPropagation(); window.activeDragEl = el;
                 el.style.zIndex = '999';
                 startX = clientX; startY = clientY;
@@ -1940,7 +1972,7 @@
             };
 
             el.addEventListener('pointerdown', e => {
-                if (!document.body.classList.contains('dev-mode')) return;
+                if (!document.body.classList.contains('dev-mode') || e.button !== 0) return;
                 el.setPointerCapture?.(e.pointerId);
                 onDown(e.clientX, e.clientY, e);
             });
@@ -2281,7 +2313,7 @@
 
         window.toggleClockTowerMenu = function(event) {
             event?.stopPropagation();
-            if (document.body.classList.contains('dev-mode')) return;
+            if (document.body.classList.contains('dev-mode') || hasMovedMap) return;
             window.closePlayerHomePanel();
             const tower = document.getElementById('time-tower');
             const menu = document.getElementById('time-tower-menu');

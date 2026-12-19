@@ -2,7 +2,7 @@ import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../ga
 import {
     miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS
 } from '../game-progress.js?v=veyra-auto-swing-1';
-import { gameAudio } from './game-audio.js?v=gate-reveal-1';
+import { gameAudio } from './game-audio.js?v=veyra-clock-1';
 import { renderXpProgress } from './xp-progress.js';
 
 const loading = document.getElementById('loading-screen');

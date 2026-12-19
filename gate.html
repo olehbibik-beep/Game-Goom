@@ -130,7 +130,7 @@
         .cloud-right::before { width: 80%; aspect-ratio: 1; left: -25%; top: 5%; } .cloud-right::after { width: 100%; aspect-ratio: 1; left: -45%; top: 35%; }
         .clouds-transition.open .cloud-left { transform: translateX(-150%); } .clouds-transition.open .cloud-right { transform: translateX(150%); }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-shell-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-clock-1">
 </head>
 <body class="ui-shell ui-frame ui-gate">
 
@@ -249,9 +249,9 @@
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
         } from './game-progress.js?v=veyra-people-1';
         import { renderXpProgress } from './ui/xp-progress.js';
-        import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
+        import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
         import { cardBacks } from './ui/card-art.js?v=veyra-1';
-        import { dissolveCardBack } from './ui/card-dissolve.js?v=veyra-rust-1';
+        import { dissolveCardBack } from './ui/card-dissolve.js?v=veyra-clock-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
 
         Object.values(cardBacks).forEach(source => { new Image().src = source; });
@@ -713,20 +713,32 @@
             eventPreview.classList.remove('is-spotlight');
             previewTrigger = null;
             eventOverlay.removeAttribute('aria-labelledby');
-            eventAction.disabled = Boolean(pageReveal);
-            (pageReveal ? eventOverlay : eventAction).focus({ preventScroll: true });
+            eventAction.disabled = false;
+            eventAction.focus({ preventScroll: true });
             if (pageReveal) revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : timeBetweenCards);
+        }
+
+        function finishPageReveal() {
+            clearTimeout(revealTimer);
+            pageReveal = null;
+            for (const item of eventResults.children) {
+                item.classList.remove('is-unrevealed', 'is-arriving');
+                const card = item.firstElementChild;
+                card.classList.remove('is-face-down');
+                card.disabled = false;
+                card.querySelector('.gate-card-erosion')?.remove();
+                for (const animation of card.querySelector('.gate-card-back').getAnimations()) animation.cancel();
+            }
+            eventAction.focus({ preventScroll: true });
         }
 
         function revealNextCard() {
             if (!pageReveal || eventOverlay.hidden || isLeavingGate) return;
-            const index = pageReveal.index++;
-            const entry = pageReveal.page[index];
+            const reveal = pageReveal;
+            const index = reveal.index++;
+            const entry = reveal.page[index];
             if (!entry) {
-                pageReveal = null;
-                eventResults.querySelectorAll('button').forEach(button => { button.disabled = false; });
-                eventAction.disabled = false;
-                eventAction.focus({ preventScroll: true });
+                finishPageReveal();
                 return;
             }
             const { event, points } = entry;
@@ -739,7 +751,7 @@
                 const dissolve = reducedMotion.matches ? null : dissolveCardBack(card.querySelector('.gate-card-back'), dissolveTime);
                 card.classList.remove('is-face-down');
                 await dissolve;
-                if (!item.isConnected || eventOverlay.hidden || isLeavingGate) return;
+                if (pageReveal !== reveal || !item.isConnected || eventOverlay.hidden || isLeavingGate) return;
                 if (event.rarity === 'epic' || event.rarity === 'legendary') {
                     showEventPreview(event, points, null, true);
                     return;
@@ -775,7 +787,7 @@
             eventSandAmount.hidden = !bonus;
             eventBoard.hidden = true;
             eventPreview.hidden = false;
-            eventFooter.hidden = true;
+            eventFooter.hidden = !spotlight;
             if (spotlight) {
                 eventPreview.classList.add('is-spotlight');
                 eventBurst.dataset.rarity = event.rarity;
@@ -795,9 +807,8 @@
             eventBoard.hidden = false;
             eventFooter.hidden = false;
             eventOverlay.removeAttribute('aria-labelledby');
-            if (spotlight) {
-                eventAction.disabled = true;
-                eventOverlay.focus({ preventScroll: true });
+            if (spotlight && pageReveal) {
+                eventAction.focus({ preventScroll: true });
                 revealTimer = setTimeout(revealNextCard, reducedMotion.matches ? 0 : timeBetweenCards);
             } else {
                 (previewTrigger || eventAction).focus({ preventScroll: true });
@@ -839,11 +850,16 @@
         async function continueGateResults() {
             const event = window.gameData?.pendingEventObj;
             if (!event || isResolvingEvent || isSpinning || isLeavingGate) return;
+            if (pageReveal) {
+                resultsPresented = true;
+                finishPageReveal();
+                if (!eventPreview.hidden) closeEventPreview();
+                return;
+            }
             if (!eventPreview.hidden) {
                 closeEventPreview();
                 return;
             }
-            if (pageReveal) return;
             if (resultsOffset + cardsPerPage < resultCards.length) {
                 resultsOffset += cardsPerPage;
                 showResultsPage();
@@ -917,7 +933,6 @@
                 return;
             }
 
-            gameAudio.startClock();
             const startRect = document.getElementById('sand-counter-ui').getBoundingClientRect();
             const endRect = btn.getBoundingClientRect();
             const frameRect = gameFrame.getBoundingClientRect();
@@ -1015,6 +1030,7 @@
 
         function spinClock({ event, rings }) {
             const { rarity } = event;
+            const spinDuration = 10500;
             currentActiveRings = rings;
             wrapper.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary');
             wrapper.classList.add(`rarity-${rarity}`);
@@ -1028,6 +1044,7 @@
             hand2.style.transform = `translateX(-50%) rotate(${currentRotation2}deg)`;
             hand1.style.transform = `translateX(-50%) rotate(${currentRotation1}deg)`;
 
+            gameAudio.startClock(spinDuration);
             startTime = Date.now(); cancelAnimationFrame(animationFrameId); requestAnimationFrame(renderPhysics);
 
             setTimeout(() => {
@@ -1036,7 +1053,7 @@
                 wrapper.classList.remove('rarity-common', 'rarity-rare', 'rarity-epic', 'rarity-legendary');
                 isSpinning = false;
                 showGateResults();
-            }, 10500);
+            }, spinDuration);
         }
 
         function startIdleAnimation() {

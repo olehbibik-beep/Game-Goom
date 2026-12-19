@@ -3,7 +3,13 @@ const preferences = {
     music: 'musicMuted',
     effects: 'sfxMuted'
 };
-const chords = [[45, 52, 60, 64, 71], [41, 52, 57, 60, 67], [48, 55, 60, 64, 69], [43, 50, 59, 62, 67]];
+const musicBars = [
+    { chord: [48, 55, 64], melody: [[0, 72], [1.65, 76], [3.25, 74], [4.85, 67]] },
+    { chord: [45, 52, 60], melody: [[0, 69], [2.4, 72], [4, 76]] },
+    { chord: [41, 48, 57], melody: [[0, 72], [1.7, 69], [3.3, 67], [4.9, 65]] },
+    { chord: [43, 50, 62], melody: [[0, 67], [2.35, 71], [4.35, 74]] }
+];
+const musicBarTime = 6.4;
 let context;
 let effects;
 let music;
@@ -11,8 +17,7 @@ let noiseBuffer;
 let resume;
 let bar = 0;
 let nextBar = 0;
-let clockTimer;
-let clockBeat = 0;
+let clock;
 
 const isMuted = channel => localStorage.getItem(preferences[channel]) === 'true';
 const note = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -21,7 +26,7 @@ function syncVolumes() {
     if (!context) return;
     const time = context.currentTime;
     effects.gain.setTargetAtTime(isMuted('effects') || document.hidden ? 0 : .68, time, .025);
-    music.gain.setTargetAtTime(isMuted('music') || document.hidden ? 0 : .36, time, .06);
+    music.gain.setTargetAtTime(isMuted('music') || document.hidden ? 0 : .24, time, .08);
 }
 
 function toggle(channel) {
@@ -67,7 +72,7 @@ function tone(output, time, from, duration, volume, { to = from, type = 'sine', 
     source.stop(time + duration);
 }
 
-function noise(time, duration, from, to, volume, attack) {
+function noise(time, duration, from, to, volume, attack, output = effects) {
     if (!noiseBuffer) {
         noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
         const samples = noiseBuffer.getChannelData(0);
@@ -83,7 +88,7 @@ function noise(time, duration, from, to, volume, attack) {
     envelope.gain.setValueAtTime(.0001, time);
     envelope.gain.exponentialRampToValueAtTime(volume, time + attack);
     envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
-    source.connect(filter).connect(envelope).connect(effects);
+    source.connect(filter).connect(envelope).connect(output);
     source.start(time, Math.random() * (1 - duration), duration);
 }
 
@@ -103,11 +108,7 @@ const sounds = {
     },
     reward: time => chime([72, 76, 81], time, .055, .075),
     clouds: time => noise(time, .74, 330, 1250, .19, .23),
-    clock: time => {
-        const pitch = clockBeat++ % 2 ? 520 : 370;
-        noise(time, .055, 2850, 1300, .075, .005);
-        tone(effects, time, pitch, .07, .045, { to: pitch * .65, type: 'triangle' });
-    },
+    clock: time => clockTick(time, effects, true),
     gate: time => {
         tone(effects, time, 145, .43, .12, { to: 90, type: 'triangle' });
         chime([57, 64], time + .035, .07, .052, .5);
@@ -146,44 +147,87 @@ function scheduleMusic() {
     const now = context.currentTime;
     if (nextBar < now) nextBar = now + .04;
     if (nextBar > now + .32) return;
-    const chord = chords[bar++ % chords.length];
+    const { chord, melody } = musicBars[bar++ % musicBars.length];
     if (!isMuted('music') && !document.hidden) {
-        tone(music, nextBar, note(chord[0]), 3.65, .115, { attack: .38 });
-        tone(music, nextBar + .22, note(chord[1]), 3.4, .072, { attack: .65 });
-        [2, 3, 4, 3].forEach((degree, step) => {
-            const time = nextBar + .38 + step * .8;
-            tone(music, time, note(chord[degree]), 1.2, .095, { type: 'triangle', attack: .038 });
+        chord.forEach((value, index) => {
+            tone(music, nextBar + index * .14, note(value), 6.25, index === 0 ? .045 : .022, { attack: 1.15 });
+        });
+        melody.forEach(([offset, value], index) => {
+            const time = nextBar + .22 + offset;
+            const frequency = note(value);
+            tone(music, time, frequency, 1.95, index === 0 ? .075 : .055, { attack: .045 });
+            tone(music, time, frequency * 2, .72, .011, { attack: .05 });
         });
     }
-    nextBar += 3.8;
+    nextBar += musicBarTime;
+}
+
+function clockTick(time, output, accent) {
+    const pitch = accent ? 190 : 155;
+    noise(time, .038, accent ? 1550 : 2100, 880, accent ? .16 : .10, .002, output);
+    tone(output, time, pitch, .048, accent ? .09 : .055, { to: pitch * .78, attack: .003, type: 'triangle' });
+}
+
+function clockInterval(progress) {
+    if (progress < .28) return .32 - .23 * (progress / .28);
+    const slowdown = Math.max(0, (progress - .55) / .45);
+    return .09 + .43 * slowdown ** 1.7;
+}
+
+function scheduleClock() {
+    if (!clock || context.state !== 'running') return;
+    const now = context.currentTime;
+    clock.next = Math.max(clock.next, now + .01);
+    while (clock.next < Math.min(clock.end, now + .13)) {
+        const progress = (clock.next - clock.start) / (clock.end - clock.start);
+        if (!isMuted('effects') && !document.hidden) clockTick(clock.next, clock.output, clock.beat % 4 === 0);
+        clock.beat++;
+        clock.next += clockInterval(progress);
+    }
+}
+
+function stopClock() {
+    if (!clock) return;
+    const { timer, output } = clock;
+    clearInterval(timer);
+    clock = null;
+    output.gain.setTargetAtTime(0, context.currentTime, .012);
+    setTimeout(() => output.disconnect(), 90);
 }
 
 document.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'mouse') unlock();
+    if (event.pointerType === 'mouse' && event.button === 0) unlock();
 }, { capture: true, passive: true });
 document.addEventListener('pointerup', event => {
     if (event.pointerType !== 'mouse') unlock();
 }, { capture: true, passive: true });
 document.addEventListener('keydown', unlock, { capture: true });
 document.addEventListener('click', event => {
-    if (!event.isTrusted) return;
+    if (!event.isTrusted || event.defaultPrevented || event.button !== 0) return;
     unlock();
     if (event.target.closest('button:not(:disabled), a[href], [role="button"]')) playEffect('tap');
 }, { capture: true });
+document.addEventListener('contextmenu', event => {
+    if (event.target.closest('.ui-shell') && !event.target.closest('input, textarea, select, [contenteditable]')) {
+        event.preventDefault();
+    }
+});
 document.addEventListener('visibilitychange', syncVolumes);
 window.addEventListener('storage', syncVolumes);
+window.addEventListener('pagehide', stopClock);
 
 export const gameAudio = {
     play: playEffect,
     isMuted,
     toggle,
-    startClock() {
-        this.stopClock();
-        clockBeat = 0;
-        playEffect('clock');
-        clockTimer = setInterval(() => playEffect('clock'), 265);
+    startClock(duration = 10500) {
+        stopClock();
+        if (!context) return;
+        const output = context.createGain();
+        output.connect(effects);
+        const start = context.currentTime + .015;
+        clock = { start, next: start, end: start + duration / 1000, beat: 0, output, timer: setInterval(scheduleClock, 40) };
+        scheduleClock();
     },
-    stopClock() {
-        clearInterval(clockTimer);
-    }
+    stopClock
 };

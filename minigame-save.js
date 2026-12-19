@@ -1,6 +1,6 @@
 import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-shell-1';
 import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=veyra-people-1';
-import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
+import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
 
 export async function connectMinigame(kind, start) {
     const result = document.getElementById('mg-result');
