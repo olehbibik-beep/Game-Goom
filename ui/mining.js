@@ -5,17 +5,21 @@ import { renderXpProgress } from './xp-progress.js';
 
 const loading = document.getElementById('loading-screen');
 const strikeButton = document.getElementById('mine-strike');
+const pickaxe = document.querySelector('.mine-pickaxe');
 const sparks = document.getElementById('mine-sparks');
 const feedback = document.getElementById('mine-feedback');
 const upgradeButton = document.getElementById('upgrade-pickaxe');
 const upgradeStatus = document.getElementById('mine-upgrade-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const numbers = new Intl.NumberFormat('ru');
+const strikeInterval = 400;
 let reference;
 let testMode;
 let save;
 let busy = false;
 let feedbackTimer;
+let heldInput = null;
+let repeatTimer;
 
 function render() {
     const { level, hitPercent, nextCost } = miningStatus(save);
@@ -28,7 +32,6 @@ function render() {
     renderXpProgress(save);
 
     strikeButton.disabled = false;
-    strikeButton.setAttribute('aria-disabled', String(busy));
     upgradeButton.disabled = busy || nextCost === null || (!testMode && save.sandCount < nextCost);
     let upgradeLabel = 'Улучшить кирку';
     if (nextCost === null) upgradeLabel = 'У кирки максимальный уровень';
@@ -39,15 +42,15 @@ function render() {
 }
 
 function movePickaxe(striking) {
-    const from = getComputedStyle(strikeButton).transform;
-    strikeButton.getAnimations().forEach(animation => animation.cancel());
-    strikeButton.style.transform = striking ? 'rotate(0deg)' : '';
+    const from = getComputedStyle(pickaxe).transform;
+    pickaxe.getAnimations().forEach(animation => animation.cancel());
+    pickaxe.style.transform = striking ? 'rotate(0deg)' : '';
     if (reducedMotion.matches) return;
-    const to = getComputedStyle(strikeButton).transform;
+    const to = getComputedStyle(pickaxe).transform;
     const motion = striking
         ? [{ transform: from }, { transform: 'rotate(41deg)', offset: .24 }, { transform: to }]
         : [{ transform: from }, { transform: to }];
-    return strikeButton.animate(motion, {
+    return pickaxe.animate(motion, {
         duration: striking ? 195 : 170,
         easing: 'cubic-bezier(.24,.62,.48,1)'
     }).finished;
@@ -74,8 +77,35 @@ function flashSparks(level) {
     setTimeout(() => particles.forEach(particle => particle.remove()), 420);
 }
 
-strikeButton.addEventListener('click', async () => {
+function scheduleRepeat(delay = 0) {
+    clearTimeout(repeatTimer);
+    if (heldInput === null || document.hidden) return;
+    repeatTimer = setTimeout(() => {
+        if (heldInput !== null && !document.hidden) void strikeRock();
+    }, delay);
+}
+
+function startHolding(input) {
+    if (heldInput !== null || !save || document.hidden) return false;
+    heldInput = input;
+    strikeButton.setAttribute('data-holding', '');
+    void strikeRock();
+    return true;
+}
+
+function stopHolding(input = heldInput) {
+    if (heldInput === null || input !== heldInput) return;
+    heldInput = null;
+    clearTimeout(repeatTimer);
+    strikeButton.removeAttribute('data-holding');
+    if (typeof input === 'number' && strikeButton.hasPointerCapture(input)) {
+        strikeButton.releasePointerCapture(input);
+    }
+}
+
+async function strikeRock() {
     if (busy || !save) return;
+    const started = performance.now();
     busy = true;
     render();
     showFeedback('');
@@ -95,13 +125,45 @@ strikeButton.addEventListener('click', async () => {
         showFeedback(result.changed ? '+1' : 'Промах', result.changed);
         render();
     } catch (error) {
+        stopHolding();
         console.error('Ошибка добычи песчинок:', error);
         showFeedback('Удар не сохранён');
     } finally {
         await movePickaxe(false);
         busy = false;
         render();
+        scheduleRepeat(Math.max(0, strikeInterval - (performance.now() - started)));
     }
+}
+
+strikeButton.addEventListener('pointerdown', event => {
+    if (event.button === 0 && event.isPrimary && startHolding(event.pointerId)) {
+        strikeButton.setPointerCapture(event.pointerId);
+    }
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    strikeButton.addEventListener(type, event => stopHolding(event.pointerId));
+}
+strikeButton.addEventListener('contextmenu', event => event.preventDefault());
+strikeButton.addEventListener('keydown', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!event.repeat) startHolding(event.key);
+});
+strikeButton.addEventListener('keyup', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    stopHolding(event.key);
+});
+strikeButton.addEventListener('click', event => {
+    // Assistive activation can emit a click without a pointer or a key event.
+    if (event.detail === 0 && heldInput === null) void strikeRock();
+});
+strikeButton.addEventListener('blur', () => stopHolding());
+window.addEventListener('blur', () => stopHolding());
+window.addEventListener('pagehide', () => stopHolding());
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopHolding();
 });
 
 upgradeButton.addEventListener('click', async () => {
@@ -124,6 +186,7 @@ upgradeButton.addEventListener('click', async () => {
     } finally {
         busy = false;
         render();
+        scheduleRepeat();
     }
 });
 

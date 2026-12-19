@@ -5,16 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Veyra · Шахта</title>
     <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-2">
+    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-3">
 </head>
 <body class="ui-shell ui-frame ui-mine">
     <main id="game-frame">
         <div class="mine-scene">
             <div class="mine-impact">
                 <div class="mine-tool-position">
-                    <button type="button" id="mine-strike" aria-label="Ударить киркой по камню" disabled>
-                        <img src="kirka1.png" width="476" height="294" alt="" draggable="false">
-                    </button>
+                    <img class="mine-pickaxe" src="kirka1.png" width="476" height="294" alt="" draggable="false">
+                    <button type="button" id="mine-strike" aria-label="Ударить киркой. Удерживайте для повторных ударов" disabled></button>
                 </div>
                 <div class="mine-sparks" id="mine-sparks" aria-hidden="true"></div>
                 <p class="mine-feedback" id="mine-feedback" role="status"></p>
@@ -57,6 +56,6 @@
 
         <div id="loading-screen" role="status">Загрузка…</div>
     </main>
-    <script type="module" src="ui/mining.js?v=veyra-mine-2"></script>
+    <script type="module" src="ui/mining.js?v=veyra-mine-3"></script>
 </body>
 </html>

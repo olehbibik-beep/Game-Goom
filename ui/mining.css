@@ -35,37 +35,64 @@ html, body { margin: 0; height: 100%; }
 }
 
 .mine-tool-position {
+    /* The button and the pivot share the end of the handle. */
+    --grip-x: 94%;
+    --grip-y: 91%;
     position: absolute;
     width: clamp(88px, min(34cqw, 30cqh), 165px);
     transform: translate(-4%, -97%);
 }
 
-#mine-strike {
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: 20px;
-    background: transparent;
-    /* The lower end of the handle is the pivot. */
-    transform-origin: 94% 91%;
-    transform: rotate(32deg);
-    touch-action: manipulation;
-    cursor: pointer;
-}
-
-#mine-strike[aria-disabled="true"] { cursor: wait; }
-#mine-strike img {
+.mine-pickaxe {
     display: block;
     width: 100%;
     height: auto;
     clip-path: polygon(0 17%, 15% 17%, 15% 0, 38% 0, 38% 17%, 100% 17%, 100% 100%, 0 100%);
+    transform-origin: var(--grip-x) var(--grip-y);
+    transform: rotate(32deg);
+    filter: drop-shadow(0 4px 5px #140b07a0);
     pointer-events: none;
     user-select: none;
 }
 
-#mine-strike { filter: drop-shadow(0 4px 5px #140b07a0); }
-#mine-strike:focus-visible { filter: drop-shadow(0 0 5px #fff3cc); }
+#mine-strike {
+    position: absolute;
+    top: var(--grip-y);
+    left: var(--grip-x);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    transform: translate(-50%, -50%);
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    cursor: pointer;
+}
+
+#mine-strike::before, #mine-strike::after {
+    content: '';
+    grid-area: 1 / 1;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+#mine-strike::before {
+    width: 27px;
+    height: 27px;
+    border: 2px solid #fff2ce;
+    background: #31251bd9;
+    box-shadow: 0 2px 7px #160e0cc2;
+}
+
+#mine-strike::after { width: 5px; height: 5px; background: #fff2ce; }
+#mine-strike[data-holding]::before, #mine-strike:focus-visible::before { background: #986d36; }
+#mine-strike:focus-visible { filter: none; }
+#mine-strike:disabled { opacity: .6; cursor: default; }
 
 .mine-sparks, .mine-feedback { position: absolute; pointer-events: none; }
 
@@ -180,24 +207,13 @@ html, body { margin: 0; height: 100%; }
 }
 
 #pickaxe-price { font-size: 11px; --ui-icon-size: 11px; }
-.mine-pickaxe-icon { position: relative; width: 18px; height: 18px; }
-.mine-pickaxe-icon::before, .mine-pickaxe-icon::after {
-    content: '';
-    position: absolute;
+.mine-pickaxe-icon {
+    width: 19px;
+    height: 19px;
     background: currentColor;
-}
-.mine-pickaxe-icon::before {
-    inset: 0 0 50%;
-    clip-path: polygon(0 46%, 23% 19%, 48% 13%, 67% 26%, 87% 55%, 100% 100%, 70% 65%, 55% 52%, 28% 42%);
-}
-.mine-pickaxe-icon::after {
-    top: 5px;
-    left: 9px;
-    width: 3px;
-    height: 13px;
-    border-radius: 2px;
-    transform-origin: top;
-    transform: rotate(37deg);
+    clip-path: polygon(2% 48%, 12% 25%, 28% 11%, 44% 6%, 56% 6%, 72% 11%, 88% 25%, 98% 48%,
+        84% 40%, 70% 29%, 58% 25%, 58% 91%, 55% 97%, 45% 97%, 42% 91%, 42% 25%, 30% 29%, 16% 40%);
+    transform: rotate(40deg);
 }
 
 .mine-tool-kit .ui-hover-tip { left: 0; transform: none; }
