@@ -1,4 +1,4 @@
-import { updateGameSave } from '../game-save.js?v=veyra-shell-1';
+import { updateGameSave } from '../game-save.js?v=veyra-level-rewards-1';
 import {
     KINGDOM_READING_MS, KINGDOM_MEETING_MS, kingdomHallStatus, startKingdomSession, settleKingdomHall
 } from '../game-progress.js?v=veyra-hall-1';

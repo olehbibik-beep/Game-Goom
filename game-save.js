@@ -3,8 +3,11 @@ import { connectAuthEmulator, getAuth } from 'https://www.gstatic.com/firebasejs
 import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
-import { avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave, nonNegativeInteger, normalizeSave, settleHomeTree } from './game-progress.js?v=veyra-shell-1';
-import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-auto-swing-1';
+import {
+    avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave,
+    nonNegativeInteger, normalizeSave, restoreMissingStarterSand, settleHomeTree
+} from './game-progress.js?v=veyra-level-rewards-1';
+import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-level-rewards-1';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDFCGFnL3pNfrHiwqCZkXapdhC5bKmg_SE",
@@ -109,6 +112,12 @@ export async function activePlayer({ onMineAttempt } = {}) {
     return { user, ...location };
 }
 
+function starterSandCredit(reference, data) {
+    const user = auth.currentUser;
+    if (reference.parent.id !== 'users' || user?.uid !== reference.id) return null;
+    return restoreMissingStarterSand(data, user.metadata.creationTime);
+}
+
 export async function readGameSave(reference) {
     const snapshot = await getDocFromServer(reference);
     if (!snapshot.exists()) {
@@ -116,7 +125,7 @@ export async function readGameSave(reference) {
         return null;
     }
     const data = normalizeSave(snapshot.data());
-    if (!settleHomeTree(data, Date.now())) {
+    if (!starterSandCredit(reference, data) && !settleHomeTree(data, Date.now())) {
         updateMiningIncome(reference, data);
         return data;
     }
@@ -129,12 +138,14 @@ export async function updateGameSave(reference, edit) {
         const snapshot = await transaction.get(reference);
         if (!snapshot.exists()) throw new Error('Сохранение не найдено.');
         const data = normalizeSave(snapshot.data());
-        const payout = settleHomeTree(data, now);
-        const current = payout ? { ...data, ...payout } : data;
+        const starter = starterSandCredit(reference, data);
+        const credited = starter ? { ...data, ...starter } : data;
+        const payout = settleHomeTree(credited, now);
+        const current = payout ? { ...credited, ...payout } : credited;
         const patch = await edit(current, now, transaction);
         const updated = patch ? { ...current, ...patch } : current;
         const planting = !current.homeSlotId && patch?.homeSlotId ? settleHomeTree(updated, now) : null;
-        if (payout || patch) transaction.update(reference, { ...payout, ...patch, ...planting });
+        if (starter || payout || patch) transaction.update(reference, { ...starter, ...payout, ...patch, ...planting });
         return { data: planting ? { ...updated, ...planting } : updated, changed: Boolean(patch) };
     });
     updateMiningIncome(reference, result.data);

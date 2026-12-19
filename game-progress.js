@@ -16,11 +16,12 @@ export const KINGDOM_READING_MS = 10 * 60 * 1000;
 export const KINGDOM_MEETING_MS = 105 * 60 * 1000;
 const MAX_EXPLORATION_LEVEL = 10;
 const MAX_EPOCH_REWARD_LEVEL = 200;
-const epochRewardRanges = Array.from({ length: MAX_EPOCH_REWARD_LEVEL / 10 + 1 }, (_, index) => ({
-    firstLevel: Math.max(1, index * 10),
-    lastLevel: Math.min(MAX_EPOCH_REWARD_LEVEL, index * 10 + 9),
-    sand: index === 0 ? 50 : index * 100
-}));
+export const STARTER_SAND = 150;
+const CHARACTER_BONUS_RELEASE = Date.parse('2026-12-19T16:14:54Z');
+const epochRewards = Array.from({ length: MAX_EPOCH_REWARD_LEVEL }, (_, index) => {
+    const level = index + 1;
+    return { level, sand: Math.max(50, Math.floor(level / 10) * 100) };
+});
 const HOME_TREE_REPLANT_LEVEL = 10;
 const HOME_TREE_SAND_PER_LEVEL = 10;
 const HOME_TREE_UPGRADE_PER_LEVEL = 100;
@@ -47,7 +48,7 @@ export function avatarImage(value) {
 export function newPlayerSave(avatar) {
     return {
         avatar: avatarImage(avatar),
-        sandCount: 150,
+        sandCount: STARTER_SAND,
         epochLevel: 1,
         currentXP: 0,
         targetXP: 50,
@@ -69,7 +70,27 @@ export function createCharacterSave(avatar, name) {
     const userName = String(name ?? '').trim().slice(0, 15);
     if (index < 0 || !userName) return null;
     const { progress } = characterBonuses[index % characterBonuses.length];
-    return { ...newPlayerSave(avatar), sandCount: 0, ...structuredClone(progress), userName, userNameChosen: true };
+    return {
+        ...newPlayerSave(avatar),
+        ...structuredClone(progress),
+        sandCount: STARTER_SAND + (progress.sandCount ?? 0),
+        starterSandGranted: true,
+        userName,
+        userNameChosen: true
+    };
+}
+
+export function restoreMissingStarterSand(data, accountCreatedAt) {
+    const avatar = AVATAR_IMAGES.indexOf(data.avatar);
+    if (avatar < 0 || data.starterSandGranted === true || data.userNameChosen !== true) return null;
+    const { progress } = characterBonuses[avatar % characterBonuses.length];
+    const untouchedStart = data.epochLevel === 1 && data.currentXP === 0 &&
+        data.sandCount === (progress.sandCount ?? 0) && data.miningLevel === (progress.miningLevel ?? 1) &&
+        (data.homeTree?.level ?? 1) === (progress.homeTree?.level ?? 1) &&
+        !data.pendingPoints && !data.loginStreak && !data.gardenWaterUsed && !data.mineLastSwingAt &&
+        !data.claimedEpochRewards?.length;
+    if (!untouchedStart && !(Date.parse(accountCreatedAt) >= CHARACTER_BONUS_RELEASE)) return null;
+    return { sandCount: data.sandCount + STARTER_SAND, starterSandGranted: true };
 }
 
 export function playerNameChoices(data) {
@@ -108,7 +129,7 @@ export function miningStatus(data) {
     const level = pickaxeLevel(data);
     return {
         level,
-        hitPercent: level === 1 ? 45 : 45 + level * 5,
+        hitPercent: Math.round(85 + (level - 1) * 15 / 9),
         doubleHitPercent: level * 5,
         automaticSand: level >= AUTO_MINE_LEVEL ? AUTO_MINE_SAND : 0,
         swingInterval: MINE_SWING_INTERVAL - (level < AUTO_MINE_LEVEL ? (level - 1) * MINE_SWING_STEP : 0),
@@ -287,20 +308,21 @@ export function unlockPeopleSearch(data, { free = false } = {}) {
 export function epochLevelRewards(data) {
     const level = Math.max(1, nonNegativeInteger(data.epochLevel));
     const claimed = new Set(Array.isArray(data.claimedEpochRewards) ? data.claimedEpochRewards : []);
-    return epochRewardRanges.map(range => ({
-        ...range,
-        claimed: claimed.has(range.lastLevel),
-        available: level >= range.lastLevel && !claimed.has(range.lastLevel)
+    // The old ranges stored their final level as the claim key.
+    return epochRewards.map(reward => ({
+        ...reward,
+        claimed: claimed.has(reward.level),
+        available: level >= reward.level && !claimed.has(reward.level)
     }));
 }
 
-export function claimEpochReward(data, lastLevel) {
+export function claimEpochReward(data, level) {
     const rewards = epochLevelRewards(data);
-    const reward = rewards.find(range => range.lastLevel === lastLevel && range.available);
+    const reward = rewards.find(item => item.level === level && item.available);
     if (!reward) return null;
     return {
         sandCount: nonNegativeInteger(data.sandCount) + reward.sand,
-        claimedEpochRewards: rewards.filter(range => range.claimed || range === reward).map(range => range.lastLevel)
+        claimedEpochRewards: rewards.filter(item => item.claimed || item === reward).map(item => item.level)
     };
 }
 

@@ -486,33 +486,32 @@
             background: linear-gradient(0deg, #191815d6, transparent 90%), url('TN.png') center / cover no-repeat;
         }
         #epoch-events-title { margin: 0; color: #fffef9; font-size: 22px; text-shadow: 0 2px 6px #151310; }
-        .epoch-event-scroll { position: relative; }
         .epoch-event-scrollport { max-height: min(52dvh, 360px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
         .epoch-event-scrollport::-webkit-scrollbar { display: none; }
-        .epoch-event-list { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
-        .epoch-event-thumb {
-            position: absolute;
-            top: 0;
-            right: 3px;
-            width: 2px;
-            border-radius: 999px;
-            background: #46564b55;
-            pointer-events: none;
-        }
-        #epoch-events-dialog .epoch-event-card {
+        .epoch-event-list { position: relative; display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+        .epoch-event-row {
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            width: 100%;
-            padding: 5px 13px;
+            gap: 8px;
+            padding: 0 0 0 13px;
             border-radius: 10px;
+            background: var(--ui-sage);
+            color: var(--ui-ink);
+            font-size: 13px;
+        }
+        .epoch-event-row.is-claimed { background: #303438; color: #fffef9; }
+        #epoch-events-dialog .epoch-event-amount {
+            min-width: 68px;
+            padding: 6px 11px;
+            gap: 5px;
+            border-radius: 10px;
+            font-size: 12px;
             font-variant-numeric: tabular-nums;
+            --ui-icon-size: 13px;
         }
-        #epoch-events-dialog .epoch-event-card.is-claimed {
-            background: #303438;
-            color: #fffef9;
-            --ui-icon-color: #fffef9;
-        }
-        .epoch-event-amount { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; --ui-icon-size: 11px; }
+        #epoch-events-dialog .epoch-event-amount:disabled { background: transparent; }
+        #epoch-events-dialog .is-claimed .epoch-event-amount { color: inherit; --ui-icon-color: #fffef9; }
         .epoch-event-error { margin: 10px 0 0; color: var(--ui-danger); font-size: 13px; }
         .epoch-event-error:empty { display: none; }
         #kingdom-dialog { padding: 0; }
@@ -883,11 +882,8 @@
             <h2 id="epoch-events-title" tabindex="-1" autofocus>Награды за уровень</h2>
         </header>
         <div class="ui-native-content">
-            <div class="epoch-event-scroll">
-                <div class="epoch-event-scrollport" tabindex="0" role="region" aria-label="Список наград">
-                    <ul class="epoch-event-list"></ul>
-                </div>
-                <span class="epoch-event-thumb" aria-hidden="true" hidden></span>
+            <div class="epoch-event-scrollport" tabindex="0" role="region" aria-label="Список наград">
+                <ul class="epoch-event-list"></ul>
             </div>
             <p class="epoch-event-error" role="alert"></p>
         </div>
@@ -933,19 +929,19 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-shell-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-level-rewards-1';
         import {
             avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, choosePlayerNames, claimEpochReward, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
             plantNextHomeTree, playerNameChoices, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
-        } from './game-progress.js?v=veyra-profile-1';
+        } from './game-progress.js?v=veyra-level-rewards-1';
         import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-auto-swing-1';
-        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-hall-1';
-        import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-profile-1';
+        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-level-rewards-1';
+        import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-level-rewards-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;

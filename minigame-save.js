@@ -1,4 +1,4 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-shell-1';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from './game-save.js?v=veyra-level-rewards-1';
 import { pendingGateMinigame, recordMinigameScore } from './game-progress.js?v=veyra-people-1';
 import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
 

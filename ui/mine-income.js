@@ -1,4 +1,4 @@
-import { claimOnlineMineIncome } from '../game-progress.js?v=veyra-shell-1';
+import { claimOnlineMineIncome } from '../game-progress.js?v=veyra-level-rewards-1';
 
 const secondsPerBatch = 5;
 const maximumPending = 30;

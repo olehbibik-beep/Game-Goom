@@ -6,14 +6,15 @@ import {
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
     KINGDOM_MEETING_MS, KINGDOM_READING_MS, claimOnlineMineIncome, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
-    newPlayerSave, recordMinigameScore, resetMineProgress, resetPlayerLevels, settleHomeTree, settleKingdomHall, startKingdomSession,
+    newPlayerSave, recordMinigameScore, resetMineProgress, resetPlayerLevels, restoreMissingStarterSand,
+    settleHomeTree, settleKingdomHall, startKingdomSession,
     upgradeHomeTree, upgradePickaxe, waterGarden
 } from '../game-progress.js';
 
 test('mining counts both outcomes and stops at 1200 swings in the Berlin calendar day', () => {
     const now = Date.parse('2026-12-17T22:59:54Z');
     let save = { sandCount: 150, mineDay: '2026-12-17', mineFatigue: 1198, mineSwingsToday: 1198 };
-    const miss = mineSwing(save, now, .8);
+    const miss = mineSwing(save, now, .9);
     assert.deepEqual([miss.mineSwingsToday, miss.mineFatigue, miss.sandCount], [1199, 1199, undefined]);
     save = { ...save, ...miss };
     assert.equal(mineSwing(save, now + 999, .1), null);
@@ -71,28 +72,34 @@ test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
     assert.equal(newPlayerSave().miningLevel, 1);
     assert.equal(normalizeSave({ miningLevel: 0 }).miningLevel, 1);
     assert.equal(resetMineProgress().miningLevel, 1);
-    assert.deepEqual(miningStatus(save), { level: 1, hitPercent: 45, doubleHitPercent: 5, automaticSand: 0, nextCost: 900, swingInterval: 1000 });
-    assert.deepEqual(mineSand(save, .449), { sandCount: 1 });
-    assert.deepEqual(mineSand(save, .449, .049), { sandCount: 2 });
-    assert.deepEqual(mineSand(save, .449, .05), { sandCount: 1 });
-    assert.equal(mineSand(save, .45), null);
+    assert.deepEqual(miningStatus(save), { level: 1, hitPercent: 85, doubleHitPercent: 5, automaticSand: 0, nextCost: 900, swingInterval: 1000 });
+    assert.deepEqual(mineSand(save, .849), { sandCount: 1 });
+    assert.deepEqual(mineSand(save, .849, .049), { sandCount: 2 });
+    assert.deepEqual(mineSand(save, .849, .05), { sandCount: 1 });
+    assert.equal(mineSand(save, .85), null);
     assert.equal(mineSand(save, NaN), null);
 });
 
-test('epoch rewards unlock at the end of their range and can each be claimed once', () => {
-    const initial = { epochLevel: 8, sandCount: 150 };
-    assert.equal(claimEpochReward(initial, 9), null);
-    const progressed = { ...initial, epochLevel: 29 };
-    assert.deepEqual(epochLevelRewards(progressed).slice(0, 4).map(({ firstLevel, lastLevel, sand, available }) =>
-        [firstLevel, lastLevel, sand, available]), [
-        [1, 9, 50, true], [10, 19, 100, true], [20, 29, 200, true], [30, 39, 300, false]
+test('each reached level unlocks its own reward and previous range claims stay received', () => {
+    const initial = { epochLevel: 1, sandCount: 150 };
+    assert.deepEqual(claimEpochReward(initial, 1), { sandCount: 200, claimedEpochRewards: [1] });
+    assert.equal(claimEpochReward(initial, 2), null);
+    const progressed = { ...initial, epochLevel: 29, claimedEpochRewards: [9, 19] };
+    const rewards = epochLevelRewards(progressed);
+    assert.equal(rewards.length, 200);
+    assert.deepEqual([1, 9, 10, 19, 20, 29, 30].map(level => {
+        const { sand, claimed, available } = rewards[level - 1];
+        return [sand, claimed, available];
+    }), [
+        [50, false, true], [50, true, false], [100, false, true], [100, true, false],
+        [200, false, true], [200, false, true], [300, false, false]
     ]);
-    assert.deepEqual(claimEpochReward(progressed, 19), { sandCount: 250, claimedEpochRewards: [19] });
-    const after = { ...progressed, ...claimEpochReward(progressed, 19) };
-    assert.equal(claimEpochReward(after, 19), null);
-    assert.deepEqual(claimEpochReward(after, 9), { sandCount: 300, claimedEpochRewards: [9, 19] });
+    assert.equal(claimEpochReward(progressed, 19), null);
+    const after = { ...progressed, ...claimEpochReward(progressed, 20) };
+    assert.equal(claimEpochReward(after, 20), null);
+    assert.deepEqual(claimEpochReward(after, 29), { sandCount: 550, claimedEpochRewards: [9, 19, 20, 29] });
     assert.equal(claimEpochReward({ ...after, epochLevel: 199 }, 200), null);
-    assert.deepEqual(claimEpochReward({ ...after, epochLevel: 200 }, 200), { sandCount: 2250, claimedEpochRewards: [19, 200] });
+    assert.deepEqual(claimEpochReward({ ...after, epochLevel: 200 }, 200), { sandCount: 2350, claimedEpochRewards: [9, 19, 20, 200] });
     assert.equal(claimEpochReward({ ...after, epochLevel: 201 }, 201), null);
 });
 
@@ -100,15 +107,27 @@ test('each avatar pair starts with its selected bonus and the chosen name is loc
     for (const prefix of ['boy', 'girl']) {
         const starters = [1, 2, 3, 4].map(number => createCharacterSave(prefix + number + '.png', ' Мира '));
         assert.deepEqual(starters.map(save => [save.sandCount, save.miningLevel, save.homeTree?.level]), [
-            [100, 1, undefined], [0, 2, undefined], [0, 1, 2], [0, 1, undefined]
+            [250, 1, undefined], [150, 2, undefined], [150, 1, 2], [150, 1, undefined]
         ]);
-        assert.ok(starters.every(save => save.userName === 'Мира' && save.userNameChosen));
+        assert.ok(starters.every(save => save.userName === 'Мира' && save.userNameChosen && save.starterSandGranted));
         assert.equal(characterStarterBonus(prefix + '3.png'), 'Дерево 2-го уровня');
         const planted = { ...starters[2], homeSlotId: 7 };
         assert.deepEqual(settleHomeTree(planted, 1000).homeTree, { level: 2, paidThrough: 1000, payoutLevel: 2 });
     }
     assert.equal(createCharacterSave('boy1.png', ' '), null);
     assert.equal(createCharacterSave('other.png', 'Мира'), null);
+});
+
+test('the starter balance is restored once for a recent character or an untouched affected save', () => {
+    const affected = normalizeSave({ epochLevel: 1, sandCount: 0, avatar: 'girl4.png', userNameChosen: true });
+    const credit = restoreMissingStarterSand(affected, '2026-12-01T10:00:00Z');
+    assert.deepEqual(credit, { sandCount: 150, starterSandGranted: true });
+    assert.equal(restoreMissingStarterSand({ ...affected, ...credit }, '2026-12-19T17:00:00Z'), null);
+    const progressed = { ...affected, epochLevel: 5, sandCount: 34 };
+    assert.deepEqual(restoreMissingStarterSand(progressed, '2026-12-19T17:00:00Z'), { sandCount: 184, starterSandGranted: true });
+    assert.equal(restoreMissingStarterSand(progressed, '2026-12-01T10:00:00Z'), null);
+    assert.equal(restoreMissingStarterSand({ ...affected, sandCount: 150 }, '2026-12-01T10:00:00Z'), null);
+    assert.equal(restoreMissingStarterSand({ ...affected, userNameChosen: false }, '2026-12-19T17:00:00Z'), null);
 });
 
 test('a player can name an unfilled legacy profile and city once without changing avatar', () => {
@@ -129,14 +148,20 @@ test('pickaxe prices double, each upgrade improves accuracy, and the next level 
     const first = upgradePickaxe({ ...save, sandCount: 2700 }, 1);
     assert.deepEqual(first, { miningLevel: 2, sandCount: 1800 });
     const upgraded = { ...save, ...first };
-    assert.deepEqual(miningStatus(upgraded), { level: 2, hitPercent: 55, doubleHitPercent: 10, automaticSand: 0, nextCost: 1800, swingInterval: 930 });
+    assert.deepEqual(miningStatus(upgraded), { level: 2, hitPercent: 87, doubleHitPercent: 10, automaticSand: 0, nextCost: 1800, swingInterval: 930 });
     assert.equal(upgradePickaxe(upgraded, 1), null);
     assert.deepEqual(upgradePickaxe(upgraded, 2), { miningLevel: 3, sandCount: 0 });
     assert.deepEqual(mineSand(upgraded, .47), { sandCount: 1801 });
-    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 90, doubleHitPercent: 45, automaticSand: 3, nextCost: 230400, swingInterval: 1000 });
+    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 98, doubleHitPercent: 45, automaticSand: 3, nextCost: 230400, swingInterval: 1000 });
     assert.deepEqual(upgradePickaxe({ miningLevel: 9 }, 9, { free: true }), { miningLevel: 10 });
-    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 95, doubleHitPercent: 50, automaticSand: 3, nextCost: null, swingInterval: 1000 });
+    assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 100, doubleHitPercent: 50, automaticSand: 3, nextCost: null, swingInterval: 1000 });
     assert.equal(upgradePickaxe({ miningLevel: 10 }, 10, { free: true }), null);
+});
+
+test('pickaxe accuracy increases strictly from 85 to 100 percent', () => {
+    assert.deepEqual(Array.from({ length: 10 }, (_, index) => miningStatus({ miningLevel: index + 1 }).hitPercent),
+        [85, 87, 88, 90, 92, 93, 95, 97, 98, 100]);
+    assert.deepEqual(mineSand({ miningLevel: 10, sandCount: 0 }, .999999), { sandCount: 1 });
 });
 
 test('pickaxe swings speed up through level seven and powered tools use the starting tempo', () => {
@@ -166,7 +191,7 @@ test('powered pickaxes reject manual swings even with a full stamina bar', () =>
 
 test('online mining gives three sand on a successful second and deduplicates overlapping saves', () => {
     const attempts = [
-        { second: 7890, roll: .84 }, { second: 7891, roll: .89 }, { second: 7892, roll: .94 }
+        { second: 7890, roll: .96 }, { second: 7891, roll: .97 }, { second: 7892, roll: .99 }
     ];
     const source = { sandCount: 100, mineFatigue: 1200, mineSwingsToday: 1200 };
     const now = 7893000;
