@@ -96,11 +96,23 @@ service cloud.firestore {
         && profile.avatar == (validAvatar(avatar) ? avatar : 'boy1.png');
     }
 
+    function publicGateDropMatchesSave(uid) {
+      let drop = request.resource.data.get('gateDrop', null);
+      return drop == null || drop == getAfter(/databases/$(database)/documents/users/$(uid)).data.get('gateDrop', null);
+    }
+
+    function validGateDrop(drop) {
+      return drop is map && drop.keys().hasOnly(['title', 'rarity', 'at'])
+        && hasName(drop.title) && drop.title.size() <= 100
+        && drop.rarity in ['epic', 'legendary']
+        && drop.at is int && drop.at >= 0;
+    }
+
     function validPublicProfile() {
       let data = request.resource.data;
       let treeLevel = data.get('homeTreeLevel', 1);
       let replanted = data.get('homeTreeReplanted', false);
-      return data.keys().hasOnly(['userName', 'cityName', 'avatar', 'epochLevel', 'homeSlotId', 'lastActiveAt', 'homeTreeLevel', 'homeTreeReplanted'])
+      return data.keys().hasOnly(['userName', 'cityName', 'avatar', 'epochLevel', 'homeSlotId', 'lastActiveAt', 'homeTreeLevel', 'homeTreeReplanted', 'gateDrop'])
         && data.userName is string && data.userName.size() <= 15
         && data.cityName is string && data.cityName.size() <= 24
         && validAvatar(data.avatar)
@@ -108,7 +120,8 @@ service cloud.firestore {
         && data.homeSlotId is int && data.homeSlotId >= 0
         && data.lastActiveAt is int && data.lastActiveAt >= 0
         && treeLevel is int && treeLevel >= 1 && treeLevel <= 19
-        && replanted is bool && (!replanted || treeLevel == 10);
+        && replanted is bool && (!replanted || treeLevel == 10)
+        && (!('gateDrop' in data) || validGateDrop(data.gateDrop));
     }
 
     match /users/{uid} {
@@ -121,8 +134,8 @@ service cloud.firestore {
 
     match /publicPlayers/{uid} {
       allow read: if canPlay();
-      allow create: if validPublicProfile() && ((isOwner(uid) && canPlay() && publicIdentityMatchesSave(uid)) || canRestoreProfile(uid));
-      allow update: if validPublicProfile() && ((isOwner(uid) && canPlay() && publicIdentityMatchesSave(uid))
+      allow create: if validPublicProfile() && publicGateDropMatchesSave(uid) && ((isOwner(uid) && canPlay() && publicIdentityMatchesSave(uid)) || canRestoreProfile(uid));
+      allow update: if validPublicProfile() && publicGateDropMatchesSave(uid) && ((isOwner(uid) && canPlay() && publicIdentityMatchesSave(uid))
         || (canModerate(uid) && !exists(moderationPath(uid))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epochLevel'])
           && request.resource.data.epochLevel == getAfter(/databases/$(database)/documents/users/$(uid)).data.epochLevel)

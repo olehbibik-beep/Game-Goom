@@ -538,7 +538,7 @@
 }
 
 /* Camp map and its dialogs */
-.ui-camp :is(#time-tower-menu, #player-home-panel, .other-player-name, .my-home-name-badge, #housing-select-hint) {
+.ui-camp :is(#player-home-panel, .other-player-name, .my-home-name-badge, #housing-select-hint) {
     border: 0;
     background: var(--ui-glass);
     color: var(--ui-ink);
@@ -546,16 +546,55 @@
     text-shadow: none;
 }
 
-.ui-camp #time-tower-menu {
-    gap: 7px;
-    width: 155px;
-    padding: 10px;
-    transform: translateX(-50%) scale(var(--map-label-scale, 1));
-    transform-origin: top center;
-    border-radius: 16px;
+.clock-tower-dialog { width: min(460px, calc(100% - 32px)); }
+.clock-tower-banner {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 120px;
+    padding: 16px 20px;
+    background: linear-gradient(0deg, #1d170ecc, transparent 90%), #5a4833 url('../VR.png') center / cover no-repeat;
+    color: #fffdf5;
 }
-.ui-camp #time-tower-menu-title { color: var(--ui-ink); text-shadow: none; }
-.ui-camp #time-tower-enter { min-height: 44px; background: var(--ui-accent); color: #fffef8; }
+.clock-tower-banner h2 { margin: 0 0 7px; color: inherit; font-size: clamp(20px, 5vw, 25px); line-height: 1.15; }
+.clock-tower-banner button { flex: 0 0 44px; min-height: 44px; }
+.clock-tower-winners {
+    max-height: min(46dvh, 25rem);
+    margin: 0;
+    padding: 3px 20px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    list-style: none;
+}
+.clock-tower-winners::-webkit-scrollbar { display: none; }
+.clock-tower-winners li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 52px;
+    font-size: 13px;
+}
+.clock-tower-winners li + li { border-top: 1px solid #d6d7d2; }
+.clock-tower-winners strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock-tower-avatar {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+.clock-tower-avatar:disabled { cursor: default; }
+.clock-tower-avatar img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--ui-sage); }
+.clock-tower-avatar:not(:disabled):hover { background: var(--ui-sage); }
+.clock-tower-card { flex: 0 1 auto; margin-inline-start: auto; color: #76521f; text-align: end; }
+.clock-tower-card[data-rarity="legendary"] { color: #684480; }
 .ui-camp :is(.player-home-panel-level, .player-home-panel-city) { color: var(--ui-ink); }
 .ui-camp .player-home-panel-action { color: var(--ui-accent); background: transparent; border: 0; }
 .ui-camp .player-home-panel-action .ui-icon { --ui-icon-size: 12px; }

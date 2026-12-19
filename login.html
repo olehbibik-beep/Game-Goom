@@ -234,7 +234,7 @@
     import {
         adminTestSelected, auth, db, isMapAdmin, playerSaveLocation, readPlayerModeration,
         selectAdminTest, syncPublicProfile, updateGameSave
-    } from './game-save.js?v=veyra-level-rewards-1';
+    } from './game-save.js?v=veyra-time-tower-1';
     import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
     import { AVATAR_IMAGES, characterStarterBonus, createCharacterSave, resetMineProgress, resetPlayerLevels, STARTER_SAND } from './game-progress.js?v=veyra-level-rewards-1';
     import { renderAvatarPicker } from './ui/avatar-picker.js?v=veyra-profile-1';
@@ -446,7 +446,7 @@
     document.getElementById('open-player-admin').addEventListener('click', async () => {
         if (!mapAdmin) return;
         try {
-            const { openPlayerAdmin } = await import('./admin-players.js?v=veyra-level-rewards-1');
+            const { openPlayerAdmin } = await import('./admin-players.js?v=veyra-time-tower-1');
             await openPlayerAdmin();
         } catch (error) {
             console.error('Ошибка загрузки панели игроков:', error);

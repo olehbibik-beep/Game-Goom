@@ -4,9 +4,9 @@ import {
     connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction
 } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
 import {
-    avatarImage, discoverMapPlayer, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave,
+    avatarImage, discoverMapPlayer, featuredGateCard, homeTreeStage, homeTreeStatus, miningStatus, newPlayerSave,
     nonNegativeInteger, normalizeSave, restoreMissingStarterSand, settleHomeTree
-} from './game-progress.js?v=veyra-date-card-1';
+} from './game-progress.js?v=veyra-time-tower-1';
 import { startOnlineMineIncome } from './ui/mine-income.js?v=veyra-level-rewards-1';
 
 const firebaseConfig = {
@@ -188,13 +188,34 @@ export function publicPlayerProfile(data) {
 
 export async function syncPublicProfile(reference) {
     if (reference.parent.id !== 'users') return;
+    const profile = doc(db, 'publicPlayers', reference.id);
+    let publishingDrop = false;
+    const sync = includeDrop => runTransaction(db, async transaction => {
+        const snapshot = await transaction.get(reference);
+        if (!snapshot.exists()) return;
+        const data = normalizeSave(snapshot.data());
+        if (includeDrop && !data.gateDrop) {
+            const lastCard = data.eventCollection.findLast(card => featuredGateCard(card, 0));
+            const legacyDrop = featuredGateCard(lastCard, 0);
+            if (legacyDrop) {
+                data.gateDrop = legacyDrop;
+                transaction.update(reference, { gateDrop: legacyDrop });
+            }
+        }
+        const fields = publicPlayerProfile(data);
+        const drop = includeDrop ? featuredGateCard(data.gateDrop, data.gateDrop?.at) : null;
+        publishingDrop = Boolean(drop);
+        if (drop) fields.gateDrop = drop;
+        transaction.set(profile, fields);
+    });
     try {
-        const profile = doc(db, 'publicPlayers', reference.id);
-        await runTransaction(db, async transaction => {
-            const snapshot = await transaction.get(reference);
-            if (!snapshot.exists()) return;
-            transaction.set(profile, publicPlayerProfile(normalizeSave(snapshot.data())));
-        });
+        try {
+            await sync(true);
+        } catch (error) {
+            // Older rules accept only the existing profile fields during rollout.
+            if (!publishingDrop || error.code !== 'permission-denied') throw error;
+            await sync(false);
+        }
     } catch (error) {
         console.error('Не удалось обновить публичный профиль:', error);
     }

@@ -158,11 +158,6 @@
         #time-tower { --badge-art-top: 4.5%; top: 43%; left: 50%; width: 440px; height: 548px; z-index: 430; transform: translate(-50%, -50%); display: block; visibility: hidden; }
         #time-tower.positioned { visibility: visible; }
         #time-tower img { filter: none !important; }
-        #time-tower-menu { position: absolute; top: 53%; left: 50%; z-index: 11001; display: none; width: 86%; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border: 0; border-radius: 9px; background: rgba(28,29,30,0.96); color: #eee; font: 18px/1.25 Arial, sans-serif; white-space: nowrap; transform: translate(-50%, -50%); pointer-events: auto; }
-        #time-tower-menu.show { display: flex; }
-        #time-tower-menu-title { color: #f2d18a; font-size: 18px; font-weight: 600; }
-        #time-tower-enter { width: 44px; padding: 0; border: 0; border-radius: 6px; background: #dcb254; color: #1c1d1e; font: 700 17px/1.2 Arial, sans-serif; cursor: pointer; }
-        #time-tower-enter:hover { background: #f2d18a; }
         #pin-tent { top: 58.4%; left: 51.9%; width: 120px; height: 100px; z-index: 584; }
         #pin-garden { top: 50.6%; left: 52.9%; width: 120px; height: 120px; z-index: 506; }
         #pin-mine { --badge-art-top: 1.5%; top: 46%; left: 65%; width: 261px; height: 168px; z-index: 460; }
@@ -613,7 +608,7 @@
         #dev-coord-box.collapsed #dev-controls, #dev-coord-box.collapsed #dev-coord-text { display: none; }
         #dev-coord-text { padding: 10px; color: #00ffcc; font-family: monospace; font-size: 13px; white-space: pre-wrap; margin: 0; pointer-events: none; }
     </style>
-    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-profile-1">
+    <link rel="stylesheet" href="ui/game-ui.css?v=veyra-time-tower-1">
 </head>
 <body class="ui-shell ui-frame ui-camp">
 
@@ -692,13 +687,9 @@
             </div>
             <div class="map-pin" id="pin-lib" role="button" tabindex="0" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span></span></div>
             <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
-            <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)">
+            <div class="map-building" id="time-tower" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Часы времени" onclick="window.toggleClockTowerMenu(event)">
                 <img src="time-tower-web.png" srcset="time-tower-web.png 573w, Time.png 1537w" sizes="440px" alt="Башня часов времени" draggable="false">
                 <span class="building-badge"><span class="ui-icon" aria-hidden="true">hourglass_full</span><span>Врата</span></span>
-                <div id="time-tower-menu" aria-label="Меню башни часов" onclick="event.stopPropagation()">
-                    <span id="time-tower-menu-title">Часы времени</span>
-                    <button id="time-tower-enter" type="button" class="ui-icon-btn ui-button-primary" aria-label="Войти во Врата" title="Войти во Врата" onclick="window.enterClockTower(event)"><span class="ui-icon" aria-hidden="true">arrow_outward</span></button>
-                </div>
             </div>
             <div class="map-pin" id="pin-tent" role="button" tabindex="0" onclick="handleBuildingClick(event, 'tent')">
                 <span class="building-badge"><span class="daily-calendar-icon" aria-hidden="true"></span><span>Награды</span><span class="notification-dot" data-daily-indicator aria-hidden="true"></span></span>
@@ -836,6 +827,15 @@
             </div>
         </div>
     </div>
+    <dialog id="time-tower-dialog" class="ui-native-dialog clock-tower-dialog" aria-labelledby="time-tower-menu-title">
+        <header class="clock-tower-banner">
+            <h2 id="time-tower-menu-title" tabindex="-1" autofocus>Часы времени</h2>
+            <button id="time-tower-enter" type="button" class="ui-icon-btn ui-button-primary" aria-label="Войти во Врата" title="Войти во Врата">
+                <span class="ui-icon" aria-hidden="true">arrow_outward</span>
+            </button>
+        </header>
+        <ul class="clock-tower-winners" id="time-tower-winners" aria-label="Игроки с золотыми и легендарными картами" hidden></ul>
+    </dialog>
     <dialog id="home-tree-dialog" class="ui-native-dialog" aria-labelledby="home-tree-title">
         <header class="ui-dialog-heading">
             <span class="ui-dialog-symbol"><span class="ui-icon" aria-hidden="true">eco</span></span>
@@ -929,18 +929,18 @@
     <script type="module">
         import { doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
         import { signOut, GoogleAuthProvider, linkWithPopup } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
-        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-date-card-1';
+        import { activePlayer, auth, db, isMapAdmin, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-time-tower-1';
         import {
             avatarImage, BALLOON_SEARCH_COST, BALLOON_UNLOCK_EPOCH, canPlantNextHomeTree, choosePlayerNames, claimEpochReward, collectHarvest, harvestRate,
             HOME_TREE_MAX_LEVEL, homeTreeStage, homeTreeStatus, mapExploration, nonNegativeInteger,
             plantNextHomeTree, playerNameChoices, settleHomeTree, unlockPeopleSearch, upgradeHomeTree
-        } from './game-progress.js?v=veyra-level-rewards-1';
+        } from './game-progress.js?v=veyra-time-tower-1';
         import { showNotice } from './ui/notice.js?v=veyra-dialogs-1';
         import { dismissOnBackdrop } from './ui/dialog-dismiss.js?v=veyra-dialogs-1';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
-        import { createMapFog } from './ui/map-fog.js?v=veyra-auto-swing-1';
-        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-date-card-1';
+        import { createMapFog } from './ui/map-fog.js?v=veyra-time-tower-1';
+        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-time-tower-1';
         import { mountEpochEvents } from './ui/epoch-events.js?v=veyra-level-rewards-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
@@ -974,6 +974,11 @@
         });
         const dailyRewards = [10, 15, 20, 25, 30, 50, 100];
         const TOTAL_HOUSING_SLOTS = 1000;
+        const clockTowerDialog = document.getElementById('time-tower-dialog');
+        const clockTowerWinners = document.getElementById('time-tower-winners');
+        let stopClockTowerFeed;
+        let clockTowerVisitedPlayer;
+        dismissOnBackdrop(clockTowerDialog);
         const homeTreeDialog = document.getElementById('home-tree-dialog');
         const homeTreeUpgrade = document.getElementById('home-tree-upgrade');
         const homeTreeNote = document.getElementById('home-tree-note');
@@ -1774,8 +1779,9 @@
                         radiusX: Math.max(120, element.offsetWidth * .76),
                         radiusY: Math.max(92, element.offsetHeight * .74)
                     }));
-                if (window.gameData.peopleSearchUnlocked) {
+                if (window.gameData.peopleSearchUnlocked || clockTowerVisitedPlayer) {
                     for (const card of mapContainer.querySelectorAll('.other-player-home-card')) {
+                        if (!window.gameData.peopleSearchUnlocked && card.dataset.playerId !== clockTowerVisitedPlayer) continue;
                         areas.push({ x: card.offsetLeft, y: card.offsetTop + 8, radiusX: 282, radiusY: 165 });
                     }
                 }
@@ -2383,23 +2389,77 @@
             if (best.homeOverlaps) console.warn(`Clock tower placement still overlaps ${best.homeOverlaps} player home(s).`);
         };
 
+        function clockTowerPlayerHome(id) {
+            return id === userUid ? ownHomeTarget() : document.querySelector(`.other-player-home-card[data-player-id="${CSS.escape(id)}"]`);
+        }
+
+        function visitClockTowerPlayer(id) {
+            const home = clockTowerPlayerHome(id);
+            if (!home) return;
+            clockTowerDialog.close();
+            clockTowerVisitedPlayer = id === userUid ? undefined : id;
+            refreshMapFog();
+            const target = mapCenterFor(home, id === userUid ? .66 : .5);
+            travelMapCamera({ ...target, scale: mapScale }, reduceMapMotion.matches ? 0 : 650);
+            home.focus({ preventScroll: true });
+        }
+
+        function renderClockTowerFeed(snapshot) {
+            const focusedPlayer = document.activeElement?.dataset.clockPlayer;
+            const rows = snapshot.docs.map(entry => {
+                const player = entry.data();
+                const drop = player.gateDrop;
+                const row = document.createElement('li');
+                const visit = document.createElement('button');
+                visit.type = 'button';
+                visit.dataset.clockPlayer = entry.id;
+                visit.className = 'clock-tower-avatar';
+                visit.setAttribute('aria-label', `Перейти к игроку ${player.userName}`);
+                visit.title = visit.getAttribute('aria-label');
+                visit.disabled = !clockTowerPlayerHome(entry.id);
+                visit.addEventListener('click', () => visitClockTowerPlayer(entry.id));
+                const avatar = document.createElement('img');
+                avatar.src = avatarImage(player.avatar);
+                avatar.alt = '';
+                visit.append(avatar);
+                const name = document.createElement('strong');
+                name.textContent = player.userName;
+                const card = document.createElement('span');
+                card.className = 'clock-tower-card';
+                card.dataset.rarity = drop.rarity;
+                card.textContent = drop.title;
+                card.title = drop.rarity === 'legendary' ? 'Легендарная карта' : 'Золотая карта';
+                row.append(visit, name, card);
+                return row;
+            });
+            clockTowerWinners.replaceChildren(...rows);
+            clockTowerWinners.hidden = rows.length === 0;
+            if (focusedPlayer) clockTowerWinners.querySelector(`[data-clock-player="${CSS.escape(focusedPlayer)}"]`)?.focus();
+        }
+
         window.toggleClockTowerMenu = function(event) {
             event?.stopPropagation();
-            if (document.body.classList.contains('dev-mode') || hasMovedMap) return;
+            if (!userDocRef || hasMovedMap || isLeavingMap || clockTowerDialog.open ||
+                document.body.matches('.dev-mode, .housing-select-mode')) return;
             window.closePlayerHomePanel();
-            const tower = document.getElementById('time-tower');
-            const menu = document.getElementById('time-tower-menu');
-            if (!tower || !menu) return;
-            const isOpen = menu.classList.toggle('show');
-            tower.style.zIndex = isOpen ? '11000' : '';
-            if (isOpen) gameAudio.play('clock');
+            clockTowerDialog.showModal();
+            gameAudio.play('clock');
+            const winners = query(collection(db, 'publicPlayers'), orderBy('gateDrop.at', 'desc'), limit(50));
+            stopClockTowerFeed?.();
+            stopClockTowerFeed = onSnapshot(winners, renderClockTowerFeed, error => {
+                console.error('Ошибка загрузки находок Часов времени:', error);
+            });
         };
 
-        window.enterClockTower = function(event) {
-            event.preventDefault();
-            event.stopPropagation();
+        clockTowerDialog.addEventListener('close', () => {
+            if (clockTowerDialog.open) return;
+            stopClockTowerFeed?.();
+            stopClockTowerFeed = undefined;
+        });
+        document.getElementById('time-tower-enter').addEventListener('click', () => {
+            clockTowerDialog.close();
             window.goToLocation('gate.html', { replace: false });
-        };
+        });
 
         document.getElementById('time-tower')?.addEventListener('keydown', event => {
             if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
@@ -2658,13 +2718,6 @@
         };
 
         window.addEventListener('click', event => {
-            if (!event.target.closest('#time-tower, #time-tower-menu')) {
-                const menu = document.getElementById('time-tower-menu');
-                if (menu?.classList.contains('show')) {
-                    menu.classList.remove('show');
-                    window.positionClockTower();
-                }
-            }
             if (!event.target.closest('.other-player-home-card, .other-player-name, #player-home-panel')) {
                 window.closePlayerHomePanel();
             }

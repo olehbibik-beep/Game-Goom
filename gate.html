@@ -243,11 +243,11 @@
 
     <!-- ПОДКЛЮЧЕНИЕ БАЗЫ ДАННЫХ И ЛОГИКА -->
     <script type="module">
-        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-date-card-1';
+        import { activePlayer, readGameSave, showLoadError, syncPublicProfile, updateGameSave } from './game-save.js?v=veyra-time-tower-1';
         import {
             advanceGateBatch, availableGateSpinCounts, claimGateBatch, commitGateSpins,
             eventMinigame, gateSpinRarity, GATE_SPIN_COST, nonNegativeInteger, pendingGateMinigame
-        } from './game-progress.js?v=veyra-date-card-1';
+        } from './game-progress.js?v=veyra-time-tower-1';
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=veyra-clock-1';
         import { cardBacks, commonDateCardArt } from './ui/card-art.js?v=veyra-date-card-1';
@@ -877,11 +877,14 @@
                 const points = window.gameData.pendingPoints + queuedPoints;
                 const previousLevel = window.gameData.epochLevel;
                 const previousSand = window.gameData.sandCount;
-                const result = await updateGameSave(userDocRef, data => claimGateBatch(data, event.id));
+                const previousDrop = window.gameData.gateDrop;
+                const result = await updateGameSave(userDocRef, (data, now) => claimGateBatch(data, event.id, now));
                 window.gameData = result.data;
                 btn.disabled = result.data.pendingPoints > 0;
                 updateUI();
-                if (previousLevel !== result.data.epochLevel) void syncPublicProfile(userDocRef);
+                if (previousLevel !== result.data.epochLevel || previousDrop?.at !== result.data.gateDrop?.at) {
+                    void syncPublicProfile(userDocRef);
+                }
                 if (btn.disabled) {
                     showGateResults();
                     return;

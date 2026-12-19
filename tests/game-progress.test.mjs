@@ -72,7 +72,7 @@ test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
     assert.equal(newPlayerSave().miningLevel, 1);
     assert.equal(normalizeSave({ miningLevel: 0 }).miningLevel, 1);
     assert.equal(resetMineProgress().miningLevel, 1);
-    assert.deepEqual(miningStatus(save), { level: 1, hitPercent: 85, doubleHitPercent: 5, automaticSand: 0, nextCost: 900, swingInterval: 1000 });
+    assert.deepEqual(miningStatus(save), { level: 1, hitPercent: 85, doubleHitPercent: 5, automaticSand: 0, nextCost: 75, swingInterval: 1000 });
     assert.deepEqual(mineSand(save, .849), { sandCount: 1 });
     assert.deepEqual(mineSand(save, .849, .049), { sandCount: 2 });
     assert.deepEqual(mineSand(save, .849, .05), { sandCount: 1 });
@@ -143,19 +143,35 @@ test('a player can name an unfilled legacy profile and city once without changin
 });
 
 test('pickaxe prices double, each upgrade improves accuracy, and the next level can only be purchased once', () => {
-    const save = normalizeSave({ sandCount: 899, miningLevel: 0 });
+    const save = normalizeSave({ sandCount: 74, miningLevel: 0 });
     assert.equal(upgradePickaxe(save, 1), null);
-    const first = upgradePickaxe({ ...save, sandCount: 2700 }, 1);
-    assert.deepEqual(first, { miningLevel: 2, sandCount: 1800 });
+    const first = upgradePickaxe({ ...save, sandCount: 225 }, 1);
+    assert.deepEqual(first, { miningLevel: 2, sandCount: 150 });
     const upgraded = { ...save, ...first };
-    assert.deepEqual(miningStatus(upgraded), { level: 2, hitPercent: 87, doubleHitPercent: 10, automaticSand: 0, nextCost: 1800, swingInterval: 930 });
+    assert.deepEqual(miningStatus(upgraded), { level: 2, hitPercent: 87, doubleHitPercent: 10, automaticSand: 0, nextCost: 150, swingInterval: 930 });
     assert.equal(upgradePickaxe(upgraded, 1), null);
     assert.deepEqual(upgradePickaxe(upgraded, 2), { miningLevel: 3, sandCount: 0 });
-    assert.deepEqual(mineSand(upgraded, .47), { sandCount: 1801 });
-    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 98, doubleHitPercent: 45, automaticSand: 3, nextCost: 230400, swingInterval: 1000 });
+    assert.deepEqual(mineSand(upgraded, .47), { sandCount: 151 });
+    assert.deepEqual(miningStatus({ miningLevel: 9 }), { level: 9, hitPercent: 98, doubleHitPercent: 45, automaticSand: 3, nextCost: 19200, swingInterval: 1000 });
     assert.deepEqual(upgradePickaxe({ miningLevel: 9 }, 9, { free: true }), { miningLevel: 10 });
     assert.deepEqual(miningStatus({ miningLevel: 10 }), { level: 10, hitPercent: 100, doubleHitPercent: 50, automaticSand: 3, nextCost: null, swingInterval: 1000 });
     assert.equal(upgradePickaxe({ miningLevel: 10 }, 10, { free: true }), null);
+});
+
+test('only claimed gold and legendary cards update the clock tower, including repeat drops', () => {
+    const epic = { id: 'gold', cardId: '10', title: '10 год н.э.', rarity: 'epic' };
+    const legendary = { id: 'legend', cardId: '20', title: 'Эпоха Хранителя', rarity: 'legendary' };
+    const common = { id: 'date', cardId: '25', title: '25 год н.э.', rarity: 'common' };
+    const save = normalizeSave({
+        eventCollection: [{ id: '20', title: legendary.title, rarity: legendary.rarity }],
+        pendingEventObj: epic, pendingPoints: 100,
+        pendingGateBatch: { total: 3, remaining: [{ event: legendary, points: 400 }, { event: common, points: 10 }] }
+    });
+    assert.deepEqual(claimEvent(save, epic.id, 1000).gateDrop, { title: epic.title, rarity: 'epic', at: 1000 });
+    const batch = claimGateBatch(save, epic.id, 2000);
+    assert.deepEqual(batch.gateDrop, { title: legendary.title, rarity: 'legendary', at: 2000 });
+    assert.deepEqual(batch.eventCollection.map(card => card.id), ['20', '10']);
+    assert.equal(claimEvent({ ...save, pendingEventObj: common }, common.id, 3000).gateDrop, undefined);
 });
 
 test('pickaxe accuracy increases strictly from 85 to 100 percent', () => {

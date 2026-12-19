@@ -133,7 +133,7 @@ export function miningStatus(data) {
         doubleHitPercent: level * 5,
         automaticSand: level >= AUTO_MINE_LEVEL ? AUTO_MINE_SAND : 0,
         swingInterval: MINE_SWING_INTERVAL - (level < AUTO_MINE_LEVEL ? (level - 1) * MINE_SWING_STEP : 0),
-        nextCost: level < 10 ? 450 * 2 ** level : null
+        nextCost: level < 10 ? 75 * 2 ** (level - 1) : null
     };
 }
 
@@ -535,7 +535,13 @@ export function awardProgress(data, points, sandBonus = 0) {
     return { currentXP, epochLevel, targetXP, sandCount };
 }
 
-export function claimEvent(data, id) {
+export function featuredGateCard(card, at) {
+    if (card?.rarity !== 'epic' && card?.rarity !== 'legendary') return null;
+    const title = typeof card.title === 'string' ? card.title.trim().slice(0, 100) : '';
+    return title ? { title, rarity: card.rarity, at: nonNegativeInteger(at) } : null;
+}
+
+export function claimEvent(data, id, now = Date.now()) {
     const event = data.pendingEventObj;
     if (event?.id !== id || data.pendingPoints <= 0) return null;
     if (event.minigame && !event.minigameCompleted) return null;
@@ -543,6 +549,8 @@ export function claimEvent(data, id) {
         ...awardProgress(data, data.pendingPoints, event.sandBonus),
         ...advanceGateBatch(data.pendingGateBatch)
     };
+    const featured = featuredGateCard(event, now);
+    if (featured) patch.gateDrop = featured;
     if (['rare', 'epic', 'legendary'].includes(event.rarity) &&
         !data.eventCollection.some(card => String(card?.id) === event.cardId)) {
         patch.eventCollection = [...data.eventCollection, {
@@ -559,12 +567,12 @@ export function claimEvent(data, id) {
     return patch;
 }
 
-export function claimGateBatch(data, id) {
+export function claimGateBatch(data, id, now = Date.now()) {
     if (pendingGateMinigame(data)) return null;
-    const changes = claimEvent(data, id);
+    const changes = claimEvent(data, id, now);
     if (!changes || !data.pendingGateBatch) return changes;
     while (changes.pendingPoints > 0) {
-        const next = claimEvent({ ...data, ...changes }, changes.pendingEventObj.id);
+        const next = claimEvent({ ...data, ...changes }, changes.pendingEventObj.id, now);
         if (!next) break;
         Object.assign(changes, next);
     }

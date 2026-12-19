@@ -1,7 +1,7 @@
-import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-level-rewards-1';
+import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-time-tower-1';
 import {
     miningStatus, mineReward, upgradePickaxe, resetMineProgress, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS
-} from '../game-progress.js?v=veyra-level-rewards-1';
+} from '../game-progress.js?v=veyra-time-tower-1';
 import { gameAudio } from './game-audio.js?v=veyra-clock-1';
 import { renderXpProgress } from './xp-progress.js';
 
