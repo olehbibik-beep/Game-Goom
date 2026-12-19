@@ -1,5 +1,7 @@
 import { activePlayer, readGameSave, showLoadError, updateGameSave } from '../game-save.js?v=veyra-people-1';
-import { miningStatus, mineSand, upgradePickaxe } from '../game-progress.js?v=veyra-mine-1';
+import {
+    miningStatus, mineSand, upgradePickaxe, mineSwing, miningEnergy, MAX_DAILY_MINE_SWINGS, MINE_SWING_INTERVAL
+} from '../game-progress.js?v=veyra-stamina-1';
 import { gameAudio } from './game-audio.js?v=gate-reveal-1';
 import { renderXpProgress } from './xp-progress.js';
 
@@ -13,7 +15,6 @@ const toolKit = upgradeButton.closest('.mine-tool-kit');
 const upgradeStatus = document.getElementById('mine-upgrade-status');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const numbers = new Intl.NumberFormat('ru');
-const strikeInterval = 400;
 const pickaxeSprites = ['kirka1.png', 'kirka2.png'];
 let reference;
 let testMode;
@@ -37,7 +38,19 @@ function render() {
     }
     renderXpProgress(save);
 
-    strikeButton.disabled = false;
+    const state = miningEnergy(save, Date.now());
+    const stamina = document.getElementById('mine-stamina');
+    stamina.max = MAX_DAILY_MINE_SWINGS;
+    stamina.value = state.energy;
+    stamina.parentElement.toggleAttribute('data-empty', !state.energy || !state.dailyRemaining);
+    document.getElementById('mine-stamina-count').textContent = numbers.format(state.energy);
+    const dailyHint = state.dailyRemaining
+        ? `Осталось сегодня: ${numbers.format(state.dailyRemaining)} взмахов.`
+        : 'Суточный лимит исчерпан до полуночи.';
+    document.getElementById('mine-stamina-hint').textContent = state.energy
+        ? dailyHint : `Восстанови силы чтением в Зале Царства. ${dailyHint}`;
+    strikeButton.disabled = !state.energy || !state.dailyRemaining;
+    if (strikeButton.disabled) stopHolding();
     const insufficient = nextCost !== null && !testMode && save.sandCount < nextCost;
     upgradeButton.disabled = busy || nextCost === null || insufficient;
     toolKit.tabIndex = insufficient || nextCost === null ? 0 : -1;
@@ -74,11 +87,11 @@ function showFeedback(text, hit = false) {
 }
 
 function flashSparks(level) {
-    const count = 18 + level * 2;
+    const count = 30 + level * 3;
     const particles = Array.from({ length: count }, (_, index) => {
         const spark = document.createElement('i');
         const angle = -Math.PI * (index + .5) / count;
-        const radius = 26 + Math.random() * 47;
+        const radius = 27 + Math.random() * 67;
         spark.style.setProperty('--spark-x', `${Math.cos(angle) * radius}px`);
         spark.style.setProperty('--spark-y', `${Math.sin(angle) * radius}px`);
         return spark;
@@ -96,7 +109,7 @@ function scheduleRepeat(delay = 0) {
 }
 
 function startHolding(input) {
-    if (heldInput !== null || !save || document.hidden) return false;
+    if (heldInput !== null || !save || strikeButton.disabled || document.hidden) return false;
     heldInput = input;
     strikeButton.setAttribute('data-holding', '');
     void strikeRock();
@@ -115,6 +128,15 @@ function stopHolding(input = heldInput) {
 
 async function strikeRock() {
     if (busy || !save) return;
+    const state = miningEnergy(save, Date.now());
+    if (!state.energy || !state.dailyRemaining) {
+        render();
+        return;
+    }
+    if (state.cooldown) {
+        scheduleRepeat(state.cooldown);
+        return;
+    }
     const started = performance.now();
     busy = true;
     render();
@@ -124,16 +146,18 @@ async function strikeRock() {
     const roll = Math.random();
     try {
         const [result] = await Promise.all([
-            updateGameSave(reference, data => mineSand(data, roll)),
+            updateGameSave(reference, (data, now) => mineSwing(data, now, roll)),
             movePickaxe(true)
         ]);
         save = result.data;
         if (result.changed) {
-            flashSparks(miningStatus(save).level);
-            gameAudio.play('sand');
+            const hit = Boolean(mineSand(save, roll));
+            if (hit) {
+                flashSparks(miningStatus(save).level);
+                gameAudio.play('sand');
+            }
+            showFeedback(hit ? '+1' : 'Промах', hit);
         }
-        showFeedback(result.changed ? '+1' : 'Промах', result.changed);
-        render();
     } catch (error) {
         stopHolding();
         console.error('Ошибка добычи песчинок:', error);
@@ -142,7 +166,7 @@ async function strikeRock() {
         await movePickaxe(false);
         busy = false;
         render();
-        scheduleRepeat(Math.max(0, strikeInterval - (performance.now() - started)));
+        scheduleRepeat(Math.max(0, MINE_SWING_INTERVAL - (performance.now() - started)));
     }
 }
 
@@ -174,6 +198,7 @@ window.addEventListener('blur', () => stopHolding());
 window.addEventListener('pagehide', () => stopHolding());
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopHolding();
+    else void refreshMine();
 });
 
 upgradeButton.addEventListener('click', async () => {
@@ -214,4 +239,19 @@ async function loadMine() {
     }
 }
 
+async function refreshMine() {
+    if (!save || busy || !reference) return;
+    const preceding = save;
+    try {
+        const data = await readGameSave(reference);
+        if (data && !busy && save === preceding) {
+            save = data;
+            render();
+        }
+    } catch (error) {
+        console.error('Ошибка обновления шахты:', error);
+    }
+}
+
+setInterval(() => { if (save && !busy && !document.hidden) render(); }, 5000);
 void loadMine();

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Veyra · Шахта</title>
     <link rel="stylesheet" href="ui/game-ui.css?v=veyra-icons-1">
-    <link rel="stylesheet" href="ui/mining.css?v=veyra-mine-4">
+    <link rel="stylesheet" href="ui/mining.css?v=veyra-stamina-1">
 </head>
 <body class="ui-shell ui-frame ui-mine">
     <main id="game-frame">
@@ -13,10 +13,10 @@
             <div class="mine-impact">
                 <div class="mine-tool-position">
                     <img class="mine-pickaxe" data-sprite="1" src="kirka1.png" width="476" height="294" alt="" draggable="false">
-                    <button type="button" id="mine-strike" aria-label="Ударить киркой. Удерживайте для повторных ударов" disabled></button>
+                    <button type="button" id="mine-strike" aria-label="Ударить киркой. Удерживайте для повторных ударов" aria-describedby="mine-stamina-hint" disabled></button>
+                    <p class="mine-feedback" id="mine-feedback" role="status"></p>
                 </div>
                 <div class="mine-sparks" id="mine-sparks" aria-hidden="true"></div>
-                <p class="mine-feedback" id="mine-feedback" role="status"></p>
             </div>
         </div>
 
@@ -32,6 +32,13 @@
                 </div>
             </div>
         </header>
+
+        <div class="mine-stamina ui-hover-hint ui-hover-hint-up" tabindex="0" aria-describedby="mine-stamina-hint">
+            <label for="mine-stamina">Силы</label>
+            <progress id="mine-stamina" max="1200" value="1200"></progress>
+            <span id="mine-stamina-count">1200</span>
+            <span class="ui-hover-tip" id="mine-stamina-hint" role="tooltip"></span>
+        </div>
 
         <div class="mine-controls">
             <section class="mine-tool-kit ui-hover-hint ui-hover-hint-up" aria-label="Кирка" aria-describedby="mine-chance">
@@ -56,6 +63,6 @@
 
         <div id="loading-screen" role="status">Загрузка…</div>
     </main>
-    <script type="module" src="ui/mining.js?v=veyra-mine-4"></script>
+    <script type="module" src="ui/mining.js?v=veyra-stamina-1"></script>
 </body>
 </html>

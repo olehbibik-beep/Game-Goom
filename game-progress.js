@@ -6,11 +6,18 @@ export const XP_MILESTONE_SAND = 25;
 export const HOME_TREE_MAX_LEVEL = 19;
 export const BALLOON_UNLOCK_EPOCH = 5;
 export const BALLOON_SEARCH_COST = 250;
+export const MAX_DAILY_MINE_SWINGS = 1200;
+export const MINE_SWING_INTERVAL = 1000;
+export const KINGDOM_READING_MS = 45 * 60 * 1000;
+export const KINGDOM_MEETING_MS = 105 * 60 * 1000;
 const MAX_EXPLORATION_LEVEL = 10;
 const HOME_TREE_REPLANT_LEVEL = 10;
 const HOME_TREE_SAND_PER_LEVEL = 10;
 const HOME_TREE_UPGRADE_PER_LEVEL = 100;
 const HOUR_MS = 60 * 60 * 1000;
+const kingdomCalendar = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
+});
 export const AVATAR_IMAGES = Object.freeze([
     'boy1.png', 'boy2.png', 'boy3.png', 'boy4.png',
     'girl1.png', 'girl2.png', 'girl3.png', 'girl4.png'
@@ -56,6 +63,74 @@ export function miningStatus(data) {
 export function mineSand(data, roll) {
     if (!Number.isFinite(roll) || roll < 0 || roll >= miningStatus(data).hitPercent / 100) return null;
     return { sandCount: nonNegativeInteger(data.sandCount) + 1 };
+}
+
+function kingdomDay(now) {
+    const parts = Object.fromEntries(kingdomCalendar.formatToParts(now).map(({ type, value }) => [type, value]));
+    return { day: `${parts.year}-${parts.month}-${parts.day}`, weekday: parts.weekday };
+}
+
+export function miningEnergy(data, now) {
+    const { day } = kingdomDay(now);
+    const used = data.mineDay === day ? nonNegativeInteger(data.mineSwingsToday) : 0;
+    const recovered = data.kingdomReadingEndsAt > 0 && data.kingdomReadingEndsAt <= now;
+    const fatigue = recovered ? 0 : Math.min(MAX_DAILY_MINE_SWINGS, nonNegativeInteger(data.mineFatigue));
+    return {
+        day, used, fatigue,
+        energy: MAX_DAILY_MINE_SWINGS - fatigue,
+        dailyRemaining: Math.max(0, MAX_DAILY_MINE_SWINGS - used),
+        cooldown: Math.max(0, nonNegativeInteger(data.mineLastSwingAt) + MINE_SWING_INTERVAL - now)
+    };
+}
+
+export function settleKingdomHall(data, now) {
+    const patch = {};
+    if (data.kingdomReadingEndsAt > 0 && data.kingdomReadingEndsAt <= now) {
+        patch.kingdomReadingEndsAt = null;
+        patch.mineFatigue = 0;
+    }
+    if (data.kingdomMeetingEndsAt > 0 && data.kingdomMeetingEndsAt <= now) {
+        patch.kingdomMeetingEndsAt = null;
+        patch.kingdomMeetingsAttended = nonNegativeInteger(data.kingdomMeetingsAttended) + 1;
+    }
+    return Object.keys(patch).length ? patch : null;
+}
+
+export function kingdomHallStatus(data, now) {
+    const { day, weekday } = kingdomDay(now);
+    const meetingDay = weekday === 'Thu' || weekday === 'Sat';
+    const readingEndsAt = nonNegativeInteger(data.kingdomReadingEndsAt);
+    const meetingEndsAt = nonNegativeInteger(data.kingdomMeetingEndsAt);
+    return {
+        day, meetingDay, readingEndsAt, meetingEndsAt,
+        meetingAvailable: meetingDay && !meetingEndsAt && data.kingdomMeetingDay !== day
+    };
+}
+
+export function startKingdomSession(data, now, kind) {
+    const settled = settleKingdomHall(data, now);
+    const current = settled ? { ...data, ...settled } : data;
+    const status = kingdomHallStatus(current, now);
+    if (kind === 'reading' && !status.readingEndsAt) {
+        return { ...settled, kingdomReadingEndsAt: now + KINGDOM_READING_MS };
+    }
+    if (kind === 'meeting' && status.meetingAvailable) {
+        return { ...settled, kingdomMeetingEndsAt: now + KINGDOM_MEETING_MS, kingdomMeetingDay: status.day };
+    }
+    return settled;
+}
+
+export function mineSwing(data, now, roll) {
+    const state = miningEnergy(data, now);
+    if (!state.energy || !state.dailyRemaining || state.cooldown) return null;
+    return {
+        ...settleKingdomHall(data, now),
+        mineDay: state.day,
+        mineSwingsToday: state.used + 1,
+        mineFatigue: state.fatigue + 1,
+        mineLastSwingAt: now,
+        ...mineSand(data, roll)
+    };
 }
 
 export function upgradePickaxe(data, expectedLevel, { free = false } = {}) {

@@ -111,7 +111,8 @@
         .building-badge { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); z-index: 20000; overflow: hidden; padding: 5px 9px; border: 1px solid #dcb254; border-radius: 10px; background: #252628; color: #fcebbb; font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: 0.3px; white-space: nowrap; pointer-events: none; }
         .building-badge.is-locked { color: #888; border-color: #666; opacity: 0.65; }
 
-        #pin-hall { top: 54.3%; left: 42.6%; width: 150px; height: 180px; z-index: 543; }
+        #pin-hall { top: 54.3%; left: 42.6%; width: 190px; height: 122px; z-index: 543; }
+        #pin-hall img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
         #pin-lib { top: 54.6%; left: 67.1%; width: 150px; height: 150px; z-index: 546; }
         #pin-mpso { top: 61.2%; left: 61.1%; width: 150px; height: 140px; z-index: 612; }
         #time-tower { top: 43%; left: 50%; width: 220px; height: 274px; z-index: 430; transform: translate(-50%, -50%); display: block; visibility: hidden; }
@@ -440,6 +441,40 @@
         #balloon-search-actions .ui-hover-tip, #home-tree-actions .ui-hover-tip { left: 0; transform: none; }
         #balloon-search-note { margin: 10px 0 0; }
         #balloon-search-note:empty { display: none; }
+        #kingdom-dialog { padding: 0; }
+        .kingdom-activity {
+            display: grid;
+            grid-template-columns: 44px 1fr;
+            align-items: center;
+            gap: 7px 12px;
+        }
+        .kingdom-activity + .kingdom-activity { margin-top: 16px; }
+        .kingdom-activity button { background: #e4e9e1; }
+        .kingdom-activity button:disabled { background: #e9ebe5; opacity: .58; }
+        .kingdom-activity small { display: block; margin-top: 3px; color: var(--ui-muted); font-size: 12px; }
+        .kingdom-activity .ui-hover-tip { left: 0; transform: none; }
+        .kingdom-timeline {
+            grid-column: 2;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--ui-muted);
+            font-size: 11px;
+            font-weight: 750;
+            font-variant-numeric: tabular-nums;
+        }
+        .kingdom-timeline progress { width: 100%; height: 7px; accent-color: var(--ui-accent); }
+        .kingdom-speaker { position: relative; display: block; width: 19px; height: 19px; }
+        .kingdom-speaker .ui-icon { position: absolute; top: 0; left: 0; --ui-icon-size: 15px; }
+        .kingdom-speaker::after {
+            content: '';
+            position: absolute;
+            inset: 9px 0 0 6px;
+            background: var(--ui-glyph);
+            clip-path: polygon(0 10%, 100% 0, 94% 28%, 72% 33%, 72% 100%, 34% 100%, 34% 38%, 0 42%);
+        }
+        #kingdom-error { margin: 10px 0 0; }
+        #kingdom-error:empty { display: none; }
         #home-tree-dialog { padding: 0; }
         .home-tree-summary {
             display: flex;
@@ -571,7 +606,10 @@
                 <img src="bush.png" alt="Куст" onerror="this.style.display='none'">
             </div>
 
-            <div class="map-pin" id="pin-hall" role="button" tabindex="0" onclick="handleBuildingClick(event, 'hall')"><span class="building-badge is-locked" data-unlock-level="2" data-icon="flag"><span class="ui-icon" aria-hidden="true">lock</span><span>Зал Царства</span></span></div>
+            <div class="map-pin" id="pin-hall" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="kingdom-dialog" onclick="handleBuildingClick(event, 'hall')">
+                <img src="kingdomholl.png" alt="" decoding="async" draggable="false">
+                <span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Зал Царства</span></span>
+            </div>
             <div class="map-pin" id="pin-lib" role="button" tabindex="0" onclick="handleBuildingClick(event, 'lib')"><span class="building-badge"><span class="ui-icon" aria-hidden="true">menu_book</span><span>Библиотека</span></span></div>
             <div class="map-pin" id="pin-mpso" role="button" tabindex="0" onclick="handleBuildingClick(event, 'mpso')"><span class="building-badge is-locked" data-unlock-level="10" data-icon="stacks"><span class="ui-icon" aria-hidden="true">lock</span><span>МПСО</span></span></div>
             <div class="map-building" id="time-tower" role="group" tabindex="0" aria-label="Башня часов времени" onclick="window.toggleClockTowerMenu(event)" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
@@ -735,6 +773,33 @@
             <p id="balloon-search-note" role="status"></p>
         </div>
     </dialog>
+    <dialog id="kingdom-dialog" class="ui-native-dialog" aria-labelledby="kingdom-title">
+        <header class="ui-dialog-heading">
+            <h2 id="kingdom-title" tabindex="-1" autofocus>Зал Царства</h2>
+        </header>
+        <div class="ui-native-content">
+            <section class="kingdom-activity" data-kingdom="reading">
+                <button type="button" class="ui-icon-btn" aria-label="Начать чтение Библии">
+                    <span class="ui-icon" aria-hidden="true">menu_book</span>
+                </button>
+                <div><strong>Чтение Библии</strong><small>45 мин</small></div>
+                <div class="kingdom-timeline" hidden>
+                    <progress aria-label="Время чтения Библии"></progress><span></span>
+                </div>
+            </section>
+            <section class="kingdom-activity ui-hover-hint ui-hover-hint-up" data-kingdom="meeting" aria-describedby="kingdom-meeting-hint">
+                <button type="button" class="ui-icon-btn" aria-label="Начать собрание" aria-describedby="kingdom-meeting-hint" disabled>
+                    <span class="kingdom-speaker" aria-hidden="true"><span class="ui-icon">person</span></span>
+                </button>
+                <div><strong>Собрание</strong><small>Чт и Сб · 1 ч 45 мин</small></div>
+                <div class="kingdom-timeline" hidden>
+                    <progress aria-label="Время собрания"></progress><span></span>
+                </div>
+                <span class="ui-hover-tip" id="kingdom-meeting-hint" role="tooltip" hidden></span>
+            </section>
+            <p id="kingdom-error" role="alert"></p>
+        </div>
+    </dialog>
     <div id="housing-select-hint">Выберите свободное место для своего дома</div>
 
     <!-- УМНАЯ ВСПЛЫВАЮЩАЯ ПОДСКАЗКА (TOOLTIP) -->
@@ -765,6 +830,7 @@
         import { renderXpProgress } from './ui/xp-progress.js';
         import { gameAudio } from './ui/game-audio.js?v=gate-reveal-1';
         import { createMapFog } from './ui/map-fog.js?v=veyra-mine-1';
+        import { mountKingdomHall } from './ui/kingdom-hall.js?v=veyra-stamina-1';
 
         document.querySelectorAll('[data-audio-channel]').forEach(button => {
             const channel = button.dataset.audioChannel;
@@ -787,6 +853,14 @@
         window.worldLayout = {};
 
         window.gameData = {};
+        const openKingdomHall = mountKingdomHall(document.getElementById('kingdom-dialog'), {
+            getReference: () => userDocRef,
+            getSave: () => window.gameData,
+            onSave: data => {
+                window.gameData = data;
+                updateUI();
+            }
+        });
         const dailyRewards = [10, 15, 20, 25, 30, 50, 100];
         const TOTAL_HOUSING_SLOTS = 1000;
         const homeTreeDialog = document.getElementById('home-tree-dialog');
@@ -1053,7 +1127,9 @@
                     }
                 }
             });
-            if (layout.positions?.['pin-mine'] || hidden.has('pin-mine')) window.createLandscapeTrees(true);
+            if (['pin-mine', 'pin-hall'].some(id => layout.positions?.[id] || hidden.has(id))) {
+                window.createLandscapeTrees(true);
+            }
             refreshMapFog();
         };
 
@@ -1184,7 +1260,7 @@
             const occupiedTrees = [];
             const toPercent = 100 / MAP_SIZE;
             const mapRect = mapContainer.getBoundingClientRect();
-            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot, .home-balloon, #pin-mine')]
+            const occupiedFeatures = [...document.querySelectorAll('.home-tree-plot, .home-balloon, #pin-mine, #pin-hall')]
                 .filter(object => object.offsetWidth > 0)
                 .map(plot => {
                     const rect = plot.getBoundingClientRect();
@@ -1514,8 +1590,7 @@
             if (active) {
                 const epoch = window.gameData.epochLevel || 1;
                 const { radiusX, radiusY } = mapExploration(epoch);
-                const landmarks = ['#time-tower.positioned', '#pin-lib', '#pin-garden', '#pin-tent', '#pin-mine', '#grown-bush.active'];
-                if (epoch >= 2) landmarks.push('#pin-hall');
+                const landmarks = ['#time-tower.positioned', '#pin-lib', '#pin-garden', '#pin-tent', '#pin-mine', '#pin-hall', '#grown-bush.active'];
                 if (epoch >= 10) landmarks.push('#pin-mpso');
                 if (mapAdmin) landmarks.push('#boat');
                 const areas = [...mapContainer.querySelectorAll(landmarks.join(','))]
@@ -1533,7 +1608,7 @@
                 mapFog.setOpenings([{ x: home.offsetLeft, y: home.offsetTop + 18, radiusX, radiusY }, ...areas]);
             }
             fogCanvas.hidden = !active;
-            for (const element of mapContainer.querySelectorAll('.other-player-home-card, .other-player-name, #pin-hall, #pin-mpso')) {
+            for (const element of mapContainer.querySelectorAll('.other-player-home-card, .other-player-name, #pin-mpso')) {
                 const hidden = active && !mapFog.contains(element.offsetLeft, element.offsetTop);
                 element.classList.toggle('map-object-obscured', hidden);
                 element.inert = hidden;
@@ -2531,7 +2606,7 @@
         window.handleBuildingClick = function(e, buildingType) {
             if (document.body.classList.contains('dev-mode') || hasMovedMap) return; 
             const level = window.gameData.epochLevel || 1;
-            if (buildingType === 'hall') { if (level < 2) window.showTooltip(e, "БЛОКИРОВКА", "Зал Царства откроется на 2 уровне эпохи."); else window.showTooltip(e, "ЗАЛ ЦАРСТВА", "Место встреч и обучения.\nВ разработке."); } 
+            if (buildingType === 'hall') openKingdomHall();
             else if (buildingType === 'lib') goToLocation('library.html');
             else if (buildingType === 'mpso') { if (level < 10) window.showTooltip(e, "БЛОКИРОВКА", "МПСО откроется на 10 уровне эпохи."); else window.showTooltip(e, "МПСО", "Управление строительством.\nВ разработке."); }
             else if (buildingType === 'gate') goToLocation('gate.html');

@@ -67,8 +67,8 @@ html, body { margin: 0; height: 100%; }
     left: var(--grip-x);
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 55px;
+    height: 55px;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -88,8 +88,8 @@ html, body { margin: 0; height: 100%; }
 }
 
 #mine-strike::before {
-    width: 27px;
-    height: 27px;
+    width: 39px;
+    height: 39px;
     border: 2px solid #fff2ce;
     background: #31251bd9;
     box-shadow: 0 2px 7px #160e0cc2;
@@ -118,8 +118,8 @@ html, body { margin: 0; height: 100%; }
 }
 
 .mine-feedback {
-    top: -10px;
-    left: 0;
+    top: -78%;
+    left: 52%;
     z-index: 1;
     margin: 0;
     max-width: 80cqw;
@@ -143,6 +143,29 @@ html, body { margin: 0; height: 100%; }
 }
 
 .ui-mine .top-status-container { align-items: center; }
+
+.mine-stamina {
+    position: absolute;
+    inset: auto 0 calc(max(16px, env(safe-area-inset-bottom)) + 62px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin-inline: auto;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--ui-glass);
+    box-shadow: var(--ui-shadow);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.mine-stamina progress { width: clamp(52px, 17cqw, 88px); height: 6px; accent-color: var(--ui-accent); }
+.mine-stamina[data-empty] progress { accent-color: #8d9290; }
+.mine-stamina[data-empty] { color: var(--ui-muted); }
 
 .mine-controls {
     position: absolute;

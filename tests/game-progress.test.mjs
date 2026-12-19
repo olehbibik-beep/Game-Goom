@@ -4,8 +4,55 @@ import {
     advanceGateBatch, availableGateSpinCounts, claimEvent, claimGateBatch, collectHarvest,
     commitGateSpins, eventMinigame, gateSpinRarity, markEventCardsSeen, normalizeSave,
     canPlantNextHomeTree, discoverMapPlayer, homeTreeStage, homeTreeStatus, mapExploration, pendingGateMinigame, plantNextHomeTree, unlockPeopleSearch,
-    mineSand, miningStatus, recordMinigameScore, resetPlayerLevels, settleHomeTree, upgradeHomeTree, upgradePickaxe, waterGarden
+    KINGDOM_MEETING_MS, KINGDOM_READING_MS, kingdomHallStatus, mineSand, mineSwing, miningEnergy, miningStatus,
+    recordMinigameScore, resetPlayerLevels, settleHomeTree, settleKingdomHall, startKingdomSession, upgradeHomeTree, upgradePickaxe, waterGarden
 } from '../game-progress.js';
+
+test('mining counts both outcomes and stops at 1200 swings in the Berlin calendar day', () => {
+    const now = Date.parse('2026-12-17T22:59:54Z');
+    let save = { sandCount: 150, mineDay: '2026-12-17', mineFatigue: 1198, mineSwingsToday: 1198 };
+    const miss = mineSwing(save, now, .8);
+    assert.deepEqual([miss.mineSwingsToday, miss.mineFatigue, miss.sandCount], [1199, 1199, undefined]);
+    save = { ...save, ...miss };
+    assert.equal(mineSwing(save, now + 999, .1), null);
+    save = { ...save, ...mineSwing(save, now + 1000, .1) };
+    assert.deepEqual([save.mineSwingsToday, save.mineFatigue, save.sandCount], [1200, 1200, 151]);
+    assert.equal(mineSwing(save, now + 2000, .1), null);
+    assert.equal(miningEnergy(save, Date.parse('2026-12-17T23:00:00Z')).dailyRemaining, 1200);
+    assert.equal(mineSwing(save, Date.parse('2026-12-17T23:00:00Z'), .1), null);
+});
+
+test('Bible reading restores fatigue at 45 minutes without reopening an expired daily allowance', () => {
+    const now = Date.parse('2026-12-17T10:00:00Z');
+    const initial = { mineDay: '2026-12-17', mineFatigue: 1200, mineSwingsToday: 1200 };
+    const save = { ...initial, ...startKingdomSession(initial, now, 'reading') };
+    assert.equal(save.kingdomReadingEndsAt - now, KINGDOM_READING_MS);
+    assert.equal(startKingdomSession(save, now + 1000, 'reading'), null);
+    assert.equal(settleKingdomHall(save, now + KINGDOM_READING_MS - 1), null);
+    const end = now + KINGDOM_READING_MS;
+    assert.equal(miningEnergy(save, end).energy, 1200);
+    const restored = { ...save, ...settleKingdomHall(save, end) };
+    assert.deepEqual([restored.mineFatigue, restored.kingdomReadingEndsAt], [0, null]);
+    assert.equal(mineSwing(restored, end, .1), null);
+    assert.equal(mineSwing(restored, Date.parse('2026-12-17T23:00:00Z'), .1).mineSwingsToday, 1);
+});
+
+test('a kingdom meeting is offered once per Thursday and Saturday and attendance settles once', () => {
+    const thursday = Date.parse('2026-12-16T23:30:00Z');
+    const friday = Date.parse('2026-12-17T23:30:00Z');
+    const saturday = Date.parse('2026-12-18T23:30:00Z');
+    assert.equal(kingdomHallStatus({}, thursday).meetingAvailable, true);
+    assert.equal(startKingdomSession({}, friday, 'meeting'), null);
+    const save = startKingdomSession({}, thursday, 'meeting');
+    assert.equal(save.kingdomMeetingEndsAt - thursday, KINGDOM_MEETING_MS);
+    assert.equal(startKingdomSession(save, thursday + 1000, 'meeting'), null);
+    const completed = settleKingdomHall(save, thursday + KINGDOM_MEETING_MS);
+    assert.deepEqual(completed, { kingdomMeetingEndsAt: null, kingdomMeetingsAttended: 1 });
+    const merged = { ...save, ...completed };
+    assert.equal(settleKingdomHall(merged, saturday), null);
+    assert.equal(kingdomHallStatus(merged, thursday + KINGDOM_MEETING_MS).meetingAvailable, false);
+    assert.equal(kingdomHallStatus(merged, saturday).meetingAvailable, true);
+});
 
 test('starter mining awards one sand on a hit and leaves a miss unpaid', () => {
     const save = normalizeSave({ sandCount: 0 });
